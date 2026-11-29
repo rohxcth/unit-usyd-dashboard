@@ -3,9 +3,13 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { ROLE_LABELS, ROLE_PORTFOLIO_MAP, type UserRole } from '@/types'
+import { ROLE_LABELS, ROLE_PORTFOLIO_MAP, CORE_ROLES, type UserRole } from '@/types'
+import Image from 'next/image'
 
-const ROLES = Object.entries(ROLE_LABELS) as [UserRole, string][]
+// Core/exec roles are assigned by the president only — not selectable on signup
+const ROLES = (Object.entries(ROLE_LABELS) as [UserRole, string][]).filter(
+  ([role]) => !CORE_ROLES.includes(role)
+)
 
 export default function OnboardingPage() {
   const supabase = createClient()
@@ -28,14 +32,8 @@ export default function OnboardingPage() {
     <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] p-4">
       <div className="w-full max-w-md">
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8">
-          <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#004D6F] to-[#0073A6] shadow-sm">
-              <span className="text-white font-black text-sm">U</span>
-            </div>
-            <div>
-              <div className="text-sm font-bold text-[#0d1f2a]">UNIT USYD</div>
-              <div className="text-xs text-[#4f6b7b]">Exec Portal</div>
-            </div>
+          <div className="mb-6">
+            <Image src="/unit-logo-black.png" alt="UNIT USYD" width={120} height={40} className="object-contain" />
           </div>
 
           <h1 className="text-xl font-bold text-[#0d1f2a] mb-1">Welcome! What&apos;s your role?</h1>
