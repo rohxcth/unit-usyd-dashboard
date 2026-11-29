@@ -36,6 +36,14 @@ export default async function DashboardPage() {
   const today = format(new Date(), 'yyyy-MM-dd')
   const { data: events } = await supabase.from('events').select('*').gte('event_date', today).order('event_date').limit(3)
 
+  // Active event tasks preview — upcoming events with their tasks
+  const { data: activeEvents } = await supabase
+    .from('events')
+    .select('id, name, event_date, event_tasks(id, action_item, status, deadline, portfolio, assigned_to)')
+    .gte('event_date', today)
+    .order('event_date')
+    .limit(3)
+
   // Upcoming meetings
   const { data: meetings } = await supabase.from('meetings').select('*').gte('meeting_date', today).order('meeting_date').limit(3)
 
@@ -116,6 +124,59 @@ export default async function DashboardPage() {
       </div>
 
       <DashboardCharts statusData={statusData} portfolioData={portfolioData} />
+
+      {/* Active event task previews */}
+      {activeEvents && activeEvents.some((e) => (e.event_tasks as any[])?.length > 0) && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold text-[#0d1f2a]">Active events</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {activeEvents.filter((e) => (e.event_tasks as any[])?.length > 0).map((event) => {
+              const tasks = (event.event_tasks as any[]) ?? []
+              const completed = tasks.filter((t) => t.status === 'completed').length
+              const progress = tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0
+              const upcoming = tasks
+                .filter((t) => t.status !== 'completed')
+                .sort((a: any, b: any) => (a.deadline ?? '').localeCompare(b.deadline ?? ''))
+                .slice(0, 3)
+              return (
+                <Link key={event.id} href={`/events/${event.id}`}>
+                  <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
+                    <CardContent className="p-4">
+                      <div className="mb-3">
+                        <p className="text-sm font-semibold text-[#0d1f2a] truncate">{event.name}</p>
+                        <p className="text-xs text-[#4f6b7b] mt-0.5">{format(new Date(event.event_date), 'dd MMM yyyy')}</p>
+                      </div>
+                      <div className="mb-3">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs text-[#4f6b7b]">Progress</span>
+                          <span className="text-xs font-semibold text-[#0d1f2a]">{completed}/{tasks.length}</span>
+                        </div>
+                        <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-[#004D6F] rounded-full transition-all" style={{ width: `${progress}%` }} />
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        {upcoming.map((t: any) => (
+                          <div key={t.id} className="flex items-center gap-2">
+                            <div className="h-1.5 w-1.5 rounded-full bg-slate-300 flex-shrink-0" />
+                            <span className="text-xs text-[#4f6b7b] truncate">{t.action_item}</span>
+                            {t.deadline && (
+                              <span className="text-xs text-slate-400 flex-shrink-0 ml-auto">{format(new Date(t.deadline), 'dd MMM')}</span>
+                            )}
+                          </div>
+                        ))}
+                        {tasks.filter((t: any) => t.status !== 'completed').length > 3 && (
+                          <p className="text-xs text-slate-400 pt-0.5">+{tasks.filter((t: any) => t.status !== 'completed').length - 3} more tasks</p>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Tasks */}
