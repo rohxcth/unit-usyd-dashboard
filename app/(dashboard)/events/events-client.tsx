@@ -1,0 +1,175 @@
+'use client'
+import { useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Plus, MapPin, Calendar, ArrowRight, Search } from 'lucide-react'
+import { formatDate } from '@/lib/utils'
+import type { Event, Profile } from '@/types'
+import Link from 'next/link'
+import { format, isPast } from 'date-fns'
+
+export function EventsClient({ initialEvents, members, currentProfile, canManage }: {
+  initialEvents: Event[]; members: Profile[]; currentProfile: Profile; canManage: boolean
+}) {
+  const supabase = createClient()
+  const [events, setEvents] = useState<Event[]>(initialEvents)
+  const [search, setSearch] = useState('')
+  const [showCreate, setShowCreate] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [form, setForm] = useState({ name: '', event_date: '', event_time: '', location: '', description: '' })
+
+  const filtered = events.filter((e) =>
+    !search || e.name.toLowerCase().includes(search.toLowerCase()) ||
+    (e.location ?? '').toLowerCase().includes(search.toLowerCase())
+  )
+
+  const upcoming = filtered.filter((e) => !isPast(new Date(e.event_date)) || format(new Date(e.event_date), 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd'))
+  const past = filtered.filter((e) => isPast(new Date(e.event_date)) && format(new Date(e.event_date), 'yyyy-MM-dd') !== format(new Date(), 'yyyy-MM-dd'))
+
+  async function createEvent(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.name || !form.event_date) return
+    setCreating(true)
+    const { data, error } = await supabase.from('events').insert({
+      name: form.name,
+      event_date: form.event_date,
+      event_time: form.event_time || null,
+      location: form.location || null,
+      description: form.description || null,
+      created_by: currentProfile.id,
+    }).select('*, creator:profiles!events_created_by_fkey(id,full_name,avatar_url)').single()
+
+    if (!error && data) {
+      // Auto-populate template tasks
+      await fetch('/api/events/populate-template', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId: data.id, eventDate: data.event_date }),
+      })
+      setEvents((prev) => [data as Event, ...prev].sort((a, b) => a.event_date.localeCompare(b.event_date)))
+      setForm({ name: '', event_date: '', event_time: '', location: '', description: '' })
+      setShowCreate(false)
+    }
+    setCreating(false)
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[#0d1f2a]">Events</h1>
+          <p className="text-sm text-[#4f6b7b] mt-0.5">{events.length} total</p>
+        </div>
+        {canManage && (
+          <Button onClick={() => setShowCreate(true)} className="gap-2">
+            <Plus className="h-4 w-4" /> New event
+          </Button>
+        )}
+      </div>
+
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Input placeholder="Search events..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
+
+      {/* Upcoming */}
+      {upcoming.length > 0 && (
+        <div>
+          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Upcoming</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {upcoming.map((event) => <EventCard key={event.id} event={event} />)}
+          </div>
+        </div>
+      )}
+
+      {/* Past */}
+      {past.length > 0 && (
+        <div>
+          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Past</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {past.map((event) => <EventCard key={event.id} event={event} past />)}
+          </div>
+        </div>
+      )}
+
+      {filtered.length === 0 && (
+        <div className="text-center py-16 text-[#4f6b7b]">
+          <Calendar className="h-10 w-10 mx-auto mb-3 text-slate-200" />
+          <p className="font-medium">No events yet</p>
+          {canManage && <p className="text-sm mt-1">Create your first event to get started</p>}
+        </div>
+      )}
+
+      {/* Create event dialog */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create event</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={createEvent} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Event name *</label>
+              <Input placeholder="e.g. Careers at Bankwest" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} required />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Date *</label>
+                <Input type="date" value={form.event_date} onChange={(e) => setForm((p) => ({ ...p, event_date: e.target.value }))} required />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Time</label>
+                <Input type="time" value={form.event_time} onChange={(e) => setForm((p) => ({ ...p, event_time: e.target.value }))} />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Location</label>
+              <Input placeholder="e.g. USYD Business School" value={form.location} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Description</label>
+              <Input placeholder="Brief description..." value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+            </div>
+            <p className="text-xs text-[#4f6b7b] bg-blue-50 rounded-lg p-3">
+              🎯 Standard event tasks will be automatically created from the template and deadlines calculated from the event date.
+            </p>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
+              <Button type="submit" disabled={creating || !form.name || !form.event_date}>
+                {creating ? 'Creating...' : 'Create event'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+function EventCard({ event, past }: { event: Event; past?: boolean }) {
+  const d = new Date(event.event_date)
+  return (
+    <Link href={`/events/${event.id}`}>
+      <Card className={`hover:shadow-md transition-all cursor-pointer group ${past ? 'opacity-70' : ''}`}>
+        <CardContent className="p-5">
+          <div className="flex items-start justify-between mb-3">
+            <div className={`text-center px-3 py-2 rounded-xl ${past ? 'bg-slate-50' : 'bg-blue-50'}`}>
+              <div className="text-xs font-semibold text-slate-400 uppercase">{format(d, 'MMM')}</div>
+              <div className={`text-2xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#004D6F]'}`}>{format(d, 'd')}</div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-slate-200 group-hover:text-[#004D6F] transition-colors mt-1" />
+          </div>
+          <h3 className="font-semibold text-[#0d1f2a] mb-1 leading-tight">{event.name}</h3>
+          {event.location && (
+            <div className="flex items-center gap-1.5 text-xs text-[#4f6b7b]">
+              <MapPin className="h-3 w-3" />
+              {event.location}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </Link>
+  )
+}

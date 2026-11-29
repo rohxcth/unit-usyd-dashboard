@@ -1,0 +1,252 @@
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { CheckSquare, CalendarDays, BookOpen, Users, TrendingUp, Clock } from 'lucide-react'
+import { formatDate, getInitials, getRoleLabel, STATUS_CONFIG, PORTFOLIO_COLORS } from '@/lib/utils'
+import { isCore, isDirector, type Portfolio } from '@/types'
+import Link from 'next/link'
+import { format } from 'date-fns'
+
+export default async function DashboardPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  if (!profile) redirect('/login')
+
+  const userIsCore = isCore(profile.role)
+  const userIsDirector = isDirector(profile.role)
+
+  // Fetch tasks visible to this user
+  let tasksQuery = supabase.from('tasks').select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url)').neq('status', 'completed').order('due_date', { ascending: true }).limit(5)
+  if (!userIsCore) {
+    if (userIsDirector) {
+      tasksQuery = tasksQuery.eq('portfolio', profile.portfolio)
+    } else {
+      tasksQuery = tasksQuery.eq('assigned_to', user.id)
+    }
+  }
+  const { data: tasks } = await tasksQuery
+
+  // Upcoming events
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const { data: events } = await supabase.from('events').select('*').gte('event_date', today).order('event_date').limit(3)
+
+  // Upcoming meetings
+  const { data: meetings } = await supabase.from('meetings').select('*').gte('meeting_date', today).order('meeting_date').limit(3)
+
+  // Stats
+  const { count: totalTasks } = await supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('assigned_to', user.id).neq('status', 'completed')
+  const { count: totalMembers } = await supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('status', 'active')
+
+  // Pending approvals (core only)
+  let pendingApprovals = 0
+  if (userIsCore) {
+    const { count } = await supabase.from('approval_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending')
+    pendingApprovals = count ?? 0
+  }
+
+  const greeting = (() => {
+    const h = new Date().getHours()
+    if (h < 12) return 'Good morning'
+    if (h < 17) return 'Good afternoon'
+    return 'Good evening'
+  })()
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[#0d1f2a]">
+            {greeting}, {profile.full_name?.split(' ')[0]} 👋
+          </h1>
+          <p className="text-[#4f6b7b] mt-1 text-sm">
+            {format(new Date(), 'EEEE, d MMMM yyyy')} · {getRoleLabel(profile.role)}
+          </p>
+        </div>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="My open tasks"
+          value={totalTasks ?? 0}
+          icon={<CheckSquare className="h-5 w-5" />}
+          color="bg-pink-50"
+          textColor="text-pink-600"
+          href="/tasks"
+        />
+        <StatCard
+          title="Upcoming events"
+          value={events?.length ?? 0}
+          icon={<BookOpen className="h-5 w-5" />}
+          color="bg-violet-50"
+          textColor="text-violet-600"
+          href="/events"
+        />
+        <StatCard
+          title="Meetings this week"
+          value={meetings?.length ?? 0}
+          icon={<CalendarDays className="h-5 w-5" />}
+          color="bg-blue-50"
+          textColor="text-blue-600"
+          href="/meetings"
+        />
+        <StatCard
+          title={userIsCore ? 'Pending approvals' : 'Team members'}
+          value={userIsCore ? pendingApprovals : (totalMembers ?? 0)}
+          icon={<Users className="h-5 w-5" />}
+          color={userIsCore && pendingApprovals > 0 ? 'bg-amber-50' : 'bg-emerald-50'}
+          textColor={userIsCore && pendingApprovals > 0 ? 'text-amber-600' : 'text-emerald-600'}
+          href="/people"
+          alert={userIsCore && pendingApprovals > 0}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Tasks */}
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Open tasks</CardTitle>
+                <Link href="/tasks" className="text-xs text-[#004D6F] font-medium hover:underline">View all →</Link>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {!tasks?.length ? (
+                <div className="text-center py-8 text-[#4f6b7b] text-sm">
+                  <TrendingUp className="h-8 w-8 mx-auto mb-2 text-slate-300" />
+                  No open tasks — you&apos;re all caught up!
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-50">
+                  {tasks.map((task) => {
+                    const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
+                    const statusCfg = STATUS_CONFIG[task.status as keyof typeof STATUS_CONFIG]
+                    return (
+                      <div key={task.id} className="py-3 flex items-start gap-3">
+                        <div className={`mt-0.5 h-2 w-2 rounded-full flex-shrink-0 ${portColors.dot}`} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-[#0d1f2a] truncate">{task.title}</p>
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusCfg.bg} ${statusCfg.text}`}>
+                              {statusCfg.label}
+                            </span>
+                            {task.due_date && (
+                              <span className="text-xs text-[#4f6b7b] flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                {formatDate(task.due_date)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        {task.assignee && (
+                          <Avatar className="h-6 w-6 flex-shrink-0">
+                            <AvatarImage src={task.assignee.avatar_url ?? undefined} />
+                            <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
+                          </Avatar>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right column */}
+        <div className="flex flex-col gap-6">
+          {/* Upcoming events */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Upcoming events</CardTitle>
+                <Link href="/events" className="text-xs text-[#004D6F] font-medium hover:underline">View all →</Link>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {!events?.length ? (
+                <p className="text-sm text-[#4f6b7b] py-4 text-center">No upcoming events</p>
+              ) : (
+                <div className="space-y-3">
+                  {events.map((event) => (
+                    <Link key={event.id} href={`/events/${event.id}`} className="block">
+                      <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-blue-50 transition-colors">
+                        <div className="text-center min-w-[36px]">
+                          <div className="text-xs text-[#4f6b7b] uppercase font-medium">
+                            {format(new Date(event.event_date), 'MMM')}
+                          </div>
+                          <div className="text-lg font-bold text-[#0d1f2a] leading-tight">
+                            {format(new Date(event.event_date), 'd')}
+                          </div>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#0d1f2a] truncate">{event.name}</p>
+                          {event.location && <p className="text-xs text-[#4f6b7b] truncate">{event.location}</p>}
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Upcoming meetings */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Upcoming meetings</CardTitle>
+                <Link href="/meetings" className="text-xs text-[#004D6F] font-medium hover:underline">View all →</Link>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {!meetings?.length ? (
+                <p className="text-sm text-[#4f6b7b] py-4 text-center">No upcoming meetings</p>
+              ) : (
+                <div className="space-y-2">
+                  {meetings.map((m) => (
+                    <div key={m.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
+                      <div className="h-8 w-8 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
+                        <CalendarDays className="h-4 w-4 text-[#004D6F]" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[#0d1f2a] truncate">{m.title}</p>
+                        <p className="text-xs text-[#4f6b7b]">{formatDate(m.meeting_date)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function StatCard({ title, value, icon, color, textColor, href, alert }: {
+  title: string; value: number; icon: React.ReactNode
+  color: string; textColor: string; href: string; alert?: boolean
+}) {
+  return (
+    <Link href={href}>
+      <Card className={`hover:shadow-md transition-shadow cursor-pointer ${alert ? 'ring-2 ring-amber-300' : ''}`}>
+        <CardContent className="p-5">
+          <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${color} ${textColor} mb-3`}>
+            {icon}
+          </div>
+          <div className="text-2xl font-bold text-[#0d1f2a] mb-0.5">{value}</div>
+          <div className="text-xs text-[#4f6b7b] font-medium">{title}</div>
+        </CardContent>
+      </Card>
+    </Link>
+  )
+}

@@ -1,0 +1,355 @@
+'use client'
+import { useState, useMemo } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Plus, ArrowLeft, MapPin, Calendar, CheckCircle2, Circle, ChevronDown, ChevronUp } from 'lucide-react'
+import { cn, formatDate, getInitials, getRoleLabel, PORTFOLIO_COLORS, STATUS_CONFIG } from '@/lib/utils'
+import { PORTFOLIO_LABELS, BUCKET_LABELS, type Portfolio, type TaskStatus, type TemplateBucket, BUCKET_OFFSETS } from '@/types'
+import type { Event, EventTask, Profile } from '@/types'
+import Link from 'next/link'
+import { format } from 'date-fns'
+
+const BUCKETS = Object.entries(BUCKET_LABELS) as [TemplateBucket, string][]
+const PORTFOLIOS = Object.entries(PORTFOLIO_LABELS) as [Portfolio, string][]
+
+export function EventDetailClient({ event, initialTasks, members, currentProfile, canManage }: {
+  event: Event; initialTasks: EventTask[]; members: Profile[]; currentProfile: Profile; canManage: boolean
+}) {
+  const supabase = createClient()
+  const [tasks, setTasks] = useState<EventTask[]>(initialTasks)
+  const [showAddTask, setShowAddTask] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [collapsedBuckets, setCollapsedBuckets] = useState<Set<string>>(new Set())
+  const [form, setForm] = useState({
+    action_item: '', action_details: '', portfolio: '', assigned_to: '', deadline: ''
+  })
+
+  // Group tasks by bucket (using deadline proximity to event date)
+  const grouped = useMemo(() => {
+    const bucketOrder = Object.keys(BUCKET_LABELS) as TemplateBucket[]
+    const groups: Record<string, EventTask[]> = {}
+
+    tasks.forEach((t) => {
+      // Find which bucket this task belongs to based on deadline offset
+      if (!t.deadline) {
+        if (!groups['custom']) groups['custom'] = []
+        groups['custom'].push(t)
+        return
+      }
+      const eventMs = new Date(event.event_date).getTime()
+      const deadlineMs = new Date(t.deadline).getTime()
+      const diffDays = Math.round((deadlineMs - eventMs) / (1000 * 60 * 60 * 24))
+
+      let bucket = 'custom'
+      let closestDiff = Infinity
+      bucketOrder.forEach((b) => {
+        const offset = BUCKET_OFFSETS[b]
+        if (Math.abs(diffDays - offset) < closestDiff) {
+          closestDiff = Math.abs(diffDays - offset)
+          bucket = b
+        }
+      })
+      if (!groups[bucket]) groups[bucket] = []
+      groups[bucket].push(t)
+    })
+    return groups
+  }, [tasks, event.event_date])
+
+  const totalTasks = tasks.length
+  const completedTasks = tasks.filter((t) => t.status === 'completed').length
+  const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
+
+  async function updateTaskStatus(taskId: string, status: TaskStatus) {
+    await supabase.from('event_tasks').update({ status }).eq('id', taskId)
+    setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status } : t))
+  }
+
+  async function updateTaskAssignee(taskId: string, assignedTo: string) {
+    const { data } = await supabase.from('event_tasks').update({ assigned_to: assignedTo }).eq('id', taskId)
+      .select('*, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)').single()
+    if (data) {
+      setTasks((prev) => prev.map((t) => t.id === taskId ? (data as EventTask) : t))
+      await fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'event_task_assigned', eventTaskId: taskId }),
+      })
+    }
+  }
+
+  async function addTask(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.action_item || !form.portfolio) return
+    setCreating(true)
+    const { data } = await supabase.from('event_tasks').insert({
+      event_id: event.id,
+      portfolio: form.portfolio,
+      action_item: form.action_item,
+      action_details: form.action_details || null,
+      assigned_to: form.assigned_to || null,
+      deadline: form.deadline || null,
+      status: 'not_started',
+    }).select('*, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)').single()
+    if (data) {
+      setTasks((prev) => [...prev, data as EventTask])
+      setForm({ action_item: '', action_details: '', portfolio: '', assigned_to: '', deadline: '' })
+      setShowAddTask(false)
+      if (data.assigned_to) {
+        await fetch('/api/notifications', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'event_task_assigned', eventTaskId: data.id }),
+        })
+      }
+    }
+    setCreating(false)
+  }
+
+  const toggleBucket = (bucket: string) => {
+    setCollapsedBuckets((prev) => {
+      const next = new Set(prev)
+      if (next.has(bucket)) next.delete(bucket)
+      else next.add(bucket)
+      return next
+    })
+  }
+
+  const orderedBuckets = [
+    ...Object.keys(BUCKET_LABELS),
+    ...(grouped['custom'] ? ['custom'] : []),
+  ].filter((b) => grouped[b]?.length)
+
+  return (
+    <div className="space-y-6">
+      {/* Back */}
+      <Link href="/events" className="inline-flex items-center gap-2 text-sm text-[#4f6b7b] hover:text-[#0d1f2a] transition-colors">
+        <ArrowLeft className="h-4 w-4" /> All events
+      </Link>
+
+      {/* Event header */}
+      <div className="bg-gradient-to-br from-[#004D6F] to-[#0073A6] rounded-2xl p-6 text-white">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold mb-2">{event.name}</h1>
+            <div className="flex flex-wrap items-center gap-4 text-blue-100 text-sm">
+              <span className="flex items-center gap-1.5">
+                <Calendar className="h-4 w-4" />
+                {formatDate(event.event_date)}
+                {event.event_time && ` · ${event.event_time}`}
+              </span>
+              {event.location && (
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="h-4 w-4" />
+                  {event.location}
+                </span>
+              )}
+            </div>
+          </div>
+          {canManage && (
+            <Button onClick={() => setShowAddTask(true)} variant="secondary" className="bg-white/20 border-white/30 text-white hover:bg-white/30 gap-2">
+              <Plus className="h-4 w-4" /> Add task
+            </Button>
+          )}
+        </div>
+
+        {/* Progress bar */}
+        <div className="mt-5">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm text-blue-100">Overall progress</span>
+            <span className="text-sm font-semibold">{completedTasks}/{totalTasks} tasks · {progress}%</span>
+          </div>
+          <div className="h-2 bg-white/20 rounded-full overflow-hidden">
+            <div className="h-full bg-white rounded-full transition-all" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Task table by bucket */}
+      <div className="space-y-4">
+        {orderedBuckets.map((bucket) => {
+          const bucketTasks = grouped[bucket] ?? []
+          const bucketLabel = bucket === 'custom' ? 'Custom tasks' : BUCKET_LABELS[bucket as TemplateBucket]
+          const isCollapsed = collapsedBuckets.has(bucket)
+          const bucketDone = bucketTasks.filter((t) => t.status === 'completed').length
+
+          return (
+            <Card key={bucket}>
+              <button
+                className="w-full flex items-center justify-between p-4 text-left"
+                onClick={() => toggleBucket(bucket)}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold text-[#0d1f2a]">{bucketLabel}</span>
+                  <span className="text-xs text-slate-400">{bucketDone}/{bucketTasks.length}</span>
+                  {bucketDone === bucketTasks.length && bucketTasks.length > 0 && (
+                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Complete</span>
+                  )}
+                </div>
+                {isCollapsed ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronUp className="h-4 w-4 text-slate-400" />}
+              </button>
+
+              {!isCollapsed && (
+                <CardContent className="pt-0 px-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-t border-slate-50">
+                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2 w-8"></th>
+                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2">Task</th>
+                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2 hidden md:table-cell">Portfolio</th>
+                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2 hidden lg:table-cell">Deadline</th>
+                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2">Assigned to</th>
+                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {bucketTasks.map((task) => {
+                          const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
+                          const statusCfg = STATUS_CONFIG[task.status]
+                          const done = task.status === 'completed'
+                          const canEdit = canManage || task.assigned_to === currentProfile.id
+
+                          return (
+                            <tr key={task.id} className={cn('hover:bg-slate-50/50 transition-colors', done && 'opacity-60')}>
+                              <td className="px-4 py-3">
+                                {canEdit ? (
+                                  <button
+                                    onClick={() => updateTaskStatus(task.id, done ? 'not_started' : task.status === 'not_started' ? 'in_progress' : 'completed')}
+                                    className="text-slate-300 hover:text-[#004D6F] transition-colors"
+                                  >
+                                    {done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4" />}
+                                  </button>
+                                ) : (
+                                  done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4 text-slate-200" />
+                                )}
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className={cn('font-medium text-[#0d1f2a]', done && 'line-through text-slate-400')}>{task.action_item}</div>
+                                {task.action_details && <div className="text-xs text-[#4f6b7b] mt-0.5 line-clamp-2">{task.action_details}</div>}
+                              </td>
+                              <td className="px-4 py-3 hidden md:table-cell">
+                                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${portColors.bg} ${portColors.text}`}>
+                                  {PORTFOLIO_LABELS[task.portfolio]}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 hidden lg:table-cell text-xs text-[#4f6b7b]">
+                                {task.deadline ? formatDate(task.deadline) : '—'}
+                              </td>
+                              <td className="px-4 py-3">
+                                {canManage ? (
+                                  <Select
+                                    value={task.assigned_to ?? ''}
+                                    onValueChange={(v) => updateTaskAssignee(task.id, v)}
+                                  >
+                                    <SelectTrigger className="h-7 text-xs w-36 border-0 bg-slate-50 hover:bg-slate-100">
+                                      <SelectValue placeholder="Assign..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {members.map((m) => (
+                                        <SelectItem key={m.id} value={m.id}>
+                                          <span className="flex items-center gap-2">
+                                            <span>{m.full_name}</span>
+                                          </span>
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                ) : task.assignee ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <Avatar className="h-5 w-5">
+                                      <AvatarImage src={task.assignee.avatar_url ?? undefined} />
+                                      <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
+                                    </Avatar>
+                                    <span className="text-xs text-[#0d1f2a]">{task.assignee.full_name}</span>
+                                  </div>
+                                ) : <span className="text-xs text-slate-300">Unassigned</span>}
+                              </td>
+                              <td className="px-4 py-3">
+                                {canEdit ? (
+                                  <Select value={task.status} onValueChange={(v) => updateTaskStatus(task.id, v as TaskStatus)}>
+                                    <SelectTrigger className={`h-7 text-xs w-32 border-0 ${statusCfg.bg}`}>
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="not_started">Not Started</SelectItem>
+                                      <SelectItem value="in_progress">In Progress</SelectItem>
+                                      <SelectItem value="completed">Completed</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                ) : (
+                                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusCfg.bg} ${statusCfg.text}`}>
+                                    {statusCfg.label}
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              )}
+            </Card>
+          )
+        })}
+      </div>
+
+      {/* Add custom task dialog */}
+      <Dialog open={showAddTask} onOpenChange={setShowAddTask}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add task to event</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={addTask} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Task *</label>
+              <Input placeholder="e.g. Book venue AV equipment" value={form.action_item} onChange={(e) => setForm((p) => ({ ...p, action_item: e.target.value }))} required />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Details</label>
+              <Textarea placeholder="Additional context..." value={form.action_details} onChange={(e) => setForm((p) => ({ ...p, action_details: e.target.value }))} rows={2} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Portfolio *</label>
+                <Select value={form.portfolio} onValueChange={(v) => setForm((p) => ({ ...p, portfolio: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                  <SelectContent>
+                    {PORTFOLIOS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Deadline</label>
+                <Input type="date" value={form.deadline} onChange={(e) => setForm((p) => ({ ...p, deadline: e.target.value }))} />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Assign to</label>
+              <Select value={form.assigned_to} onValueChange={(v) => setForm((p) => ({ ...p, assigned_to: v }))}>
+                <SelectTrigger><SelectValue placeholder="Select member..." /></SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => <SelectItem key={m.id} value={m.id}>{m.full_name} — {getRoleLabel(m.role)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowAddTask(false)}>Cancel</Button>
+              <Button type="submit" disabled={creating || !form.action_item || !form.portfolio}>
+                {creating ? 'Adding...' : 'Add task'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
