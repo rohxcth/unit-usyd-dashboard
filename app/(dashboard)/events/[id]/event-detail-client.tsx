@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Plus, ArrowLeft, MapPin, Calendar, CheckCircle2, Circle, ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react'
+import { Plus, ArrowLeft, MapPin, Calendar, CheckCircle2, Circle, ChevronDown, ChevronUp, Pencil, Trash2, AlertTriangle } from 'lucide-react'
 import { cn, formatDate, getInitials, getRoleLabel, PORTFOLIO_COLORS, STATUS_CONFIG } from '@/lib/utils'
+import { useRouter } from 'next/navigation'
 import { PORTFOLIO_LABELS, BUCKET_LABELS, type Portfolio, type TaskStatus, type TemplateBucket, BUCKET_OFFSETS } from '@/types'
 import type { Event, EventTask, Profile } from '@/types'
 import Link from 'next/link'
@@ -23,8 +24,11 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
   event: Event; initialTasks: EventTask[]; members: Profile[]; currentProfile: Profile; canManage: boolean
 }) {
   const supabase = createClient()
+  const router = useRouter()
   const [tasks, setTasks] = useState<EventTask[]>(initialTasks)
   const [showAddTask, setShowAddTask] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [creating, setCreating] = useState(false)
   const [collapsedBuckets, setCollapsedBuckets] = useState<Set<string>>(new Set())
   const [form, setForm] = useState({
@@ -147,6 +151,12 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
     setCreating(false)
   }
 
+  async function deleteEvent() {
+    setDeleting(true)
+    await supabase.from('events').delete().eq('id', event.id)
+    router.push('/events')
+  }
+
   const toggleBucket = (bucket: string) => {
     setCollapsedBuckets((prev) => {
       const next = new Set(prev)
@@ -188,9 +198,14 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
             </div>
           </div>
           {canManage && (
-            <Button onClick={() => setShowAddTask(true)} variant="secondary" className="bg-white/20 border-white/30 text-white hover:bg-white/30 gap-2">
-              <Plus className="h-4 w-4" /> Add task
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button onClick={() => setShowAddTask(true)} variant="secondary" className="bg-white/20 border-white/30 text-white hover:bg-white/30 gap-2">
+                <Plus className="h-4 w-4" /> Add task
+              </Button>
+              <Button onClick={() => setShowDeleteConfirm(true)} variant="secondary" className="bg-white/10 border-white/20 text-white/80 hover:bg-red-500/80 hover:border-red-400 gap-2">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
           )}
         </div>
 
@@ -434,6 +449,33 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete event confirmation */}
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="h-10 w-10 rounded-full bg-[#FFE0EB] flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="h-5 w-5 text-[#FF4B4A]" />
+              </div>
+              <DialogTitle>Delete event?</DialogTitle>
+            </div>
+          </DialogHeader>
+          <p className="text-sm text-[#718EBF]">
+            This will permanently delete <strong className="text-[#343C6A]">{event.name}</strong> and all its tasks. This cannot be undone.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
+            <Button
+              disabled={deleting}
+              onClick={deleteEvent}
+              className="bg-[#FF4B4A] hover:bg-red-600 text-white"
+            >
+              {deleting ? 'Deleting...' : 'Delete event'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
