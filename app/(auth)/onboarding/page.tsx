@@ -20,7 +20,7 @@ export default function OnboardingPage() {
     if (!user) { router.push('/login'); return }
 
     const portfolio = ROLE_PORTFOLIO_MAP[selected] ?? null
-    await supabase.from('profiles').update({ role: selected, portfolio }).eq('id', user.id)
+    await supabase.from('profiles').update({ role: selected, portfolio, status: 'active' }).eq('id', user.id)
     router.push('/')
   }
 
