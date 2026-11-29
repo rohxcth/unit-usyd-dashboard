@@ -3,12 +3,9 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { ROLE_LABELS, ROLE_PORTFOLIO_MAP, CORE_ROLES, type UserRole } from '@/types'
+import { ROLE_LABELS, ROLE_PORTFOLIO_MAP, type UserRole } from '@/types'
 
-// Core/exec roles are assigned by the president only — not selectable on signup
-const ROLES = (Object.entries(ROLE_LABELS) as [UserRole, string][]).filter(
-  ([role]) => !CORE_ROLES.includes(role)
-)
+const ROLES = Object.entries(ROLE_LABELS) as [UserRole, string][]
 
 export default function OnboardingPage() {
   const supabase = createClient()
