@@ -260,7 +260,7 @@ function TaskCard({ task, onStatusChange, onDelete }: {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <p className={cn('text-sm font-medium text-[#343C6A]', done && 'line-through text-slate-400')}>{task.title}</p>
-            {task.is_private && <Lock className="h-3 w-3 text-slate-300 flex-shrink-0" title="Private task" />}
+            {task.is_private && <Lock className="h-3 w-3 text-slate-300 flex-shrink-0" />}
           </div>
           {task.notes && <p className="text-xs text-[#718EBF] mt-1 line-clamp-2">{task.notes}</p>}
           {task._event_name && (
