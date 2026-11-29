@@ -20,12 +20,17 @@ export type UserStatus = 'pending' | 'active' | 'inactive'
 export type TemplateBucket =
   | 'semester_week2'
   | 'weeks_7_prior'
+  | 'weeks_5_prior'
   | 'weeks_4_prior'
+  | 'weeks_3_5_prior'
+  | 'weeks_3_prior'
+  | 'weeks_2_prior'
   | 'days_10_prior'
   | 'week_1_prior'
   | 'day_1_prior'
   | 'day_of'
   | 'day_1_post'
+  | 'days_3_post'
   | 'days_5_post'
   | 'days_7_post'
 
@@ -204,14 +209,19 @@ export const ROLE_PORTFOLIO_MAP: Partial<Record<UserRole, Portfolio>> = {
 }
 
 export const BUCKET_LABELS: Record<TemplateBucket, string> = {
-  semester_week2: 'By Week 2 of Semester',
+  semester_week2: 'By Week 1 of Semester',
   weeks_7_prior: '7 Weeks Prior',
+  weeks_5_prior: '5 Weeks Prior',
   weeks_4_prior: '4 Weeks Prior',
+  weeks_3_5_prior: '3.5 Weeks Prior',
+  weeks_3_prior: '3 Weeks Prior',
+  weeks_2_prior: '2 Weeks Prior',
   days_10_prior: '1.5 Weeks Prior (10 days)',
   week_1_prior: '1 Week Prior',
   day_1_prior: '1 Day Prior',
   day_of: 'Day of Event',
   day_1_post: '1 Day Post',
+  days_3_post: '3 Days Post',
   days_5_post: '5 Days Post',
   days_7_post: '7 Days Post',
 }
@@ -219,12 +229,17 @@ export const BUCKET_LABELS: Record<TemplateBucket, string> = {
 export const BUCKET_OFFSETS: Record<TemplateBucket, number> = {
   semester_week2: -60,
   weeks_7_prior: -49,
+  weeks_5_prior: -35,
   weeks_4_prior: -28,
+  weeks_3_5_prior: -25,
+  weeks_3_prior: -21,
+  weeks_2_prior: -14,
   days_10_prior: -10,
   week_1_prior: -7,
   day_1_prior: -1,
   day_of: 0,
   day_1_post: 1,
+  days_3_post: 3,
   days_5_post: 5,
   days_7_post: 7,
 }

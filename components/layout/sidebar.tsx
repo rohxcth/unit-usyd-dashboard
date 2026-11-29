@@ -60,19 +60,6 @@ export function Sidebar({ profile }: { profile: Profile }) {
 
       {/* Bottom */}
       <div className="flex flex-col gap-1 w-full border-t border-slate-100 pt-4 mt-4">
-        <Link
-          href="/settings"
-          className={cn(
-            'flex items-center gap-3 rounded-xl px-2 py-2.5 text-sm font-medium transition-all lg:px-3',
-            pathname === '/settings'
-              ? 'bg-[#004D6F] text-white'
-              : 'text-[#4f6b7b] hover:bg-slate-50 hover:text-[#0d1f2a]'
-          )}
-        >
-          <Settings className="h-5 w-5 flex-shrink-0" />
-          <span className="hidden lg:block">Settings</span>
-        </Link>
-
         {/* Profile */}
         <div className="flex items-center gap-3 rounded-xl px-2 py-2.5 lg:px-3">
           <Avatar className="h-7 w-7 flex-shrink-0">
