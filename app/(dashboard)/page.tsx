@@ -7,7 +7,7 @@ import { formatDate, getInitials, getRoleLabel, STATUS_CONFIG, PORTFOLIO_COLORS 
 import { type Portfolio, PORTFOLIO_LABELS } from '@/types'
 import Link from 'next/link'
 import { format } from 'date-fns'
-import { StatusChartCard, PortfolioChartCard } from './dashboard-charts'
+import { StatusChartCard } from './dashboard-charts'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -17,14 +17,13 @@ export default async function DashboardPage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  // Open tasks visible to this user (respects privacy)
+  // All tasks assigned to this user (complete + incomplete)
   const { data: tasks } = await supabase
     .from('tasks')
     .select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url)')
-    .neq('status', 'completed')
-    .or(`is_private.eq.false,assigned_to.eq.${user.id},assigned_by.eq.${user.id}`)
+    .eq('assigned_to', user.id)
+    .order('status', { ascending: true })
     .order('due_date', { ascending: true })
-    .limit(5)
 
   // Upcoming events
   const today = format(new Date(), 'yyyy-MM-dd')
@@ -53,11 +52,6 @@ export default async function DashboardPage() {
     { name: 'Completed', value: chartTasks?.filter((t) => t.status === 'completed').length ?? 0 },
   ]
 
-  const portfolioData = Object.entries(PORTFOLIO_LABELS).map(([key, label]) => {
-    const portfolioTasks = chartTasks?.filter((t) => t.portfolio === key) ?? []
-    const completed = portfolioTasks.filter((t) => t.status === 'completed').length
-    return { name: label, total: portfolioTasks.length, completed, remaining: portfolioTasks.length - completed }
-  }).filter((p) => p.total > 0)
 
   const greeting = (() => {
     const h = new Date().getHours()
@@ -89,19 +83,15 @@ export default async function DashboardPage() {
       {/* Main 3-col grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        {/* Left 2/3: charts + open tasks */}
+        {/* Left 2/3: chart + my tasks */}
         <div className="lg:col-span-2 flex flex-col gap-6">
-          {/* Charts row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <StatusChartCard statusData={statusData} />
-            <PortfolioChartCard portfolioData={portfolioData} />
-          </div>
+          <StatusChartCard statusData={statusData} />
 
-          {/* Open tasks */}
+          {/* My tasks — all, complete + incomplete */}
           <Card className="flex-1 flex flex-col">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Open tasks</CardTitle>
+                <CardTitle className="text-base">My tasks</CardTitle>
                 <Link href="/tasks" className="text-xs text-[#1814F3] font-medium hover:underline">View all →</Link>
               </div>
             </CardHeader>
@@ -109,36 +99,30 @@ export default async function DashboardPage() {
               {!tasks?.length ? (
                 <div className="text-center py-8 text-[#718EBF] text-sm">
                   <TrendingUp className="h-8 w-8 mx-auto mb-2 text-slate-300" />
-                  No open tasks — you&apos;re all caught up!
+                  No tasks assigned to you yet.
                 </div>
               ) : (
                 <div className="divide-y divide-slate-50">
                   {tasks.map((task) => {
                     const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
+                    const done = task.status === 'completed'
                     const statusCfg = STATUS_CONFIG[task.status as keyof typeof STATUS_CONFIG]
                     return (
-                      <div key={task.id} className="py-3 flex items-start gap-3">
+                      <div key={task.id} className={`py-3 flex items-start gap-3 ${done ? 'opacity-50' : ''}`}>
                         <div className={`mt-0.5 h-2 w-2 rounded-full flex-shrink-0 ${portColors.dot}`} />
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-[#343C6A] truncate">{task.title}</p>
+                          <p className={`text-sm font-medium truncate ${done ? 'line-through text-slate-400' : 'text-[#343C6A]'}`}>{task.title}</p>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
                             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusCfg.bg} ${statusCfg.text}`}>
                               {statusCfg.label}
                             </span>
                             {task.due_date && (
                               <span className="text-xs text-[#718EBF] flex items-center gap-1">
-                                <Clock className="h-3 w-3" />
-                                {formatDate(task.due_date)}
+                                <Clock className="h-3 w-3" />{formatDate(task.due_date)}
                               </span>
                             )}
                           </div>
                         </div>
-                        {task.assignee && (
-                          <Avatar className="h-6 w-6 flex-shrink-0">
-                            <AvatarImage src={task.assignee.avatar_url ?? undefined} />
-                            <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
-                          </Avatar>
-                        )}
                       </div>
                     )
                   })}

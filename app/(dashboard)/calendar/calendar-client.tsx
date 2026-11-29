@@ -16,12 +16,16 @@ const KIND_CONFIG = {
   usyd: { label: 'USYD event', color: 'bg-[#FF4B4A]', dot: 'bg-[#FF4B4A]', text: 'text-white' },
   national: { label: 'National chapter', color: 'bg-[#16DBAA]', dot: 'bg-[#16DBAA]', text: 'text-white' },
   meeting: { label: 'Meeting', color: 'bg-[#FFBB38]', dot: 'bg-[#FFBB38]', text: 'text-white' },
+  task: { label: 'My task', color: 'bg-[#718EBF]', dot: 'bg-[#718EBF]', text: 'text-white' },
+  event_task: { label: 'Event task', color: 'bg-[#9B8FD4]', dot: 'bg-[#9B8FD4]', text: 'text-white' },
 }
 
-export function CalendarClient({ initialCalEvents, meetings, events, currentProfile }: {
+export function CalendarClient({ initialCalEvents, meetings, events, userTasks, userEventTasks, currentProfile }: {
   initialCalEvents: CalendarEvent[]
   meetings: { id: string; title: string; meeting_date: string; meeting_time: string | null; location: string | null }[]
   events: { id: string; name: string; event_date: string; location: string | null }[]
+  userTasks: { id: string; title: string; due_date: string; status: string; portfolio: string }[]
+  userEventTasks: { id: string; action_item: string; deadline: string; status: string; portfolio: string; event: { id: string; name: string } | null }[]
   currentProfile: Profile
 }) {
   const supabase = createClient()
@@ -46,8 +50,18 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
       kind: 'key' as const, description: e.location, _type: 'event' as const,
       created_by: null, google_event_id: null, created_at: '',
     }))
-    return [...cal, ...meet, ...ev]
-  }, [calEvents, meetings, events])
+    const tasks = userTasks.map((t) => ({
+      id: t.id, title: t.title, event_date: t.due_date, event_time: null,
+      kind: 'task' as const, description: t.portfolio, _type: 'task' as const,
+      created_by: null, google_event_id: null, created_at: '',
+    }))
+    const etasks = userEventTasks.map((t) => ({
+      id: t.id, title: t.action_item, event_date: t.deadline, event_time: null,
+      kind: 'event_task' as const, description: t.event?.name ?? null, _type: 'event_task' as const,
+      created_by: null, google_event_id: null, created_at: '',
+    }))
+    return [...cal, ...meet, ...ev, ...tasks, ...etasks]
+  }, [calEvents, meetings, events, userTasks, userEventTasks])
 
   const calDays = useMemo(() => {
     const start = startOfWeek(startOfMonth(currentMonth), { weekStartsOn: 1 })
@@ -167,15 +181,6 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
                 })}
               </div>
 
-              {/* Legend */}
-              <div className="flex flex-wrap gap-3 mt-4">
-                {Object.entries(KIND_CONFIG).map(([k, v]) => (
-                  <div key={k} className="flex items-center gap-1.5 text-xs text-[#718EBF]">
-                    <span className={`h-2.5 w-2.5 rounded-sm ${v.dot}`} />
-                    {v.label}
-                  </div>
-                ))}
-              </div>
             </CardContent>
           </Card>
         </div>

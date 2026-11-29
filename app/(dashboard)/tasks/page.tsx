@@ -11,7 +11,7 @@ export default async function TasksPage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  // All tasks visible to this user: non-private + private where user is assignee or creator
+  // Only tasks assigned to this user
   const { data: tasks } = await supabase
     .from('tasks')
     .select(`
@@ -19,7 +19,7 @@ export default async function TasksPage() {
       assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role),
       assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)
     `)
-    .or(`is_private.eq.false,assigned_to.eq.${user.id},assigned_by.eq.${user.id}`)
+    .eq('assigned_to', user.id)
     .order('created_at', { ascending: false })
 
   // All event tasks (with event name for context)
