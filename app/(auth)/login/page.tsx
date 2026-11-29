@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
         {error && (
           <div className="w-full mb-6 rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-600">
-            {error === 'auth_callback_failed' ? 'Sign-in failed. Please try again.' : error}
+            {error === 'auth_callback_failed' ? 'Sign in failed. Please try again.' : error}
           </div>
         )}
 

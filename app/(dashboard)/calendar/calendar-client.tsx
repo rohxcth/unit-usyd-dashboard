@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { Plus, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
+import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameMonth, isSameDay, isToday, addMonths, subMonths } from 'date-fns'
 import type { CalendarEvent, Profile } from '@/types'
@@ -88,14 +88,9 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
           <h1 className="text-2xl font-bold text-[#0d1f2a]">Calendar</h1>
           <p className="text-sm text-[#4f6b7b] mt-0.5">Internal exec calendar</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => window.open('/api/google-calendar/connect', '_blank')} className="gap-2 text-xs">
-            <ExternalLink className="h-3.5 w-3.5" /> Sync Google Calendar
-          </Button>
-          <Button onClick={() => setShowAdd(true)} className="gap-2">
-            <Plus className="h-4 w-4" /> Add event
-          </Button>
-        </div>
+        <Button onClick={() => setShowAdd(true)} className="gap-2">
+          <Plus className="h-4 w-4" /> Add event
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

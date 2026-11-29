@@ -14,7 +14,7 @@ export default async function EventsPage() {
 
   const { data: events } = await supabase
     .from('events')
-    .select('*, creator:profiles!events_created_by_fkey(id,full_name,avatar_url)')
+    .select('*, creator:profiles!events_created_by_fkey(id,full_name,avatar_url), event_tasks(id, action_item, status, portfolio, assigned_to, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url))')
     .order('event_date', { ascending: true })
 
   const { data: members } = await supabase

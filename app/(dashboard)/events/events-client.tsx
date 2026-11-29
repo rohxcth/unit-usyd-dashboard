@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Plus, MapPin, Calendar, ArrowRight, Search } from 'lucide-react'
-import { formatDate } from '@/lib/utils'
-import type { Event, Profile } from '@/types'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { formatDate, getInitials, STATUS_CONFIG } from '@/lib/utils'
+import type { Event, EventTask, Profile } from '@/types'
 import Link from 'next/link'
 import { format, isPast } from 'date-fns'
 
@@ -150,6 +151,11 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
 
 function EventCard({ event, past }: { event: Event; past?: boolean }) {
   const d = new Date(event.event_date)
+  const tasks = (event.event_tasks ?? []) as EventTask[]
+  const completed = tasks.filter((t) => t.status === 'completed').length
+  const outstanding = tasks.filter((t) => t.status !== 'completed')
+  const progress = tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0
+
   return (
     <Link href={`/events/${event.id}`}>
       <Card className={`hover:shadow-md transition-all cursor-pointer group ${past ? 'opacity-70' : ''}`}>
@@ -163,9 +169,43 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
           </div>
           <h3 className="font-semibold text-[#0d1f2a] mb-1 leading-tight">{event.name}</h3>
           {event.location && (
-            <div className="flex items-center gap-1.5 text-xs text-[#4f6b7b]">
+            <div className="flex items-center gap-1.5 text-xs text-[#4f6b7b] mb-3">
               <MapPin className="h-3 w-3" />
               {event.location}
+            </div>
+          )}
+
+          {tasks.length > 0 && (
+            <div className={`border-t border-slate-50 pt-3 space-y-2 ${!event.location ? 'mt-2' : ''}`}>
+              {/* Progress */}
+              <div className="flex items-center justify-between text-xs mb-1">
+                <span className="text-[#4f6b7b]">Progress</span>
+                <span className="font-semibold text-[#0d1f2a]">{completed}/{tasks.length}</span>
+              </div>
+              <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mb-2">
+                <div className="h-full bg-[#004D6F] rounded-full" style={{ width: `${progress}%` }} />
+              </div>
+              {/* Outstanding tasks */}
+              {outstanding.slice(0, 3).map((task) => {
+                const statusCfg = STATUS_CONFIG[task.status]
+                return (
+                  <div key={task.id} className="flex items-center gap-2">
+                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 ${statusCfg.bg} ${statusCfg.text}`}>
+                      {statusCfg.label}
+                    </span>
+                    <span className="text-xs text-[#0d1f2a] truncate flex-1">{task.action_item}</span>
+                    {task.assignee && (
+                      <Avatar className="h-5 w-5 flex-shrink-0">
+                        <AvatarImage src={task.assignee.avatar_url ?? undefined} />
+                        <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
+                      </Avatar>
+                    )}
+                  </div>
+                )
+              })}
+              {outstanding.length > 3 && (
+                <p className="text-xs text-slate-400">+{outstanding.length - 3} more outstanding</p>
+              )}
             </div>
           )}
         </CardContent>

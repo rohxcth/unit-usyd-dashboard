@@ -276,7 +276,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                 </span>
                               </td>
                               <td className="px-4 py-3 hidden lg:table-cell text-xs text-[#4f6b7b]">
-                                {task.deadline ? formatDate(task.deadline) : '—'}
+                                {task.deadline ? formatDate(task.deadline) : 'None'}
                               </td>
                               <td className="px-4 py-3">
                                 {canManage ? (
@@ -423,7 +423,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
               <Select value={form.assigned_to} onValueChange={(v) => setForm((p) => ({ ...p, assigned_to: v }))}>
                 <SelectTrigger><SelectValue placeholder="Select member..." /></SelectTrigger>
                 <SelectContent>
-                  {members.map((m) => <SelectItem key={m.id} value={m.id}>{m.full_name} — {getRoleLabel(m.role)}</SelectItem>)}
+                  {members.map((m) => <SelectItem key={m.id} value={m.id}>{m.full_name} ({getRoleLabel(m.role)})</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

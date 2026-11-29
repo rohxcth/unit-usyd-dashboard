@@ -196,7 +196,7 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
                 <SelectContent>
                   {members.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
-                      {m.full_name} — {getRoleLabel(m.role)}
+                      {m.full_name} ({getRoleLabel(m.role)})
                     </SelectItem>
                   ))}
                 </SelectContent>

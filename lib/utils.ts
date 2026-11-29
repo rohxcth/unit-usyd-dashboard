@@ -66,6 +66,6 @@ export function getRoleLabel(role: UserRole | null | undefined, email?: string |
 }
 
 export function getPortfolioLabel(portfolio: Portfolio | null | undefined): string {
-  if (!portfolio) return '—'
+  if (!portfolio) return 'None'
   return PORTFOLIO_LABELS[portfolio] ?? portfolio
 }
