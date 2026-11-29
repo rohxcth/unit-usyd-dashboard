@@ -5,9 +5,10 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { CheckSquare, CalendarDays, BookOpen, Users, TrendingUp, Clock } from 'lucide-react'
 import { formatDate, getInitials, getRoleLabel, STATUS_CONFIG, PORTFOLIO_COLORS } from '@/lib/utils'
-import { isCore, isDirector, type Portfolio } from '@/types'
+import { isCore, isDirector, type Portfolio, PORTFOLIO_LABELS } from '@/types'
 import Link from 'next/link'
 import { format } from 'date-fns'
+import { DashboardCharts } from './dashboard-charts'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -41,6 +42,21 @@ export default async function DashboardPage() {
   // Stats
   const { count: totalTasks } = await supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('assigned_to', user.id).neq('status', 'completed')
   const { count: totalMembers } = await supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('status', 'active')
+
+  // Chart data — all tasks visible to this user
+  const { data: chartTasks } = await supabase.from('tasks').select('status, portfolio')
+
+  const statusData = [
+    { name: 'Not Started', value: chartTasks?.filter((t) => t.status === 'not_started').length ?? 0 },
+    { name: 'In Progress', value: chartTasks?.filter((t) => t.status === 'in_progress').length ?? 0 },
+    { name: 'Completed', value: chartTasks?.filter((t) => t.status === 'completed').length ?? 0 },
+  ]
+
+  const portfolioData = Object.entries(PORTFOLIO_LABELS).map(([key, label]) => {
+    const portfolioTasks = chartTasks?.filter((t) => t.portfolio === key) ?? []
+    const completed = portfolioTasks.filter((t) => t.status === 'completed').length
+    return { name: label, total: portfolioTasks.length, completed, remaining: portfolioTasks.length - completed }
+  }).filter((p) => p.total > 0)
 
   const greeting = (() => {
     const h = new Date().getHours()
@@ -98,6 +114,8 @@ export default async function DashboardPage() {
           href="/people"
         />
       </div>
+
+      <DashboardCharts statusData={statusData} portfolioData={portfolioData} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Tasks */}
