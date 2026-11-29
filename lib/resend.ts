@@ -1,11 +1,16 @@
 import { Resend } from 'resend'
 
-export const resend = new Resend(process.env.RESEND_API_KEY)
+function getResend() {
+  if (!process.env.RESEND_API_KEY) return null
+  return new Resend(process.env.RESEND_API_KEY)
+}
 
 const FROM = process.env.RESEND_FROM_EMAIL || 'noreply@unitusyd.com'
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
 export async function sendApprovalRequestEmail(to: string[], applicantName: string, applicantEmail: string) {
+  const resend = getResend()
+  if (!resend) return
   return resend.emails.send({
     from: FROM,
     to,
@@ -28,6 +33,8 @@ export async function sendApprovalRequestEmail(to: string[], applicantName: stri
 }
 
 export async function sendApprovalResultEmail(to: string, name: string, approved: boolean) {
+  const resend = getResend()
+  if (!resend) return
   return resend.emails.send({
     from: FROM,
     to: [to],
@@ -53,6 +60,8 @@ export async function sendApprovalResultEmail(to: string, name: string, approved
 }
 
 export async function sendTaskAssignedEmail(to: string, assigneeName: string, taskTitle: string, assignerName: string, dueDate: string | null, notes: string | null) {
+  const resend = getResend()
+  if (!resend) return
   return resend.emails.send({
     from: FROM,
     to: [to],
@@ -76,6 +85,8 @@ export async function sendTaskAssignedEmail(to: string, assigneeName: string, ta
 }
 
 export async function sendEventTaskAssignedEmail(to: string, assigneeName: string, eventName: string, taskTitle: string, deadline: string | null) {
+  const resend = getResend()
+  if (!resend) return
   return resend.emails.send({
     from: FROM,
     to: [to],
@@ -98,6 +109,8 @@ export async function sendEventTaskAssignedEmail(to: string, assigneeName: strin
 }
 
 export async function sendTaskDueReminderEmail(to: string, name: string, taskTitle: string, dueDate: string, isEventTask = false, eventName?: string) {
+  const resend = getResend()
+  if (!resend) return
   return resend.emails.send({
     from: FROM,
     to: [to],
@@ -120,6 +133,8 @@ export async function sendTaskDueReminderEmail(to: string, name: string, taskTit
 }
 
 export async function sendMeetingCreatedEmail(to: string[], creatorName: string, meetingTitle: string, meetingDate: string, location: string | null) {
+  const resend = getResend()
+  if (!resend) return
   return resend.emails.send({
     from: FROM,
     to,
