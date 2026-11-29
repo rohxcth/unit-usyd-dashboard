@@ -104,14 +104,14 @@ export default async function DashboardPage() {
           </div>
 
           {/* Open tasks */}
-          <Card>
+          <Card className="flex-1 flex flex-col">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Open tasks</CardTitle>
                 <Link href="/tasks" className="text-xs text-[#1814F3] font-medium hover:underline">View all →</Link>
               </div>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent className="pt-0 flex-1">
               {!tasks?.length ? (
                 <div className="text-center py-8 text-[#718EBF] text-sm">
                   <TrendingUp className="h-8 w-8 mx-auto mb-2 text-slate-300" />

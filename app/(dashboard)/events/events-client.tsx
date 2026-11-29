@@ -80,7 +80,7 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
       {upcoming.length > 0 && (
         <div>
           <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Upcoming</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-3">
             {upcoming.map((event) => <EventCard key={event.id} event={event} />)}
           </div>
         </div>
@@ -90,7 +90,7 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
       {past.length > 0 && (
         <div>
           <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Past</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-3">
             {past.map((event) => <EventCard key={event.id} event={event} past />)}
           </div>
         </div>
@@ -160,54 +160,75 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
     <Link href={`/events/${event.id}`}>
       <Card className={`hover:shadow-md transition-all cursor-pointer group ${past ? 'opacity-70' : ''}`}>
         <CardContent className="p-5">
-          <div className="flex items-start justify-between mb-3">
-            <div className={`text-center px-3 py-2 rounded-xl ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8EDFF]'}`}>
+          <div className="flex gap-5">
+            {/* Date pill */}
+            <div className={`text-center px-4 py-3 rounded-xl flex-shrink-0 self-start ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8EDFF]'}`}>
               <div className="text-xs font-semibold text-[#718EBF] uppercase">{format(d, 'MMM')}</div>
-              <div className={`text-2xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#1814F3]'}`}>{format(d, 'd')}</div>
+              <div className={`text-3xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#1814F3]'}`}>{format(d, 'd')}</div>
+              <div className="text-xs text-[#718EBF]">{format(d, 'yyyy')}</div>
             </div>
-            <ArrowRight className="h-4 w-4 text-slate-200 group-hover:text-[#1814F3] transition-colors mt-1" />
-          </div>
-          <h3 className="font-semibold text-[#343C6A] mb-1 leading-tight">{event.name}</h3>
-          {event.location && (
-            <div className="flex items-center gap-1.5 text-xs text-[#718EBF] mb-3">
-              <MapPin className="h-3 w-3" />
-              {event.location}
-            </div>
-          )}
 
-          {tasks.length > 0 && (
-            <div className={`border-t border-slate-50 pt-3 space-y-2 ${!event.location ? 'mt-2' : ''}`}>
-              {/* Progress */}
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-[#718EBF]">Progress</span>
-                <span className="font-semibold text-[#343C6A]">{completed}/{tasks.length}</span>
+            {/* Main content */}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-2 mb-1">
+                <h3 className="font-bold text-[#343C6A] text-lg leading-tight">{event.name}</h3>
+                <ArrowRight className="h-4 w-4 text-slate-200 group-hover:text-[#1814F3] transition-colors flex-shrink-0 mt-1" />
               </div>
-              <div className="h-1.5 bg-[#F5F7FA] rounded-full overflow-hidden mb-2">
-                <div className="h-full bg-[#16DBAA] rounded-full" style={{ width: `${progress}%` }} />
+
+              <div className="flex flex-wrap items-center gap-3 mb-3">
+                {event.location && (
+                  <span className="flex items-center gap-1 text-sm text-[#718EBF]">
+                    <MapPin className="h-3.5 w-3.5" />{event.location}
+                  </span>
+                )}
+                {event.event_time && (
+                  <span className="flex items-center gap-1 text-sm text-[#718EBF]">
+                    <Calendar className="h-3.5 w-3.5" />{event.event_time}
+                  </span>
+                )}
               </div>
-              {/* Outstanding tasks */}
-              {outstanding.slice(0, 3).map((task) => {
-                const statusCfg = STATUS_CONFIG[task.status]
-                return (
-                  <div key={task.id} className="flex items-center gap-2">
-                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 ${statusCfg.bg} ${statusCfg.text}`}>
-                      {statusCfg.label}
-                    </span>
-                    <span className="text-xs text-[#343C6A] truncate flex-1">{task.action_item}</span>
-                    {task.assignee && (
-                      <Avatar className="h-5 w-5 flex-shrink-0">
-                        <AvatarImage src={task.assignee.avatar_url ?? undefined} />
-                        <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
-                      </Avatar>
-                    )}
+
+              {event.description && (
+                <p className="text-sm text-[#718EBF] mb-3 line-clamp-2">{event.description}</p>
+              )}
+
+              {tasks.length > 0 && (
+                <div className="border-t border-slate-50 pt-3">
+                  {/* Progress */}
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="flex-1 h-1.5 bg-[#F5F7FA] rounded-full overflow-hidden">
+                      <div className="h-full bg-[#16DBAA] rounded-full" style={{ width: `${progress}%` }} />
+                    </div>
+                    <span className="text-xs font-semibold text-[#343C6A] flex-shrink-0">{completed}/{tasks.length} done</span>
                   </div>
-                )
-              })}
-              {outstanding.length > 3 && (
-                <p className="text-xs text-slate-400">+{outstanding.length - 3} more outstanding</p>
+
+                  {/* Outstanding tasks — show up to 6 */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {outstanding.slice(0, 6).map((task) => {
+                      const statusCfg = STATUS_CONFIG[task.status]
+                      return (
+                        <div key={task.id} className="flex items-center gap-2 min-w-0">
+                          <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 ${statusCfg.bg} ${statusCfg.text}`}>
+                            {statusCfg.label}
+                          </span>
+                          <span className="text-xs text-[#343C6A] truncate flex-1">{task.action_item}</span>
+                          {task.assignee && (
+                            <Avatar className="h-5 w-5 flex-shrink-0">
+                              <AvatarImage src={task.assignee.avatar_url ?? undefined} />
+                              <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
+                            </Avatar>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                  {outstanding.length > 6 && (
+                    <p className="text-xs text-slate-400 mt-1.5">+{outstanding.length - 6} more outstanding</p>
+                  )}
+                </div>
               )}
             </div>
-          )}
+          </div>
         </CardContent>
       </Card>
     </Link>
