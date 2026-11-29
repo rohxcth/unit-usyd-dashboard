@@ -22,7 +22,7 @@ export default async function TasksPage() {
     .eq('assigned_to', user.id)
     .order('created_at', { ascending: false })
 
-  // All event tasks (with event name for context)
+  // Only event tasks assigned to this user
   const { data: rawEventTasks } = await supabase
     .from('event_tasks')
     .select(`
@@ -30,6 +30,7 @@ export default async function TasksPage() {
       event:events(id, name),
       assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)
     `)
+    .eq('assigned_to', user.id)
     .order('deadline', { ascending: true })
 
   // Map event tasks to look like regular tasks
