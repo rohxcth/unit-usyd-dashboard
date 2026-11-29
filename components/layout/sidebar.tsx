@@ -32,9 +32,9 @@ export function Sidebar({ profile }: { profile: Profile }) {
       {/* Logo */}
       <div className="mb-8 px-2 lg:px-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/unit-logo-black.png" alt="UNIT USYD" className="hidden lg:block w-28 object-contain" />
+        <img src="/unit-logo-black.png" alt="UNIT USYD" style={{ height: 28, width: 'auto' }} className="hidden lg:block" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/unit-logo-black.png" alt="UNIT USYD" className="lg:hidden w-8 object-contain" />
+        <img src="/unit-logo-black.png" alt="UNIT USYD" style={{ height: 20, width: 'auto' }} className="lg:hidden" />
       </div>
 
       {/* Nav */}
