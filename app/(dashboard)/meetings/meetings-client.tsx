@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Plus, MapPin, Clock, CalendarDays, ChevronDown, ChevronUp, Users } from 'lucide-react'
+import { Plus, MapPin, Clock, CalendarDays, ChevronDown, ChevronUp, Trash2, AlertTriangle } from 'lucide-react'
 import { formatDate, getInitials, getRoleLabel } from '@/lib/utils'
 import type { Meeting, Profile } from '@/types'
 import { format, isPast } from 'date-fns'
@@ -51,6 +51,11 @@ export function MeetingsClient({ initialMeetings, members, currentProfile }: {
     setCreating(false)
   }
 
+  async function deleteMeeting(id: string) {
+    await supabase.from('meetings').delete().eq('id', id)
+    setMeetings((prev) => prev.filter((m) => m.id !== id))
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -67,7 +72,7 @@ export function MeetingsClient({ initialMeetings, members, currentProfile }: {
         <div>
           <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Upcoming</h2>
           <div className="space-y-3">
-            {upcoming.map((m) => <MeetingRow key={m.id} meeting={m} expanded={expandedId === m.id} onToggle={() => setExpandedId(expandedId === m.id ? null : m.id)} members={members} />)}
+            {upcoming.map((m) => <MeetingRow key={m.id} meeting={m} expanded={expandedId === m.id} onToggle={() => setExpandedId(expandedId === m.id ? null : m.id)} members={members} onDelete={deleteMeeting} />)}
           </div>
         </div>
       )}
@@ -76,7 +81,7 @@ export function MeetingsClient({ initialMeetings, members, currentProfile }: {
         <div>
           <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Past</h2>
           <div className="space-y-3">
-            {past.map((m) => <MeetingRow key={m.id} meeting={m} expanded={expandedId === m.id} onToggle={() => setExpandedId(expandedId === m.id ? null : m.id)} members={members} past />)}
+            {past.map((m) => <MeetingRow key={m.id} meeting={m} expanded={expandedId === m.id} onToggle={() => setExpandedId(expandedId === m.id ? null : m.id)} members={members} onDelete={deleteMeeting} past />)}
           </div>
         </div>
       )}
@@ -128,51 +133,86 @@ export function MeetingsClient({ initialMeetings, members, currentProfile }: {
   )
 }
 
-function MeetingRow({ meeting, expanded, onToggle, members, past }: {
-  meeting: Meeting; expanded: boolean; onToggle: () => void; members: Profile[]; past?: boolean
+function MeetingRow({ meeting, expanded, onToggle, members, past, onDelete }: {
+  meeting: Meeting; expanded: boolean; onToggle: () => void; members: Profile[]; past?: boolean; onDelete: (id: string) => void
 }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
   return (
-    <Card className={past ? 'opacity-70' : ''}>
-      <button className="w-full text-left p-4" onClick={onToggle}>
-        <div className="flex items-center gap-4">
-          <div className={`text-center px-3 py-2 rounded-xl min-w-[52px] ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8EDFF]'}`}>
-            <div className="text-xs font-semibold text-[#718EBF] uppercase">{format(new Date(meeting.meeting_date), 'MMM')}</div>
-            <div className={`text-xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#1814F3]'}`}>{format(new Date(meeting.meeting_date), 'd')}</div>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold text-[#343C6A]">{meeting.title}</div>
-            <div className="flex items-center gap-3 mt-1 flex-wrap">
-              {meeting.meeting_time && (
-                <span className="text-xs text-[#718EBF] flex items-center gap-1">
-                  <Clock className="h-3 w-3" />{meeting.meeting_time}
-                </span>
+    <>
+      <Card className={past ? 'opacity-70' : ''}>
+        <button className="w-full text-left p-4" onClick={onToggle}>
+          <div className="flex items-center gap-4">
+            <div className={`text-center px-3 py-2 rounded-xl min-w-[52px] ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8EDFF]'}`}>
+              <div className="text-xs font-semibold text-[#718EBF] uppercase">{format(new Date(meeting.meeting_date), 'MMM')}</div>
+              <div className={`text-xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#1814F3]'}`}>{format(new Date(meeting.meeting_date), 'd')}</div>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-[#343C6A]">{meeting.title}</div>
+              <div className="flex items-center gap-3 mt-1 flex-wrap">
+                {meeting.meeting_time && (
+                  <span className="text-xs text-[#718EBF] flex items-center gap-1">
+                    <Clock className="h-3 w-3" />{meeting.meeting_time}
+                  </span>
+                )}
+                {meeting.location && (
+                  <span className="text-xs text-[#718EBF] flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />{meeting.location}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {meeting.creator && (
+                <Avatar className="h-6 w-6">
+                  <AvatarImage src={(meeting.creator as Profile).avatar_url ?? undefined} />
+                  <AvatarFallback className="text-xs">{getInitials((meeting.creator as Profile).full_name)}</AvatarFallback>
+                </Avatar>
               )}
-              {meeting.location && (
-                <span className="text-xs text-[#718EBF] flex items-center gap-1">
-                  <MapPin className="h-3 w-3" />{meeting.location}
-                </span>
-              )}
+              <button
+                onClick={(e) => { e.stopPropagation(); setConfirmDelete(true) }}
+                className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+              {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {meeting.creator && (
-              <Avatar className="h-6 w-6">
-                <AvatarImage src={(meeting.creator as Profile).avatar_url ?? undefined} />
-                <AvatarFallback className="text-xs">{getInitials((meeting.creator as Profile).full_name)}</AvatarFallback>
-              </Avatar>
-            )}
-            {expanded ? <ChevronUp className="h-4 w-4 text-slate-400" /> : <ChevronDown className="h-4 w-4 text-slate-400" />}
+        </button>
+        {expanded && meeting.agenda && (
+          <div className="px-4 pb-4 border-t border-slate-50">
+            <div className="pt-3">
+              <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Agenda</div>
+              <p className="text-sm text-[#718EBF] whitespace-pre-wrap">{meeting.agenda}</p>
+            </div>
           </div>
-        </div>
-      </button>
-      {expanded && meeting.agenda && (
-        <div className="px-4 pb-4 border-t border-slate-50">
-          <div className="pt-3">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Agenda</div>
-            <p className="text-sm text-[#718EBF] whitespace-pre-wrap">{meeting.agenda}</p>
-          </div>
-        </div>
-      )}
-    </Card>
+        )}
+      </Card>
+
+      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="rounded-full bg-[#FFE0EB] p-2">
+                <AlertTriangle className="h-5 w-5 text-[#FF4B4A]" />
+              </div>
+              <DialogTitle>Delete meeting?</DialogTitle>
+            </div>
+          </DialogHeader>
+          <p className="text-sm text-[#718EBF]">
+            &ldquo;{meeting.title}&rdquo; will be permanently deleted.
+          </p>
+          <DialogFooter className="mt-2">
+            <Button variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            <Button
+              className="bg-[#FF4B4A] hover:bg-[#e63e3d] text-white"
+              onClick={() => { setConfirmDelete(false); onDelete(meeting.id) }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

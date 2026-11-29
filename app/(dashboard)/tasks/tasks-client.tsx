@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, Search, CheckCircle2, Circle, Clock, Filter } from 'lucide-react'
+import { Plus, Search, Clock, Trash2 } from 'lucide-react'
 import { cn, formatDate, getInitials, getRoleLabel, PORTFOLIO_COLORS, STATUS_CONFIG } from '@/lib/utils'
 import { PORTFOLIO_LABELS, ROLE_LABELS, isCore } from '@/types'
 import type { Task, Profile, Portfolio, TaskStatus } from '@/types'
@@ -83,6 +83,11 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
     if (data) setTasks((prev) => prev.map((t) => t.id === taskId ? (data as Task) : t))
   }
 
+  async function deleteTask(taskId: string) {
+    await supabase.from('tasks').delete().eq('id', taskId)
+    setTasks((prev) => prev.filter((t) => t.id !== taskId))
+  }
+
   const canEditTask = (task: Task) =>
     isCore(currentProfile.role) ||
     task.assigned_to === currentProfile.id ||
@@ -146,6 +151,7 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
                     task={task}
                     canEdit={canEditTask(task)}
                     onStatusChange={updateStatus}
+                    onDelete={deleteTask}
                   />
                 ))}
                 {col.length === 0 && (
@@ -215,49 +221,21 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
   )
 }
 
-function TaskCard({ task, canEdit, onStatusChange }: {
-  task: Task; canEdit: boolean; onStatusChange: (id: string, status: TaskStatus) => void
+function TaskCard({ task, canEdit, onStatusChange, onDelete }: {
+  task: Task; canEdit: boolean
+  onStatusChange: (id: string, status: TaskStatus) => void
+  onDelete: (id: string) => void
 }) {
   const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
   const statusCfg = STATUS_CONFIG[task.status]
   const done = task.status === 'completed'
 
-  const nextStatus = (): TaskStatus => {
-    if (task.status === 'not_started') return 'in_progress'
-    if (task.status === 'in_progress') return 'completed'
-    return 'not_started'
-  }
-
   return (
     <Card className="p-4 hover:shadow-md transition-shadow">
-      <div className="flex items-start gap-3">
-        {canEdit ? (
-          <button
-            onClick={() => onStatusChange(task.id, nextStatus())}
-            className="mt-0.5 flex-shrink-0 text-slate-300 hover:text-[#1814F3] transition-colors"
-            title="Click to advance status"
-          >
-            {done ? <CheckCircle2 className="h-5 w-5 text-[#16DBAA]" /> : <Circle className="h-5 w-5" />}
-          </button>
-        ) : (
-          <div className="mt-0.5 flex-shrink-0">
-            {done ? <CheckCircle2 className="h-5 w-5 text-[#16DBAA]" /> : <Circle className="h-5 w-5 text-slate-200" />}
-          </div>
-        )}
+      <div className="flex items-start gap-2 mb-3">
         <div className="min-w-0 flex-1">
-          <p className={cn('text-sm font-medium', done && 'line-through text-slate-400')}>{task.title}</p>
+          <p className={cn('text-sm font-medium text-[#343C6A]', done && 'line-through text-slate-400')}>{task.title}</p>
           {task.notes && <p className="text-xs text-[#718EBF] mt-1 line-clamp-2">{task.notes}</p>}
-          <div className="flex items-center gap-2 mt-2 flex-wrap">
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${portColors.bg} ${portColors.text}`}>
-              {PORTFOLIO_LABELS[task.portfolio]}
-            </span>
-            {task.due_date && (
-              <span className="text-xs text-[#718EBF] flex items-center gap-1">
-                <Clock className="h-3 w-3" />
-                {formatDate(task.due_date)}
-              </span>
-            )}
-          </div>
         </div>
         {task.assignee && (
           <Avatar className="h-6 w-6 flex-shrink-0">
@@ -265,6 +243,39 @@ function TaskCard({ task, canEdit, onStatusChange }: {
             <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
           </Avatar>
         )}
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${portColors.bg} ${portColors.text}`}>
+          {PORTFOLIO_LABELS[task.portfolio]}
+        </span>
+        {task.due_date && (
+          <span className="text-xs text-[#718EBF] flex items-center gap-1">
+            <Clock className="h-3 w-3" />{formatDate(task.due_date)}
+          </span>
+        )}
+        <div className="ml-auto flex items-center gap-1">
+          {canEdit ? (
+            <Select value={task.status} onValueChange={(v) => onStatusChange(task.id, v as TaskStatus)}>
+              <SelectTrigger className={`h-6 text-xs border-0 px-2 w-auto ${statusCfg.bg} ${statusCfg.text}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="not_started">Not Started</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusCfg.bg} ${statusCfg.text}`}>
+              {statusCfg.label}
+            </span>
+          )}
+          {canEdit && (
+            <button onClick={() => onDelete(task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded">
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </Card>
   )

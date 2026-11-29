@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, ChevronLeft, ChevronRight, Trash2, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameMonth, isSameDay, isToday, addMonths, subMonths } from 'date-fns'
 import type { CalendarEvent, Profile } from '@/types'
@@ -31,6 +31,7 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
   const [showAdd, setShowAdd] = useState(false)
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ title: '', event_date: '', event_time: '', kind: 'key', description: '' })
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
   // Combine all event sources for display
   const allEvents = useMemo(() => {
@@ -58,6 +59,12 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
     allEvents.filter((e) => isSameDay(new Date(e.event_date), day))
 
   const selectedDayEvents = selectedDay ? eventsOnDay(selectedDay) : []
+
+  async function deleteCalEvent(id: string) {
+    await supabase.from('calendar_events').delete().eq('id', id)
+    setCalEvents((prev) => prev.filter((e) => e.id !== id))
+    setDeleteTarget(null)
+  }
 
   async function addEvent(e: React.FormEvent) {
     e.preventDefault()
@@ -189,12 +196,20 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
                     return (
                       <div key={e.id} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50">
                         <span className={`mt-0.5 h-2.5 w-2.5 rounded-full flex-shrink-0 ${cfg.dot}`} />
-                        <div>
+                        <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium text-[#343C6A]">{e.title}</div>
                           {e.event_time && <div className="text-xs text-[#718EBF] mt-0.5">{e.event_time}</div>}
                           {e.description && <div className="text-xs text-[#718EBF]">{e.description}</div>}
                           <div className="text-xs text-slate-400 mt-1">{cfg.label}</div>
                         </div>
+                        {e._type === 'cal' && (
+                          <button
+                            onClick={() => setDeleteTarget(e.id)}
+                            className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded flex-shrink-0"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     )
                   })}
@@ -204,6 +219,29 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
           </Card>
         </div>
       </div>
+
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="rounded-full bg-[#FFE0EB] p-2">
+                <AlertTriangle className="h-5 w-5 text-[#FF4B4A]" />
+              </div>
+              <DialogTitle>Delete event?</DialogTitle>
+            </div>
+          </DialogHeader>
+          <p className="text-sm text-[#718EBF]">This calendar event will be permanently deleted.</p>
+          <DialogFooter className="mt-2">
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button
+              className="bg-[#FF4B4A] hover:bg-[#e63e3d] text-white"
+              onClick={() => deleteTarget && deleteCalEvent(deleteTarget)}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent className="max-w-sm">
