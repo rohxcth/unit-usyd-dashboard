@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, Search, Clock, Trash2 } from 'lucide-react'
+import { Plus, Search, Clock, Trash2, Lock } from 'lucide-react'
 import { cn, formatDate, getInitials, getRoleLabel, PORTFOLIO_COLORS, STATUS_CONFIG } from '@/lib/utils'
 import { PORTFOLIO_LABELS } from '@/types'
 import type { Task, Profile, Portfolio, TaskStatus } from '@/types'
@@ -34,7 +34,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
   const [filterPortfolio, setFilterPortfolio] = useState<string>('all')
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [form, setForm] = useState({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '' })
+  const [form, setForm] = useState({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '', is_private: false })
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((t) => {
@@ -68,11 +68,12 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
       portfolio: form.portfolio,
       due_date: form.due_date || null,
       status: 'not_started',
+      is_private: form.is_private,
     }).select(`*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)`).single()
 
     if (!error && data) {
       setTasks((prev) => [data as AnyTask, ...prev])
-      setForm({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '' })
+      setForm({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '', is_private: false })
       setShowCreate(false)
       await fetch('/api/notifications', {
         method: 'POST',
@@ -215,6 +216,22 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
                 </SelectContent>
               </Select>
             </div>
+            <label className="flex items-center gap-3 cursor-pointer select-none">
+              <div
+                role="checkbox"
+                aria-checked={form.is_private}
+                onClick={() => setForm((p) => ({ ...p, is_private: !p.is_private }))}
+                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0 ${form.is_private ? 'bg-[#1814F3]' : 'bg-slate-200'}`}
+              >
+                <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${form.is_private ? 'translate-x-4' : 'translate-x-0.5'}`} />
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5 text-sm font-medium text-[#343C6A]">
+                  <Lock className="h-3.5 w-3.5" /> Private task
+                </div>
+                <p className="text-xs text-[#718EBF]">Only visible to you and the assignee</p>
+              </div>
+            </label>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
               <Button type="submit" disabled={creating || !form.title || !form.portfolio || !form.assigned_to}>
@@ -241,7 +258,10 @@ function TaskCard({ task, onStatusChange, onDelete }: {
     <Card className="p-4 hover:shadow-md transition-shadow">
       <div className="flex items-start gap-2 mb-3">
         <div className="min-w-0 flex-1">
-          <p className={cn('text-sm font-medium text-[#343C6A]', done && 'line-through text-slate-400')}>{task.title}</p>
+          <div className="flex items-center gap-1.5">
+            <p className={cn('text-sm font-medium text-[#343C6A]', done && 'line-through text-slate-400')}>{task.title}</p>
+            {task.is_private && <Lock className="h-3 w-3 text-slate-300 flex-shrink-0" title="Private task" />}
+          </div>
           {task.notes && <p className="text-xs text-[#718EBF] mt-1 line-clamp-2">{task.notes}</p>}
           {task._event_name && (
             <Link href={`/events/${task.event_id}`} className="inline-flex mt-1" onClick={(e) => e.stopPropagation()}>

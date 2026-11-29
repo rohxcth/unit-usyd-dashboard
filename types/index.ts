@@ -56,6 +56,7 @@ export interface Task {
   event_id: string | null
   due_date: string | null
   status: TaskStatus
+  is_private: boolean
   created_at: string
   updated_at: string
   assignee?: Profile

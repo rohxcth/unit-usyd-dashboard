@@ -17,11 +17,12 @@ export default async function DashboardPage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  // All open tasks
+  // Open tasks visible to this user (respects privacy)
   const { data: tasks } = await supabase
     .from('tasks')
     .select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url)')
     .neq('status', 'completed')
+    .or(`is_private.eq.false,assigned_to.eq.${user.id},assigned_by.eq.${user.id}`)
     .order('due_date', { ascending: true })
     .limit(5)
 
