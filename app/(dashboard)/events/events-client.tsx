@@ -61,8 +61,8 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#0d1f2a]">Events</h1>
-          <p className="text-sm text-[#4f6b7b] mt-0.5">{events.length} total</p>
+          <h1 className="text-2xl font-bold text-[#343C6A]">Events</h1>
+          <p className="text-sm text-[#718EBF] mt-0.5">{events.length} total</p>
         </div>
         {canManage && (
           <Button onClick={() => setShowCreate(true)} className="gap-2">
@@ -97,7 +97,7 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
       )}
 
       {filtered.length === 0 && (
-        <div className="text-center py-16 text-[#4f6b7b]">
+        <div className="text-center py-16 text-[#718EBF]">
           <Calendar className="h-10 w-10 mx-auto mb-3 text-slate-200" />
           <p className="font-medium">No events yet</p>
           {canManage && <p className="text-sm mt-1">Create your first event to get started</p>}
@@ -133,7 +133,7 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Description</label>
               <Input placeholder="Brief description..." value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
             </div>
-            <p className="text-xs text-[#4f6b7b] bg-blue-50 rounded-lg p-3">
+            <p className="text-xs text-[#718EBF] bg-blue-50 rounded-lg p-3">
               🎯 Standard event tasks will be automatically created from the template and deadlines calculated from the event date.
             </p>
             <DialogFooter>
@@ -163,13 +163,13 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
           <div className="flex items-start justify-between mb-3">
             <div className={`text-center px-3 py-2 rounded-xl ${past ? 'bg-slate-50' : 'bg-blue-50'}`}>
               <div className="text-xs font-semibold text-slate-400 uppercase">{format(d, 'MMM')}</div>
-              <div className={`text-2xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#004D6F]'}`}>{format(d, 'd')}</div>
+              <div className={`text-2xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#1814F3]'}`}>{format(d, 'd')}</div>
             </div>
-            <ArrowRight className="h-4 w-4 text-slate-200 group-hover:text-[#004D6F] transition-colors mt-1" />
+            <ArrowRight className="h-4 w-4 text-slate-200 group-hover:text-[#1814F3] transition-colors mt-1" />
           </div>
-          <h3 className="font-semibold text-[#0d1f2a] mb-1 leading-tight">{event.name}</h3>
+          <h3 className="font-semibold text-[#343C6A] mb-1 leading-tight">{event.name}</h3>
           {event.location && (
-            <div className="flex items-center gap-1.5 text-xs text-[#4f6b7b] mb-3">
+            <div className="flex items-center gap-1.5 text-xs text-[#718EBF] mb-3">
               <MapPin className="h-3 w-3" />
               {event.location}
             </div>
@@ -179,8 +179,8 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
             <div className={`border-t border-slate-50 pt-3 space-y-2 ${!event.location ? 'mt-2' : ''}`}>
               {/* Progress */}
               <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-[#4f6b7b]">Progress</span>
-                <span className="font-semibold text-[#0d1f2a]">{completed}/{tasks.length}</span>
+                <span className="text-[#718EBF]">Progress</span>
+                <span className="font-semibold text-[#343C6A]">{completed}/{tasks.length}</span>
               </div>
               <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mb-2">
                 <div className="h-full bg-[#004D6F] rounded-full" style={{ width: `${progress}%` }} />
@@ -193,7 +193,7 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
                     <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 ${statusCfg.bg} ${statusCfg.text}`}>
                       {statusCfg.label}
                     </span>
-                    <span className="text-xs text-[#0d1f2a] truncate flex-1">{task.action_item}</span>
+                    <span className="text-xs text-[#343C6A] truncate flex-1">{task.action_item}</span>
                     {task.assignee && (
                       <Avatar className="h-5 w-5 flex-shrink-0">
                         <AvatarImage src={task.assignee.avatar_url ?? undefined} />

@@ -1,13 +1,24 @@
 @import "tailwindcss";
 
 :root {
+  /* BankDash-inspired design tokens */
+  --bd-primary: #1814F3;
+  --bd-primary-light: #E8EDFF;
+  --bd-dark: #343C6A;
+  --bd-secondary: #718EBF;
+  --bd-bg: #F5F7FA;
+  --bd-sidebar: #ffffff;
+  --bd-success: #16DBAA;
+  --bd-warning: #FFBB38;
+  --bd-danger: #FF4B4A;
+  /* UNIT brand accent (used sparingly) */
   --unit-deep: #004D6F;
   --unit-mid: #0073A6;
   --unit-sky: #49BDE2;
   --unit-pale: #BDE8F5;
   --unit-green: #6cc04a;
-  --background: #f8fafc;
-  --foreground: #0d1f2a;
+  --background: #F5F7FA;
+  --foreground: #343C6A;
 }
 
 @theme inline {
@@ -47,7 +58,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #004D6F;
+  outline: 2px solid #1814F3;
   outline-offset: 2px;
   border-radius: 4px;
 }

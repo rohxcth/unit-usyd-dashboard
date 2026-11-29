@@ -12,10 +12,10 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOf
 import type { CalendarEvent, Profile } from '@/types'
 
 const KIND_CONFIG = {
-  key: { label: 'Key date', color: 'bg-[#004D6F]', dot: 'bg-[#004D6F]', text: 'text-white' },
-  usyd: { label: 'USYD event', color: 'bg-violet-500', dot: 'bg-violet-500', text: 'text-white' },
-  national: { label: 'National chapter', color: 'bg-emerald-500', dot: 'bg-emerald-500', text: 'text-white' },
-  meeting: { label: 'Meeting', color: 'bg-amber-400', dot: 'bg-amber-400', text: 'text-white' },
+  key: { label: 'Key date', color: 'bg-[#1814F3]', dot: 'bg-[#1814F3]', text: 'text-white' },
+  usyd: { label: 'USYD event', color: 'bg-[#FF4B4A]', dot: 'bg-[#FF4B4A]', text: 'text-white' },
+  national: { label: 'National chapter', color: 'bg-[#16DBAA]', dot: 'bg-[#16DBAA]', text: 'text-white' },
+  meeting: { label: 'Meeting', color: 'bg-[#FFBB38]', dot: 'bg-[#FFBB38]', text: 'text-white' },
 }
 
 export function CalendarClient({ initialCalEvents, meetings, events, currentProfile }: {
@@ -85,8 +85,8 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#0d1f2a]">Calendar</h1>
-          <p className="text-sm text-[#4f6b7b] mt-0.5">Internal exec calendar</p>
+          <h1 className="text-2xl font-bold text-[#343C6A]">Calendar</h1>
+          <p className="text-sm text-[#718EBF] mt-0.5">Internal exec calendar</p>
         </div>
         <Button onClick={() => setShowAdd(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Add event
@@ -103,7 +103,7 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
                 <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <h2 className="font-semibold text-[#0d1f2a]">{format(currentMonth, 'MMMM yyyy')}</h2>
+                <h2 className="font-semibold text-[#343C6A]">{format(currentMonth, 'MMMM yyyy')}</h2>
                 <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -137,8 +137,8 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
                     >
                       <span className={cn(
                         'inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium mb-1',
-                        today && 'bg-[#004D6F] text-white',
-                        !today && 'text-[#4f6b7b]'
+                        today && 'bg-[#1814F3] text-white',
+                        !today && 'text-[#718EBF]'
                       )}>
                         {format(day, 'd')}
                       </span>
@@ -163,7 +163,7 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
               {/* Legend */}
               <div className="flex flex-wrap gap-3 mt-4">
                 {Object.entries(KIND_CONFIG).map(([k, v]) => (
-                  <div key={k} className="flex items-center gap-1.5 text-xs text-[#4f6b7b]">
+                  <div key={k} className="flex items-center gap-1.5 text-xs text-[#718EBF]">
                     <span className={`h-2.5 w-2.5 rounded-sm ${v.dot}`} />
                     {v.label}
                   </div>
@@ -177,7 +177,7 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
         <div>
           <Card>
             <CardContent className="p-4">
-              <h3 className="font-semibold text-[#0d1f2a] mb-3">
+              <h3 className="font-semibold text-[#343C6A] mb-3">
                 {selectedDay ? format(selectedDay, 'EEEE, d MMMM') : 'Select a day'}
               </h3>
               {selectedDayEvents.length === 0 ? (
@@ -190,9 +190,9 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
                       <div key={e.id} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50">
                         <span className={`mt-0.5 h-2.5 w-2.5 rounded-full flex-shrink-0 ${cfg.dot}`} />
                         <div>
-                          <div className="text-sm font-medium text-[#0d1f2a]">{e.title}</div>
-                          {e.event_time && <div className="text-xs text-[#4f6b7b] mt-0.5">{e.event_time}</div>}
-                          {e.description && <div className="text-xs text-[#4f6b7b]">{e.description}</div>}
+                          <div className="text-sm font-medium text-[#343C6A]">{e.title}</div>
+                          {e.event_time && <div className="text-xs text-[#718EBF] mt-0.5">{e.event_time}</div>}
+                          {e.description && <div className="text-xs text-[#718EBF]">{e.description}</div>}
                           <div className="text-xs text-slate-400 mt-1">{cfg.label}</div>
                         </div>
                       </div>

@@ -20,7 +20,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="flex h-full min-h-screen">
       <Sidebar profile={profile as Profile} />
-      <main className="flex-1 pl-16 lg:pl-56 min-h-screen">
+      <main className="flex-1 pl-16 lg:pl-64 min-h-screen bg-[#F5F7FA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {children}
         </div>

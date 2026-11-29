@@ -17,14 +17,14 @@ CardHeader.displayName = 'CardHeader'
 
 const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className, ...props }, ref) => (
-    <h3 ref={ref} className={cn('text-lg font-semibold text-[#0d1f2a]', className)} {...props} />
+    <h3 ref={ref} className={cn('text-lg font-semibold text-[#343C6A]', className)} {...props} />
   )
 )
 CardTitle.displayName = 'CardTitle'
 
 const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(
   ({ className, ...props }, ref) => (
-    <p ref={ref} className={cn('text-sm text-[#4f6b7b]', className)} {...props} />
+    <p ref={ref} className={cn('text-sm text-[#718EBF]', className)} {...props} />
   )
 )
 CardDescription.displayName = 'CardDescription'

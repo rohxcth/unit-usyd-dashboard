@@ -34,17 +34,17 @@ export function calculateDeadline(eventDate: string, offsetDays: number): string
 }
 
 export const PORTFOLIO_COLORS: Record<Portfolio, { bg: string; text: string; dot: string }> = {
-  marketing: { bg: 'bg-pink-50', text: 'text-pink-700', dot: 'bg-pink-400' },
-  sponsorship: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-400' },
-  events: { bg: 'bg-violet-50', text: 'text-violet-700', dot: 'bg-violet-400' },
-  publications: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400' },
-  core: { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-400' },
+  marketing: { bg: 'bg-[#FFE0EB]', text: 'text-[#FF4B4A]', dot: 'bg-[#FF4B4A]' },
+  sponsorship: { bg: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]', dot: 'bg-[#FFBB38]' },
+  events: { bg: 'bg-[#E8EDFF]', text: 'text-[#1814F3]', dot: 'bg-[#1814F3]' },
+  publications: { bg: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]', dot: 'bg-[#16DBAA]' },
+  core: { bg: 'bg-[#E8EDFF]', text: 'text-[#718EBF]', dot: 'bg-[#718EBF]' },
 }
 
 export const STATUS_CONFIG: Record<TaskStatus, { label: string; bg: string; text: string }> = {
-  not_started: { label: 'Not Started', bg: 'bg-gray-100', text: 'text-gray-600' },
-  in_progress: { label: 'In Progress', bg: 'bg-blue-100', text: 'text-blue-700' },
-  completed: { label: 'Completed', bg: 'bg-green-100', text: 'text-green-700' },
+  not_started: { label: 'Not Started', bg: 'bg-[#F5F7FA]', text: 'text-[#718EBF]' },
+  in_progress: { label: 'In Progress', bg: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]' },
+  completed: { label: 'Completed', bg: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]' },
 }
 
 export function getInitials(name: string | null | undefined): string {

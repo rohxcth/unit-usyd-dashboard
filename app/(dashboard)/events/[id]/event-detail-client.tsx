@@ -164,7 +164,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
   return (
     <div className="space-y-6">
       {/* Back */}
-      <Link href="/events" className="inline-flex items-center gap-2 text-sm text-[#4f6b7b] hover:text-[#0d1f2a] transition-colors">
+      <Link href="/events" className="inline-flex items-center gap-2 text-sm text-[#718EBF] hover:text-[#343C6A] transition-colors">
         <ArrowLeft className="h-4 w-4" /> All events
       </Link>
 
@@ -221,7 +221,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                 onClick={() => toggleBucket(bucket)}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold text-[#0d1f2a]">{bucketLabel}</span>
+                  <span className="text-sm font-semibold text-[#343C6A]">{bucketLabel}</span>
                   <span className="text-xs text-slate-400">{bucketDone}/{bucketTasks.length}</span>
                   {bucketDone === bucketTasks.length && bucketTasks.length > 0 && (
                     <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Complete</span>
@@ -258,7 +258,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                 {canEdit ? (
                                   <button
                                     onClick={() => updateTaskStatus(task.id, done ? 'not_started' : task.status === 'not_started' ? 'in_progress' : 'completed')}
-                                    className="text-slate-300 hover:text-[#004D6F] transition-colors"
+                                    className="text-slate-300 hover:text-[#1814F3] transition-colors"
                                   >
                                     {done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4" />}
                                   </button>
@@ -267,15 +267,15 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                 )}
                               </td>
                               <td className="px-4 py-3">
-                                <div className={cn('font-medium text-[#0d1f2a]', done && 'line-through text-slate-400')}>{task.action_item}</div>
-                                {task.action_details && <div className="text-xs text-[#4f6b7b] mt-0.5 line-clamp-2">{task.action_details}</div>}
+                                <div className={cn('font-medium text-[#343C6A]', done && 'line-through text-slate-400')}>{task.action_item}</div>
+                                {task.action_details && <div className="text-xs text-[#718EBF] mt-0.5 line-clamp-2">{task.action_details}</div>}
                               </td>
                               <td className="px-4 py-3 hidden md:table-cell">
                                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${portColors.bg} ${portColors.text}`}>
                                   {PORTFOLIO_LABELS[task.portfolio]}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 hidden lg:table-cell text-xs text-[#4f6b7b]">
+                              <td className="px-4 py-3 hidden lg:table-cell text-xs text-[#718EBF]">
                                 {task.deadline ? formatDate(task.deadline) : 'None'}
                               </td>
                               <td className="px-4 py-3">
@@ -303,7 +303,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                       <AvatarImage src={task.assignee.avatar_url ?? undefined} />
                                       <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
                                     </Avatar>
-                                    <span className="text-xs text-[#0d1f2a]">{task.assignee.full_name}</span>
+                                    <span className="text-xs text-[#343C6A]">{task.assignee.full_name}</span>
                                   </div>
                                 ) : <span className="text-xs text-slate-300">Unassigned</span>}
                               </td>
@@ -328,7 +328,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                               {canManage && (
                                 <td className="px-4 py-3">
                                   <div className="flex items-center gap-1">
-                                    <button onClick={() => openEditTask(task)} className="p-1 text-slate-300 hover:text-[#004D6F] transition-colors rounded">
+                                    <button onClick={() => openEditTask(task)} className="p-1 text-slate-300 hover:text-[#1814F3] transition-colors rounded">
                                       <Pencil className="h-3.5 w-3.5" />
                                     </button>
                                     <button onClick={() => deleteTask(task.id)} className="p-1 text-slate-300 hover:text-red-500 transition-colors rounded">

@@ -76,20 +76,20 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-[#0d1f2a]">
+        <h1 className="text-2xl font-bold text-[#343C6A]">
           {greeting}, {profile.full_name?.split(' ')[0]}
         </h1>
-        <p className="text-[#4f6b7b] mt-1 text-sm">
+        <p className="text-[#718EBF] mt-1 text-sm">
           {format(new Date(), 'EEEE, d MMMM yyyy')} · {getRoleLabel(profile.role, profile.email)}
         </p>
       </div>
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="My open tasks" value={totalTasks ?? 0} icon={<CheckSquare className="h-5 w-5" />} color="bg-pink-50" textColor="text-pink-600" href="/tasks" />
-        <StatCard title="Upcoming events" value={events?.length ?? 0} icon={<BookOpen className="h-5 w-5" />} color="bg-violet-50" textColor="text-violet-600" href="/events" />
-        <StatCard title="Meetings" value={meetings?.length ?? 0} icon={<CalendarDays className="h-5 w-5" />} color="bg-blue-50" textColor="text-blue-600" href="/meetings" />
-        <StatCard title="Team members" value={totalMembers ?? 0} icon={<Users className="h-5 w-5" />} color="bg-emerald-50" textColor="text-emerald-600" href="/people" />
+        <StatCard title="My open tasks" value={totalTasks ?? 0} icon={<CheckSquare className="h-5 w-5" />} color="bg-[#FFE0EB]" textColor="text-[#FF4B4A]" href="/tasks" />
+        <StatCard title="Upcoming events" value={events?.length ?? 0} icon={<BookOpen className="h-5 w-5" />} color="bg-[#DCF5F1]" textColor="text-[#16DBAA]" href="/events" />
+        <StatCard title="Meetings" value={meetings?.length ?? 0} icon={<CalendarDays className="h-5 w-5" />} color="bg-[#E8EDFF]" textColor="text-[#1814F3]" href="/meetings" />
+        <StatCard title="Team members" value={totalMembers ?? 0} icon={<Users className="h-5 w-5" />} color="bg-[#FFF5D9]" textColor="text-[#FFBB38]" href="/people" />
       </div>
 
       {/* Main 3-col grid */}
@@ -108,12 +108,12 @@ export default async function DashboardPage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Open tasks</CardTitle>
-                <Link href="/tasks" className="text-xs text-[#004D6F] font-medium hover:underline">View all →</Link>
+                <Link href="/tasks" className="text-xs text-[#1814F3] font-medium hover:underline">View all →</Link>
               </div>
             </CardHeader>
             <CardContent className="pt-0">
               {!tasks?.length ? (
-                <div className="text-center py-8 text-[#4f6b7b] text-sm">
+                <div className="text-center py-8 text-[#718EBF] text-sm">
                   <TrendingUp className="h-8 w-8 mx-auto mb-2 text-slate-300" />
                   No open tasks — you&apos;re all caught up!
                 </div>
@@ -126,13 +126,13 @@ export default async function DashboardPage() {
                       <div key={task.id} className="py-3 flex items-start gap-3">
                         <div className={`mt-0.5 h-2 w-2 rounded-full flex-shrink-0 ${portColors.dot}`} />
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-[#0d1f2a] truncate">{task.title}</p>
+                          <p className="text-sm font-medium text-[#343C6A] truncate">{task.title}</p>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
                             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusCfg.bg} ${statusCfg.text}`}>
                               {statusCfg.label}
                             </span>
                             {task.due_date && (
-                              <span className="text-xs text-[#4f6b7b] flex items-center gap-1">
+                              <span className="text-xs text-[#718EBF] flex items-center gap-1">
                                 <Clock className="h-3 w-3" />
                                 {formatDate(task.due_date)}
                               </span>
@@ -162,7 +162,7 @@ export default async function DashboardPage() {
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Active events</CardTitle>
-                  <Link href="/events" className="text-xs text-[#004D6F] font-medium hover:underline">View all →</Link>
+                  <Link href="/events" className="text-xs text-[#1814F3] font-medium hover:underline">View all →</Link>
                 </div>
               </CardHeader>
               <CardContent className="pt-0 space-y-4">
@@ -173,8 +173,8 @@ export default async function DashboardPage() {
                   return (
                     <Link key={event.id} href={`/events/${event.id}`} className="block">
                       <div className="rounded-xl border border-slate-100 p-3 hover:border-slate-200 hover:bg-slate-50 transition-all">
-                        <p className="text-sm font-semibold text-[#0d1f2a] truncate">{event.name}</p>
-                        <p className="text-xs text-[#4f6b7b] mt-0.5 mb-2">{format(new Date(event.event_date), 'dd MMM yyyy')}</p>
+                        <p className="text-sm font-semibold text-[#343C6A] truncate">{event.name}</p>
+                        <p className="text-xs text-[#718EBF] mt-0.5 mb-2">{format(new Date(event.event_date), 'dd MMM yyyy')}</p>
                         {/* Outstanding tasks */}
                         <div className="space-y-1.5 mb-2">
                           {evtTasks.filter((t: any) => t.status !== 'completed').slice(0, 3).map((task: any) => {
@@ -184,7 +184,7 @@ export default async function DashboardPage() {
                                 <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 ${statusCfg.bg} ${statusCfg.text}`}>
                                   {statusCfg.label}
                                 </span>
-                                <span className="text-xs text-[#0d1f2a] truncate flex-1">{task.action_item}</span>
+                                <span className="text-xs text-[#343C6A] truncate flex-1">{task.action_item}</span>
                                 {task.assignee && (
                                   <Avatar className="h-5 w-5 flex-shrink-0">
                                     <AvatarImage src={task.assignee.avatar_url ?? undefined} />
@@ -199,11 +199,11 @@ export default async function DashboardPage() {
                           )}
                         </div>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs text-[#4f6b7b]">Progress</span>
-                          <span className="text-xs font-semibold text-[#0d1f2a]">{completed}/{evtTasks.length}</span>
+                          <span className="text-xs text-[#718EBF]">Progress</span>
+                          <span className="text-xs font-semibold text-[#343C6A]">{completed}/{evtTasks.length}</span>
                         </div>
                         <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#004D6F] rounded-full transition-all" style={{ width: `${progress}%` }} />
+                          <div className="h-full bg-[#1814F3] rounded-full transition-all" style={{ width: `${progress}%` }} />
                         </div>
                       </div>
                     </Link>
@@ -218,24 +218,24 @@ export default async function DashboardPage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Upcoming events</CardTitle>
-                <Link href="/events" className="text-xs text-[#004D6F] font-medium hover:underline">View all →</Link>
+                <Link href="/events" className="text-xs text-[#1814F3] font-medium hover:underline">View all →</Link>
               </div>
             </CardHeader>
             <CardContent className="pt-0">
               {!events?.length ? (
-                <p className="text-sm text-[#4f6b7b] py-4 text-center">No upcoming events</p>
+                <p className="text-sm text-[#718EBF] py-4 text-center">No upcoming events</p>
               ) : (
                 <div className="space-y-2">
                   {events.map((event) => (
                     <Link key={event.id} href={`/events/${event.id}`} className="block">
-                      <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 transition-colors">
+                      <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#F5F7FA] hover:bg-[#E8EDFF] transition-colors">
                         <div className="text-center min-w-[32px]">
-                          <div className="text-xs text-[#4f6b7b] uppercase font-medium leading-none">{format(new Date(event.event_date), 'MMM')}</div>
-                          <div className="text-base font-bold text-[#0d1f2a] leading-tight">{format(new Date(event.event_date), 'd')}</div>
+                          <div className="text-xs text-[#718EBF] uppercase font-medium leading-none">{format(new Date(event.event_date), 'MMM')}</div>
+                          <div className="text-base font-bold text-[#343C6A] leading-tight">{format(new Date(event.event_date), 'd')}</div>
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#0d1f2a] truncate">{event.name}</p>
-                          {event.location && <p className="text-xs text-[#4f6b7b] truncate">{event.location}</p>}
+                          <p className="text-sm font-semibold text-[#343C6A] truncate">{event.name}</p>
+                          {event.location && <p className="text-xs text-[#718EBF] truncate">{event.location}</p>}
                         </div>
                       </div>
                     </Link>
@@ -250,22 +250,22 @@ export default async function DashboardPage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Upcoming meetings</CardTitle>
-                <Link href="/meetings" className="text-xs text-[#004D6F] font-medium hover:underline">View all →</Link>
+                <Link href="/meetings" className="text-xs text-[#1814F3] font-medium hover:underline">View all →</Link>
               </div>
             </CardHeader>
             <CardContent className="pt-0">
               {!meetings?.length ? (
-                <p className="text-sm text-[#4f6b7b] py-4 text-center">No upcoming meetings</p>
+                <p className="text-sm text-[#718EBF] py-4 text-center">No upcoming meetings</p>
               ) : (
                 <div className="space-y-2">
                   {meetings.map((m) => (
                     <div key={m.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-                      <div className="h-8 w-8 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
-                        <CalendarDays className="h-4 w-4 text-[#004D6F]" />
+                      <div className="h-8 w-8 rounded-lg bg-[#E8EDFF] flex items-center justify-center flex-shrink-0">
+                        <CalendarDays className="h-4 w-4 text-[#1814F3]" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#0d1f2a] truncate">{m.title}</p>
-                        <p className="text-xs text-[#4f6b7b]">{formatDate(m.meeting_date)}</p>
+                        <p className="text-sm font-medium text-[#343C6A] truncate">{m.title}</p>
+                        <p className="text-xs text-[#718EBF]">{formatDate(m.meeting_date)}</p>
                       </div>
                     </div>
                   ))}
@@ -285,13 +285,13 @@ function StatCard({ title, value, icon, color, textColor, href, alert }: {
 }) {
   return (
     <Link href={href}>
-      <Card className={`hover:shadow-md transition-shadow cursor-pointer ${alert ? 'ring-2 ring-amber-300' : ''}`}>
+      <Card className={`hover:shadow-md transition-all duration-150 cursor-pointer ${alert ? 'ring-2 ring-amber-300' : ''}`}>
         <CardContent className="p-5">
-          <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${color} ${textColor} mb-3`}>
+          <div className={`inline-flex h-12 w-12 items-center justify-center rounded-full ${color} ${textColor} mb-4`}>
             {icon}
           </div>
-          <div className="text-2xl font-bold text-[#0d1f2a] mb-0.5">{value}</div>
-          <div className="text-xs text-[#4f6b7b] font-medium">{title}</div>
+          <div className="text-xs text-[#718EBF] font-medium mb-1">{title}</div>
+          <div className="text-2xl font-bold text-[#343C6A]">{value}</div>
         </CardContent>
       </Card>
     </Link>

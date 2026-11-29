@@ -92,8 +92,8 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#0d1f2a]">Tasks</h1>
-          <p className="text-sm text-[#4f6b7b] mt-0.5">{tasks.length} total</p>
+          <h1 className="text-2xl font-bold text-[#343C6A]">Tasks</h1>
+          <p className="text-sm text-[#718EBF] mt-0.5">{tasks.length} total</p>
         </div>
         {canAssign && (
           <Button onClick={() => setShowCreate(true)} className="gap-2">
@@ -234,7 +234,7 @@ function TaskCard({ task, canEdit, onStatusChange }: {
         {canEdit ? (
           <button
             onClick={() => onStatusChange(task.id, nextStatus())}
-            className="mt-0.5 flex-shrink-0 text-slate-300 hover:text-[#004D6F] transition-colors"
+            className="mt-0.5 flex-shrink-0 text-slate-300 hover:text-[#1814F3] transition-colors"
             title="Click to advance status"
           >
             {done ? <CheckCircle2 className="h-5 w-5 text-green-500" /> : <Circle className="h-5 w-5" />}
@@ -246,13 +246,13 @@ function TaskCard({ task, canEdit, onStatusChange }: {
         )}
         <div className="min-w-0 flex-1">
           <p className={cn('text-sm font-medium', done && 'line-through text-slate-400')}>{task.title}</p>
-          {task.notes && <p className="text-xs text-[#4f6b7b] mt-1 line-clamp-2">{task.notes}</p>}
+          {task.notes && <p className="text-xs text-[#718EBF] mt-1 line-clamp-2">{task.notes}</p>}
           <div className="flex items-center gap-2 mt-2 flex-wrap">
             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${portColors.bg} ${portColors.text}`}>
               {PORTFOLIO_LABELS[task.portfolio]}
             </span>
             {task.due_date && (
-              <span className="text-xs text-[#4f6b7b] flex items-center gap-1">
+              <span className="text-xs text-[#718EBF] flex items-center gap-1">
                 <Clock className="h-3 w-3" />
                 {formatDate(task.due_date)}
               </span>
