@@ -57,8 +57,8 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
   return (
     <div className="space-y-8 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-[#0d1f2a]">Settings</h1>
-        <p className="text-sm text-[#4f6b7b] mt-0.5">Manage your profile and portal configuration</p>
+        <h1 className="text-2xl font-bold text-[#343C6A]">Settings</h1>
+        <p className="text-sm text-[#718EBF] mt-0.5">Manage your profile and portal configuration</p>
       </div>
 
       {/* Profile card */}
@@ -67,16 +67,16 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
           <CardTitle className="text-base">Your profile</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl">
+          <div className="flex items-center gap-4 p-4 bg-[#F5F7FA] rounded-xl">
             <Avatar className="h-14 w-14">
               <AvatarImage src={profile.avatar_url ?? undefined} />
               <AvatarFallback className="text-lg">{getInitials(profile.full_name)}</AvatarFallback>
             </Avatar>
             <div>
-              <div className="font-semibold text-[#0d1f2a] text-lg">{profile.full_name ?? 'No name'}</div>
-              <div className="text-sm text-[#4f6b7b]">{profile.email}</div>
+              <div className="font-semibold text-[#343C6A] text-lg">{profile.full_name ?? 'No name'}</div>
+              <div className="text-sm text-[#718EBF]">{profile.email}</div>
               <div className="flex items-center gap-2 mt-2">
-                <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-medium">
+                <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-2 py-0.5 rounded-full font-medium">
                   {getRoleLabel(profile.role)}
                 </span>
                 {profile.portfolio && (
@@ -87,7 +87,7 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
               </div>
             </div>
           </div>
-          <p className="text-xs text-[#4f6b7b] mt-3">
+          <p className="text-xs text-[#718EBF] mt-3">
             Profile information is synced from your Google account. To change your name or photo, update your Google account.
             Role and portfolio changes must be made by a core team member via the People page.
           </p>
@@ -106,13 +106,13 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
             </div>
           </CardHeader>
           <CardContent className="pt-0">
-            <p className="text-sm text-[#4f6b7b] mb-4">
+            <p className="text-sm text-[#718EBF] mb-4">
               These tasks are automatically created for every new event. Deadlines are calculated relative to the event date.
             </p>
 
             {showAddTemplate && (
-              <form onSubmit={addTemplateTask} className="mb-6 p-4 bg-blue-50 rounded-xl space-y-3">
-                <div className="font-semibold text-sm text-[#0d1f2a]">Add template task</div>
+              <form onSubmit={addTemplateTask} className="mb-6 p-4 bg-[#E8EDFF] rounded-xl space-y-3">
+                <div className="font-semibold text-sm text-[#343C6A]">Add template task</div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs text-slate-500 mb-1 block">Time bucket *</label>
@@ -168,8 +168,8 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
                           <div key={task.id} className="flex items-start gap-3 p-3 rounded-xl border border-slate-100 bg-white hover:border-slate-200 transition-colors">
                             <span className={`mt-1 h-2 w-2 rounded-full flex-shrink-0 ${portColors.dot}`} />
                             <div className="flex-1 min-w-0">
-                              <div className="text-sm font-medium text-[#0d1f2a]">{task.action_item}</div>
-                              {task.action_details && <div className="text-xs text-[#4f6b7b] mt-0.5 line-clamp-2">{task.action_details}</div>}
+                              <div className="text-sm font-medium text-[#343C6A]">{task.action_item}</div>
+                              {task.action_details && <div className="text-xs text-[#718EBF] mt-0.5 line-clamp-2">{task.action_details}</div>}
                               <div className="flex items-center gap-2 mt-1">
                                 <span className={`text-xs px-1.5 py-0.5 rounded-full ${portColors.bg} ${portColors.text}`}>
                                   {PORTFOLIO_LABELS[task.portfolio]}

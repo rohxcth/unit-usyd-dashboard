@@ -55,8 +55,8 @@ export function MeetingsClient({ initialMeetings, members, currentProfile }: {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#0d1f2a]">Meetings</h1>
-          <p className="text-sm text-[#4f6b7b] mt-0.5">{meetings.length} total</p>
+          <h1 className="text-2xl font-bold text-[#343C6A]">Meetings</h1>
+          <p className="text-sm text-[#718EBF] mt-0.5">{meetings.length} total</p>
         </div>
         <Button onClick={() => setShowCreate(true)} className="gap-2">
           <Plus className="h-4 w-4" /> New meeting
@@ -82,7 +82,7 @@ export function MeetingsClient({ initialMeetings, members, currentProfile }: {
       )}
 
       {meetings.length === 0 && (
-        <div className="text-center py-16 text-[#4f6b7b]">
+        <div className="text-center py-16 text-[#718EBF]">
           <CalendarDays className="h-10 w-10 mx-auto mb-3 text-slate-200" />
           <p className="font-medium">No meetings yet</p>
           <p className="text-sm mt-1">Schedule the first meeting</p>
@@ -135,20 +135,20 @@ function MeetingRow({ meeting, expanded, onToggle, members, past }: {
     <Card className={past ? 'opacity-70' : ''}>
       <button className="w-full text-left p-4" onClick={onToggle}>
         <div className="flex items-center gap-4">
-          <div className={`text-center px-3 py-2 rounded-xl min-w-[52px] ${past ? 'bg-slate-50' : 'bg-blue-50'}`}>
-            <div className="text-xs font-semibold text-slate-400 uppercase">{format(new Date(meeting.meeting_date), 'MMM')}</div>
-            <div className={`text-xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#004D6F]'}`}>{format(new Date(meeting.meeting_date), 'd')}</div>
+          <div className={`text-center px-3 py-2 rounded-xl min-w-[52px] ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8EDFF]'}`}>
+            <div className="text-xs font-semibold text-[#718EBF] uppercase">{format(new Date(meeting.meeting_date), 'MMM')}</div>
+            <div className={`text-xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#1814F3]'}`}>{format(new Date(meeting.meeting_date), 'd')}</div>
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-[#0d1f2a]">{meeting.title}</div>
+            <div className="font-semibold text-[#343C6A]">{meeting.title}</div>
             <div className="flex items-center gap-3 mt-1 flex-wrap">
               {meeting.meeting_time && (
-                <span className="text-xs text-[#4f6b7b] flex items-center gap-1">
+                <span className="text-xs text-[#718EBF] flex items-center gap-1">
                   <Clock className="h-3 w-3" />{meeting.meeting_time}
                 </span>
               )}
               {meeting.location && (
-                <span className="text-xs text-[#4f6b7b] flex items-center gap-1">
+                <span className="text-xs text-[#718EBF] flex items-center gap-1">
                   <MapPin className="h-3 w-3" />{meeting.location}
                 </span>
               )}
@@ -169,7 +169,7 @@ function MeetingRow({ meeting, expanded, onToggle, members, past }: {
         <div className="px-4 pb-4 border-t border-slate-50">
           <div className="pt-3">
             <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Agenda</div>
-            <p className="text-sm text-[#4f6b7b] whitespace-pre-wrap">{meeting.agenda}</p>
+            <p className="text-sm text-[#718EBF] whitespace-pre-wrap">{meeting.agenda}</p>
           </div>
         </div>
       )}

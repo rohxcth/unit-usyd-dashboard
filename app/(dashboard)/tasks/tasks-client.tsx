@@ -237,11 +237,11 @@ function TaskCard({ task, canEdit, onStatusChange }: {
             className="mt-0.5 flex-shrink-0 text-slate-300 hover:text-[#1814F3] transition-colors"
             title="Click to advance status"
           >
-            {done ? <CheckCircle2 className="h-5 w-5 text-green-500" /> : <Circle className="h-5 w-5" />}
+            {done ? <CheckCircle2 className="h-5 w-5 text-[#16DBAA]" /> : <Circle className="h-5 w-5" />}
           </button>
         ) : (
           <div className="mt-0.5 flex-shrink-0">
-            {done ? <CheckCircle2 className="h-5 w-5 text-green-500" /> : <Circle className="h-5 w-5 text-slate-200" />}
+            {done ? <CheckCircle2 className="h-5 w-5 text-[#16DBAA]" /> : <Circle className="h-5 w-5 text-slate-200" />}
           </div>
         )}
         <div className="min-w-0 flex-1">

@@ -100,11 +100,11 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
             <CardContent className="p-4">
               {/* Month nav */}
               <div className="flex items-center justify-between mb-4">
-                <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-1.5 rounded-lg hover:bg-[#F5F7FA] transition-colors">
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <h2 className="font-semibold text-[#343C6A]">{format(currentMonth, 'MMMM yyyy')}</h2>
-                <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-1.5 rounded-lg hover:bg-[#F5F7FA] transition-colors">
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
@@ -131,8 +131,8 @@ export function CalendarClient({ initialCalEvents, meetings, events, currentProf
                       className={cn(
                         'bg-white p-1.5 min-h-[80px] text-left transition-colors flex flex-col',
                         !inMonth && 'opacity-30',
-                        selected && 'bg-blue-50',
-                        'hover:bg-slate-50'
+                        selected && 'bg-[#E8EDFF]',
+                        'hover:bg-[#F5F7FA]'
                       )}
                     >
                       <span className={cn(

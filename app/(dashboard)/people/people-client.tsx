@@ -91,8 +91,8 @@ export function PeopleClient({ members, pendingRequests, currentProfile, isCore 
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#0d1f2a]">People</h1>
-          <p className="text-sm text-[#4f6b7b] mt-0.5">{people.length} active members</p>
+          <h1 className="text-2xl font-bold text-[#343C6A]">People</h1>
+          <p className="text-sm text-[#718EBF] mt-0.5">{people.length} active members</p>
         </div>
       </div>
 
@@ -171,7 +171,7 @@ function MemberGroup({ title, icon, members, isCore, onEdit, onDeactivate, curre
   return (
     <div>
       <div className="flex items-center gap-2 mb-3">
-        {icon && <span className="text-[#4f6b7b]">{icon}</span>}
+        {icon && <span className="text-[#718EBF]">{icon}</span>}
         <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{title}</h2>
         <span className="text-xs text-slate-300">{members.length}</span>
       </div>
@@ -186,13 +186,13 @@ function MemberGroup({ title, icon, members, isCore, onEdit, onDeactivate, curre
                 </Avatar>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-semibold text-[#0d1f2a] text-sm truncate">{m.full_name}</span>
-                    {m.id === currentId && <span className="text-xs bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded-full font-medium">You</span>}
+                    <span className="font-semibold text-[#343C6A] text-sm truncate">{m.full_name}</span>
+                    {m.id === currentId && <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-1.5 py-0.5 rounded-full font-medium">You</span>}
                   </div>
-                  <div className="text-xs text-[#4f6b7b] truncate">{m.email}</div>
+                  <div className="text-xs text-[#718EBF] truncate">{m.email}</div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
-                    <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">{getRoleLabel(m.role)}</span>
-                    {m.portfolio && <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-medium">{getPortfolioLabel(m.portfolio)}</span>}
+                    <span className="text-xs bg-[#F5F7FA] text-[#718EBF] px-2 py-0.5 rounded-full font-medium">{getRoleLabel(m.role)}</span>
+                    {m.portfolio && <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-2 py-0.5 rounded-full font-medium">{getPortfolioLabel(m.portfolio)}</span>}
                   </div>
                 </div>
               </div>

@@ -169,7 +169,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
       </Link>
 
       {/* Event header */}
-      <div className="bg-gradient-to-br from-[#004D6F] to-[#0073A6] rounded-2xl p-6 text-white">
+      <div className="bg-gradient-to-br from-[#1814F3] to-[#4F4BF8] rounded-2xl p-6 text-white">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold mb-2">{event.name}</h1>
@@ -224,7 +224,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                   <span className="text-sm font-semibold text-[#343C6A]">{bucketLabel}</span>
                   <span className="text-xs text-slate-400">{bucketDone}/{bucketTasks.length}</span>
                   {bucketDone === bucketTasks.length && bucketTasks.length > 0 && (
-                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Complete</span>
+                    <span className="text-xs bg-[#DCF5F1] text-[#16DBAA] px-2 py-0.5 rounded-full font-medium">Complete</span>
                   )}
                 </div>
                 {isCollapsed ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronUp className="h-4 w-4 text-slate-400" />}
@@ -253,17 +253,17 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                           const canEdit = canManage || task.assigned_to === currentProfile.id
 
                           return (
-                            <tr key={task.id} className={cn('hover:bg-slate-50/50 transition-colors', done && 'opacity-60')}>
+                            <tr key={task.id} className={cn('hover:bg-[#F5F7FA]/50 transition-colors', done && 'opacity-60')}>
                               <td className="px-4 py-3">
                                 {canEdit ? (
                                   <button
                                     onClick={() => updateTaskStatus(task.id, done ? 'not_started' : task.status === 'not_started' ? 'in_progress' : 'completed')}
                                     className="text-slate-300 hover:text-[#1814F3] transition-colors"
                                   >
-                                    {done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4" />}
+                                    {done ? <CheckCircle2 className="h-4 w-4 text-[#16DBAA]" /> : <Circle className="h-4 w-4" />}
                                   </button>
                                 ) : (
-                                  done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4 text-slate-200" />
+                                  done ? <CheckCircle2 className="h-4 w-4 text-[#16DBAA]" /> : <Circle className="h-4 w-4 text-slate-200" />
                                 )}
                               </td>
                               <td className="px-4 py-3">
@@ -284,7 +284,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                     value={task.assigned_to ?? ''}
                                     onValueChange={(v) => updateTaskAssignee(task.id, v)}
                                   >
-                                    <SelectTrigger className="h-7 text-xs w-36 border-0 bg-slate-50 hover:bg-slate-100">
+                                    <SelectTrigger className="h-7 text-xs w-36 border-0 bg-[#F5F7FA] hover:bg-[#E8EDFF]">
                                       <SelectValue placeholder="Assign..." />
                                     </SelectTrigger>
                                     <SelectContent>
