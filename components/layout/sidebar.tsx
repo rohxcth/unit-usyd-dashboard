@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutDashboard, CheckSquare, Calendar, Users, Settings, CalendarDays, BookOpen, Bell, LogOut } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
+import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -30,14 +31,9 @@ export function Sidebar({ profile }: { profile: Profile }) {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 flex w-16 flex-col items-center border-r border-slate-100 bg-white py-4 lg:w-56 lg:items-start lg:px-4">
       {/* Logo */}
-      <div className="mb-8 flex items-center gap-3 px-2 lg:px-0">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#004D6F] to-[#0073A6] shadow-sm flex-shrink-0">
-          <span className="text-white font-black text-xs tracking-tight">U</span>
-        </div>
-        <div className="hidden lg:block">
-          <div className="text-sm font-bold text-[#0d1f2a] leading-tight">UNIT USYD</div>
-          <div className="text-xs text-[#4f6b7b]">Exec Portal</div>
-        </div>
+      <div className="mb-8 px-2 lg:px-0">
+        <Image src="/unit-logo-black.png" alt="UNIT USYD" width={120} height={40} className="hidden lg:block object-contain" />
+        <Image src="/unit-logo-black.png" alt="UNIT USYD" width={32} height={32} className="lg:hidden object-contain" />
       </div>
 
       {/* Nav */}

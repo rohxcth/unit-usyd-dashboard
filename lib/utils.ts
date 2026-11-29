@@ -57,8 +57,11 @@ export function getInitials(name: string | null | undefined): string {
     .slice(0, 2)
 }
 
-export function getRoleLabel(role: UserRole | null | undefined): string {
+const IT_EMAIL = 'rohithsrn1@gmail.com'
+
+export function getRoleLabel(role: UserRole | null | undefined, email?: string | null): string {
   if (!role) return 'No role'
+  if (email === IT_EMAIL) return 'IT'
   return ROLE_LABELS[role] ?? role
 }
 

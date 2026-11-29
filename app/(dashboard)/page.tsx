@@ -42,13 +42,6 @@ export default async function DashboardPage() {
   const { count: totalTasks } = await supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('assigned_to', user.id).neq('status', 'completed')
   const { count: totalMembers } = await supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('status', 'active')
 
-  // Pending approvals (core only)
-  let pendingApprovals = 0
-  if (userIsCore) {
-    const { count } = await supabase.from('approval_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending')
-    pendingApprovals = count ?? 0
-  }
-
   const greeting = (() => {
     const h = new Date().getHours()
     if (h < 12) return 'Good morning'
@@ -62,10 +55,10 @@ export default async function DashboardPage() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[#0d1f2a]">
-            {greeting}, {profile.full_name?.split(' ')[0]} 👋
+            {greeting}, {profile.full_name?.split(' ')[0]}
           </h1>
           <p className="text-[#4f6b7b] mt-1 text-sm">
-            {format(new Date(), 'EEEE, d MMMM yyyy')} · {getRoleLabel(profile.role)}
+            {format(new Date(), 'EEEE, d MMMM yyyy')} · {getRoleLabel(profile.role, profile.email)}
           </p>
         </div>
       </div>
@@ -97,13 +90,12 @@ export default async function DashboardPage() {
           href="/meetings"
         />
         <StatCard
-          title={userIsCore ? 'Pending approvals' : 'Team members'}
-          value={userIsCore ? pendingApprovals : (totalMembers ?? 0)}
+          title="Team members"
+          value={totalMembers ?? 0}
           icon={<Users className="h-5 w-5" />}
-          color={userIsCore && pendingApprovals > 0 ? 'bg-amber-50' : 'bg-emerald-50'}
-          textColor={userIsCore && pendingApprovals > 0 ? 'text-amber-600' : 'text-emerald-600'}
+          color="bg-emerald-50"
+          textColor="text-emerald-600"
           href="/people"
-          alert={userIsCore && pendingApprovals > 0}
         />
       </div>
 

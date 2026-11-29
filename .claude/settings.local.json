@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(cp \"C:/Users/Rohith S/Downloads/UNIT Full Logo Black.png\" \"C:/Users/Rohith S/Desktop/unit-usyd-dashboard/public/unit-logo-black.png\")",
+      "Bash(cp \"C:/Users/Rohith S/Downloads/UNIT Short Logo White.png\" \"C:/Users/Rohith S/Desktop/unit-usyd-dashboard/public/unit-logo-white.png\")"
     ]
   }
 }
