@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { CheckSquare, CalendarDays, BookOpen, Users, TrendingUp, Clock } from 'lucide-react'
 import { formatDate, getInitials, getRoleLabel, STATUS_CONFIG, PORTFOLIO_COLORS } from '@/lib/utils'
-import { isCore, isDirector, type Portfolio, PORTFOLIO_LABELS } from '@/types'
+import { type Portfolio, PORTFOLIO_LABELS } from '@/types'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { StatusChartCard, PortfolioChartCard } from './dashboard-charts'
@@ -17,19 +17,13 @@ export default async function DashboardPage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const userIsCore = isCore(profile.role)
-  const userIsDirector = isDirector(profile.role)
-
-  // Fetch tasks visible to this user
-  let tasksQuery = supabase.from('tasks').select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url)').neq('status', 'completed').order('due_date', { ascending: true }).limit(5)
-  if (!userIsCore) {
-    if (userIsDirector) {
-      tasksQuery = tasksQuery.eq('portfolio', profile.portfolio)
-    } else {
-      tasksQuery = tasksQuery.eq('assigned_to', user.id)
-    }
-  }
-  const { data: tasks } = await tasksQuery
+  // All open tasks
+  const { data: tasks } = await supabase
+    .from('tasks')
+    .select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url)')
+    .neq('status', 'completed')
+    .order('due_date', { ascending: true })
+    .limit(5)
 
   // Upcoming events
   const today = format(new Date(), 'yyyy-MM-dd')

@@ -1,53 +1,54 @@
 'use client'
 import { useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Plus, Search, Clock, Trash2 } from 'lucide-react'
 import { cn, formatDate, getInitials, getRoleLabel, PORTFOLIO_COLORS, STATUS_CONFIG } from '@/lib/utils'
-import { PORTFOLIO_LABELS, ROLE_LABELS, isCore } from '@/types'
+import { PORTFOLIO_LABELS } from '@/types'
 import type { Task, Profile, Portfolio, TaskStatus } from '@/types'
+import Link from 'next/link'
+
+type AnyTask = Task & { _is_event_task?: boolean; _event_name?: string }
 
 const PORTFOLIOS = Object.entries(PORTFOLIO_LABELS) as [Portfolio, string][]
-const STATUSES: [TaskStatus, { label: string; bg: string; text: string }][] = [
-  ['not_started', { label: 'Outstanding', bg: 'bg-[#F5F7FA]', text: 'text-[#718EBF]' }],
-  ['completed', { label: 'Completed', bg: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]' }],
+const STATUSES: [TaskStatus, { label: string }][] = [
+  ['not_started', { label: 'Outstanding' }],
+  ['completed', { label: 'Completed' }],
 ]
 
-export function TasksClient({ initialTasks, members, currentProfile, canAssign }: {
-  initialTasks: Task[]
+export function TasksClient({ initialTasks, members, currentProfile }: {
+  initialTasks: AnyTask[]
   members: Profile[]
   currentProfile: Profile
-  canAssign: boolean
 }) {
   const supabase = createClient()
-  const [tasks, setTasks] = useState<Task[]>(initialTasks)
+  const [tasks, setTasks] = useState<AnyTask[]>(initialTasks)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterPortfolio, setFilterPortfolio] = useState<string>('all')
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
-
-  // Form state
   const [form, setForm] = useState({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '' })
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((t) => {
       if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false
-      if (filterStatus !== 'all' && t.status !== filterStatus) return false
+      // Normalise in_progress → not_started for filtering
+      const effectiveStatus = t.status === 'in_progress' ? 'not_started' : t.status
+      if (filterStatus !== 'all' && effectiveStatus !== filterStatus) return false
       if (filterPortfolio !== 'all' && t.portfolio !== filterPortfolio) return false
       return true
     })
   }, [tasks, search, filterStatus, filterPortfolio])
 
   const grouped = useMemo(() => {
-    const g: Record<string, Task[]> = { not_started: [], completed: [] }
+    const g: Record<string, AnyTask[]> = { not_started: [], completed: [] }
     filteredTasks.forEach((t) => {
       const key = t.status === 'completed' ? 'completed' : 'not_started'
       g[key].push(t)
@@ -70,10 +71,9 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
     }).select(`*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)`).single()
 
     if (!error && data) {
-      setTasks((prev) => [data as Task, ...prev])
+      setTasks((prev) => [data as AnyTask, ...prev])
       setForm({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '' })
       setShowCreate(false)
-      // Notify via API
       await fetch('/api/notifications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -84,20 +84,26 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
   }
 
   async function updateStatus(taskId: string, status: TaskStatus) {
-    const { data } = await supabase.from('tasks').update({ status }).eq('id', taskId)
-      .select(`*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)`).single()
-    if (data) setTasks((prev) => prev.map((t) => t.id === taskId ? (data as Task) : t))
+    const task = tasks.find((t) => t.id === taskId)
+    if (task?._is_event_task) {
+      await supabase.from('event_tasks').update({ status }).eq('id', taskId)
+      setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status } : t))
+    } else {
+      const { data } = await supabase.from('tasks').update({ status }).eq('id', taskId)
+        .select(`*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)`).single()
+      if (data) setTasks((prev) => prev.map((t) => t.id === taskId ? (data as AnyTask) : t))
+    }
   }
 
   async function deleteTask(taskId: string) {
-    await supabase.from('tasks').delete().eq('id', taskId)
+    const task = tasks.find((t) => t.id === taskId)
+    if (task?._is_event_task) {
+      await supabase.from('event_tasks').delete().eq('id', taskId)
+    } else {
+      await supabase.from('tasks').delete().eq('id', taskId)
+    }
     setTasks((prev) => prev.filter((t) => t.id !== taskId))
   }
-
-  const canEditTask = (task: Task) =>
-    isCore(currentProfile.role) ||
-    task.assigned_to === currentProfile.id ||
-    task.assigned_by === currentProfile.id
 
   return (
     <div className="space-y-6">
@@ -106,11 +112,9 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
           <h1 className="text-2xl font-bold text-[#343C6A]">Tasks</h1>
           <p className="text-sm text-[#718EBF] mt-0.5">{tasks.length} total</p>
         </div>
-        {canAssign && (
-          <Button onClick={() => setShowCreate(true)} className="gap-2">
-            <Plus className="h-4 w-4" /> New task
-          </Button>
-        )}
+        <Button onClick={() => setShowCreate(true)} className="gap-2">
+          <Plus className="h-4 w-4" /> New task
+        </Button>
       </div>
 
       {/* Filters */}
@@ -126,15 +130,13 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
             {STATUSES.map(([v, c]) => <SelectItem key={v} value={v}>{c.label}</SelectItem>)}
           </SelectContent>
         </Select>
-        {isCore(currentProfile.role) && (
-          <Select value={filterPortfolio} onValueChange={setFilterPortfolio}>
-            <SelectTrigger className="w-40"><SelectValue placeholder="Portfolio" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All portfolios</SelectItem>
-              {PORTFOLIOS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
+        <Select value={filterPortfolio} onValueChange={setFilterPortfolio}>
+          <SelectTrigger className="w-40"><SelectValue placeholder="Portfolio" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All portfolios</SelectItem>
+            {PORTFOLIOS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Task columns */}
@@ -155,7 +157,6 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
                   <TaskCard
                     key={task.id}
                     task={task}
-                    canEdit={canEditTask(task)}
                     onStatusChange={updateStatus}
                     onDelete={deleteTask}
                   />
@@ -227,13 +228,13 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
   )
 }
 
-function TaskCard({ task, canEdit, onStatusChange, onDelete }: {
-  task: Task; canEdit: boolean
+function TaskCard({ task, onStatusChange, onDelete }: {
+  task: AnyTask
   onStatusChange: (id: string, status: TaskStatus) => void
   onDelete: (id: string) => void
 }) {
   const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
-  const statusCfg = STATUS_CONFIG[task.status]
+  const statusCfg = STATUS_CONFIG[task.status === 'in_progress' ? 'not_started' : task.status]
   const done = task.status === 'completed'
 
   return (
@@ -242,6 +243,13 @@ function TaskCard({ task, canEdit, onStatusChange, onDelete }: {
         <div className="min-w-0 flex-1">
           <p className={cn('text-sm font-medium text-[#343C6A]', done && 'line-through text-slate-400')}>{task.title}</p>
           {task.notes && <p className="text-xs text-[#718EBF] mt-1 line-clamp-2">{task.notes}</p>}
+          {task._event_name && (
+            <Link href={`/events/${task.event_id}`} className="inline-flex mt-1" onClick={(e) => e.stopPropagation()}>
+              <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-1.5 py-0.5 rounded-full font-medium hover:bg-[#d4dbff] transition-colors">
+                {task._event_name}
+              </span>
+            </Link>
+          )}
         </div>
         {task.assignee && (
           <Avatar className="h-6 w-6 flex-shrink-0">
@@ -260,26 +268,18 @@ function TaskCard({ task, canEdit, onStatusChange, onDelete }: {
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
-          {canEdit ? (
-            <Select value={task.status} onValueChange={(v) => onStatusChange(task.id, v as TaskStatus)}>
-              <SelectTrigger className={`h-6 text-xs border-0 px-2 w-auto ${statusCfg.bg} ${statusCfg.text}`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="not_started">Outstanding</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : (
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusCfg.bg} ${statusCfg.text}`}>
-              {statusCfg.label}
-            </span>
-          )}
-          {canEdit && (
-            <button onClick={() => onDelete(task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded">
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          )}
+          <Select value={done ? 'completed' : 'not_started'} onValueChange={(v) => onStatusChange(task.id, v as TaskStatus)}>
+            <SelectTrigger className={`h-6 text-xs border-0 px-2 w-auto ${statusCfg.bg} ${statusCfg.text}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="not_started">Outstanding</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+            </SelectContent>
+          </Select>
+          <button onClick={() => onDelete(task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded">
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     </Card>

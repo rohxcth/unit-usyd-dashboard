@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { TasksClient } from './tasks-client'
 import type { Profile } from '@/types'
-import { isCore, isDirector } from '@/types'
 
 export default async function TasksPage() {
   const supabase = await createClient()
@@ -12,10 +11,8 @@ export default async function TasksPage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  const userIsCore = isCore(profile.role)
-  const userIsDirector = isDirector(profile.role)
-
-  let query = supabase
+  // All regular tasks
+  const { data: tasks } = await supabase
     .from('tasks')
     .select(`
       *,
@@ -24,17 +21,37 @@ export default async function TasksPage() {
     `)
     .order('created_at', { ascending: false })
 
-  if (!userIsCore) {
-    if (userIsDirector) {
-      query = query.eq('portfolio', profile.portfolio)
-    } else {
-      query = query.eq('assigned_to', user.id)
-    }
-  }
+  // All event tasks (with event name for context)
+  const { data: rawEventTasks } = await supabase
+    .from('event_tasks')
+    .select(`
+      *,
+      event:events(id, name),
+      assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)
+    `)
+    .order('deadline', { ascending: true })
 
-  const { data: tasks } = await query
+  // Map event tasks to look like regular tasks
+  const eventTasks = (rawEventTasks ?? []).map((et) => ({
+    id: et.id,
+    title: et.action_item,
+    notes: et.action_details ?? null,
+    assigned_to: et.assigned_to,
+    assigned_by: null,
+    portfolio: et.portfolio,
+    event_id: et.event_id,
+    due_date: et.deadline,
+    status: et.status,
+    created_at: et.created_at,
+    updated_at: et.updated_at,
+    assignee: et.assignee,
+    assigner: null,
+    _is_event_task: true as const,
+    _event_name: (et.event as { name: string } | null)?.name ?? 'Event',
+  }))
 
-  // Get members for assigning (directors + core + subcom)
+  const allTasks = [...(tasks ?? []), ...eventTasks]
+
   const { data: members } = await supabase
     .from('profiles')
     .select('id,full_name,avatar_url,email,role,portfolio')
@@ -43,10 +60,9 @@ export default async function TasksPage() {
 
   return (
     <TasksClient
-      initialTasks={tasks ?? []}
+      initialTasks={allTasks as any}
       members={members as Profile[] ?? []}
       currentProfile={profile as Profile}
-      canAssign={userIsCore || userIsDirector}
     />
   )
 }

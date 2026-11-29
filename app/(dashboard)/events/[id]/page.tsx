@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { EventDetailClient } from './event-detail-client'
-import { isCore, isDirector } from '@/types'
 import type { Profile } from '@/types'
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -33,15 +32,13 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
     .eq('status', 'active')
     .order('full_name')
 
-  const canManage = isCore(profile.role) || isDirector(profile.role)
-
   return (
     <EventDetailClient
       event={event}
       initialTasks={eventTasks ?? []}
       members={members as Profile[] ?? []}
       currentProfile={profile as Profile}
-      canManage={canManage}
+      canManage={true}
     />
   )
 }

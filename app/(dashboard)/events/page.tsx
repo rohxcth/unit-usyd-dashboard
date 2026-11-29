@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { EventsClient } from './events-client'
-import { isCore, isDirector } from '@/types'
 import type { Profile } from '@/types'
 
 export default async function EventsPage() {
@@ -23,14 +22,12 @@ export default async function EventsPage() {
     .eq('status', 'active')
     .order('full_name')
 
-  const canManage = isCore(profile.role) || isDirector(profile.role)
-
   return (
     <EventsClient
       initialEvents={events ?? []}
       members={members as Profile[] ?? []}
       currentProfile={profile as Profile}
-      canManage={canManage}
+      canManage={true}
     />
   )
 }
