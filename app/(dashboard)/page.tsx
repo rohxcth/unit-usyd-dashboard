@@ -54,8 +54,7 @@ export default async function DashboardPage() {
   const { data: chartTasks } = await supabase.from('tasks').select('status, portfolio')
 
   const statusData = [
-    { name: 'Not Started', value: chartTasks?.filter((t) => t.status === 'not_started').length ?? 0 },
-    { name: 'In Progress', value: chartTasks?.filter((t) => t.status === 'in_progress').length ?? 0 },
+    { name: 'Outstanding', value: chartTasks?.filter((t) => t.status !== 'completed').length ?? 0 },
     { name: 'Completed', value: chartTasks?.filter((t) => t.status === 'completed').length ?? 0 },
   ]
 

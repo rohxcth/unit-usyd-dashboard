@@ -15,7 +15,10 @@ import { PORTFOLIO_LABELS, ROLE_LABELS, isCore } from '@/types'
 import type { Task, Profile, Portfolio, TaskStatus } from '@/types'
 
 const PORTFOLIOS = Object.entries(PORTFOLIO_LABELS) as [Portfolio, string][]
-const STATUSES = Object.entries(STATUS_CONFIG) as [TaskStatus, { label: string; bg: string; text: string }][]
+const STATUSES: [TaskStatus, { label: string; bg: string; text: string }][] = [
+  ['not_started', { label: 'Outstanding', bg: 'bg-[#F5F7FA]', text: 'text-[#718EBF]' }],
+  ['completed', { label: 'Completed', bg: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]' }],
+]
 
 export function TasksClient({ initialTasks, members, currentProfile, canAssign }: {
   initialTasks: Task[]
@@ -44,8 +47,11 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
   }, [tasks, search, filterStatus, filterPortfolio])
 
   const grouped = useMemo(() => {
-    const g: Record<TaskStatus, Task[]> = { not_started: [], in_progress: [], completed: [] }
-    filteredTasks.forEach((t) => g[t.status].push(t))
+    const g: Record<string, Task[]> = { not_started: [], completed: [] }
+    filteredTasks.forEach((t) => {
+      const key = t.status === 'completed' ? 'completed' : 'not_started'
+      g[key].push(t)
+    })
     return g
   }, [filteredTasks])
 
@@ -132,8 +138,8 @@ export function TasksClient({ initialTasks, members, currentProfile, canAssign }
       </div>
 
       {/* Task columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {(['not_started', 'in_progress', 'completed'] as TaskStatus[]).map((status) => {
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {(['not_started', 'completed'] as TaskStatus[]).map((status) => {
           const cfg = STATUS_CONFIG[status]
           const col = grouped[status]
           return (
@@ -260,8 +266,7 @@ function TaskCard({ task, canEdit, onStatusChange, onDelete }: {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="not_started">Not Started</SelectItem>
-                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="not_started">Outstanding</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
               </SelectContent>
             </Select>

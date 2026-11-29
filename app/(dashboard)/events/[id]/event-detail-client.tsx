@@ -179,7 +179,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
       </Link>
 
       {/* Event header */}
-      <div className="bg-gradient-to-br from-[#1814F3] to-[#4F4BF8] rounded-2xl p-6 text-white">
+      <div className="bg-gradient-to-br from-[#4D7EF7] to-[#93B5FC] rounded-2xl p-6 text-white">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold mb-2">{event.name}</h1>
@@ -272,7 +272,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                               <td className="px-4 py-3">
                                 {canEdit ? (
                                   <button
-                                    onClick={() => updateTaskStatus(task.id, done ? 'not_started' : task.status === 'not_started' ? 'in_progress' : 'completed')}
+                                    onClick={() => updateTaskStatus(task.id, done ? 'not_started' : 'completed')}
                                     className="text-slate-300 hover:text-[#1814F3] transition-colors"
                                   >
                                     {done ? <CheckCircle2 className="h-4 w-4 text-[#16DBAA]" /> : <Circle className="h-4 w-4" />}
@@ -324,13 +324,12 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                               </td>
                               <td className="px-4 py-3">
                                 {canEdit ? (
-                                  <Select value={task.status} onValueChange={(v) => updateTaskStatus(task.id, v as TaskStatus)}>
+                                  <Select value={done ? 'completed' : 'not_started'} onValueChange={(v) => updateTaskStatus(task.id, v as TaskStatus)}>
                                     <SelectTrigger className={`h-7 text-xs w-32 border-0 ${statusCfg.bg}`}>
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="not_started">Not Started</SelectItem>
-                                      <SelectItem value="in_progress">In Progress</SelectItem>
+                                      <SelectItem value="not_started">Outstanding</SelectItem>
                                       <SelectItem value="completed">Completed</SelectItem>
                                     </SelectContent>
                                   </Select>

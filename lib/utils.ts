@@ -42,8 +42,8 @@ export const PORTFOLIO_COLORS: Record<Portfolio, { bg: string; text: string; dot
 }
 
 export const STATUS_CONFIG: Record<TaskStatus, { label: string; bg: string; text: string }> = {
-  not_started: { label: 'Not Started', bg: 'bg-[#F5F7FA]', text: 'text-[#718EBF]' },
-  in_progress: { label: 'In Progress', bg: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]' },
+  not_started: { label: 'Outstanding', bg: 'bg-[#F5F7FA]', text: 'text-[#718EBF]' },
+  in_progress: { label: 'Outstanding', bg: 'bg-[#F5F7FA]', text: 'text-[#718EBF]' },
   completed: { label: 'Completed', bg: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]' },
 }
 

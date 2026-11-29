@@ -3,8 +3,7 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveCo
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const STATUS_COLORS = {
-  'Not Started': '#E6EFF5',
-  'In Progress': '#FFBB38',
+  'Outstanding': '#E6EFF5',
   'Completed': '#16DBAA',
 }
 
@@ -54,27 +53,26 @@ export function StatusChartCard({ statusData }: { statusData: { name: string; va
 }
 
 export function PortfolioChartCard({ portfolioData }: { portfolioData: { name: string; total: number; completed: number; remaining: number }[] }) {
-  const hasData = portfolioData.some((d) => d.total > 0)
+  const hasData = portfolioData.some((d) => d.remaining > 0)
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Tasks by portfolio</CardTitle>
+        <CardTitle className="text-base">Outstanding by portfolio</CardTitle>
       </CardHeader>
       <CardContent>
         {!hasData ? (
-          <div className="flex items-center justify-center h-40 text-sm text-[#718EBF]">No tasks yet</div>
+          <div className="flex items-center justify-center h-40 text-sm text-[#718EBF]">All tasks complete!</div>
         ) : (
           <ResponsiveContainer width="100%" height={140}>
-            <BarChart data={portfolioData} barSize={16} barGap={4}>
+            <BarChart data={portfolioData.filter((d) => d.remaining > 0)} barSize={20}>
               <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#718EBF' }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 10, fill: '#718EBF' }} axisLine={false} tickLine={false} allowDecimals={false} width={24} />
               <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #E6EFF5', color: '#343C6A' }} cursor={{ fill: '#F5F7FA' }} />
-              <Bar dataKey="completed" name="Completed" stackId="a" radius={[0, 0, 0, 0]}>
-                {portfolioData.map((entry) => (
+              <Bar dataKey="remaining" name="Outstanding" radius={[4, 4, 0, 0]}>
+                {portfolioData.filter((d) => d.remaining > 0).map((entry) => (
                   <Cell key={entry.name} fill={PORTFOLIO_COLORS[entry.name] ?? '#93c5fd'} />
                 ))}
               </Bar>
-              <Bar dataKey="remaining" name="Remaining" stackId="a" radius={[4, 4, 0, 0]} fill="#E6EFF5" />
             </BarChart>
           </ResponsiveContainer>
         )}
