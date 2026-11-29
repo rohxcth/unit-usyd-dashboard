@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutDashboard, CheckSquare, Calendar, Users, Settings, CalendarDays, BookOpen, Bell, LogOut } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
-import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -32,8 +31,10 @@ export function Sidebar({ profile }: { profile: Profile }) {
     <aside className="fixed inset-y-0 left-0 z-40 flex w-16 flex-col items-center border-r border-slate-100 bg-white py-4 lg:w-56 lg:items-start lg:px-4">
       {/* Logo */}
       <div className="mb-8 px-2 lg:px-0">
-        <Image src="/unit-logo-black.png" alt="UNIT USYD" width={120} height={40} className="hidden lg:block object-contain" />
-        <Image src="/unit-logo-black.png" alt="UNIT USYD" width={32} height={32} className="lg:hidden object-contain" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/unit-logo-black.png" alt="UNIT USYD" className="hidden lg:block w-28 object-contain" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/unit-logo-black.png" alt="UNIT USYD" className="lg:hidden w-8 object-contain" />
       </div>
 
       {/* Nav */}

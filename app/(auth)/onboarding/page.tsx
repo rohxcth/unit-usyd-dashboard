@@ -4,7 +4,6 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ROLE_LABELS, ROLE_PORTFOLIO_MAP, CORE_ROLES, type UserRole } from '@/types'
-import Image from 'next/image'
 
 // Core/exec roles are assigned by the president only — not selectable on signup
 const ROLES = (Object.entries(ROLE_LABELS) as [UserRole, string][]).filter(
@@ -33,7 +32,8 @@ export default function OnboardingPage() {
       <div className="w-full max-w-md">
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8">
           <div className="mb-6">
-            <Image src="/unit-logo-black.png" alt="UNIT USYD" width={120} height={40} className="object-contain" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/unit-logo-black.png" alt="UNIT USYD" className="w-36 object-contain" />
           </div>
 
           <h1 className="text-xl font-bold text-[#0d1f2a] mb-1">Welcome! What&apos;s your role?</h1>

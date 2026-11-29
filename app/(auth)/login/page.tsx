@@ -1,8 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { LoginButton } from './login-button'
-import Image from 'next/image'
-
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -13,7 +11,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="min-h-screen flex items-center justify-center bg-white p-8">
       <div className="w-full max-w-sm flex flex-col items-center">
-        <Image src="/unit-logo-black.png" alt="UNIT USYD" width={280} height={100} className="object-contain mb-4" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/unit-logo-black.png" alt="UNIT USYD" className="w-72 object-contain mb-4" />
         <p className="text-sm font-medium text-[#4f6b7b] mb-10 tracking-wide">Dashboard</p>
 
         {error && (
