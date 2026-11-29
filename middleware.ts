@@ -32,6 +32,11 @@ export async function middleware(request: NextRequest) {
     return supabaseResponse
   }
 
+  if (path.startsWith('/onboarding')) {
+    if (!user) return NextResponse.redirect(new URL('/login', request.url))
+    return supabaseResponse
+  }
+
   // Not logged in → login
   if (!user) {
     return NextResponse.redirect(new URL('/login', request.url))
@@ -40,7 +45,7 @@ export async function middleware(request: NextRequest) {
   // Check profile status
   const { data: profile } = await supabase
     .from('profiles')
-    .select('status')
+    .select('status, role')
     .eq('id', user.id)
     .single()
 
@@ -50,6 +55,10 @@ export async function middleware(request: NextRequest) {
 
   if (profile?.status === 'active' && path.startsWith('/pending')) {
     return NextResponse.redirect(new URL('/', request.url))
+  }
+
+  if (profile?.status === 'active' && !profile?.role && !path.startsWith('/onboarding')) {
+    return NextResponse.redirect(new URL('/onboarding', request.url))
   }
 
   return supabaseResponse

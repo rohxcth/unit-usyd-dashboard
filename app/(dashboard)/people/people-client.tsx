@@ -29,7 +29,7 @@ export function PeopleClient({ members, pendingRequests, currentProfile, isCore 
   const [editingPerson, setEditingPerson] = useState<Profile | null>(null)
   const [editForm, setEditForm] = useState({ role: '', portfolio: '' })
   const [saving, setSaving] = useState(false)
-  const [tab, setTab] = useState<'members' | 'approvals'>('members')
+  const [tab] = useState<'members'>('members')
 
   const filtered = people.filter((p) =>
     !search ||
@@ -96,26 +96,6 @@ export function PeopleClient({ members, pendingRequests, currentProfile, isCore 
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
-        <button
-          onClick={() => setTab('members')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${tab === 'members' ? 'bg-white shadow-sm text-[#0d1f2a]' : 'text-[#4f6b7b] hover:text-[#0d1f2a]'}`}
-        >
-          Members
-        </button>
-        {isCore && (
-          <button
-            onClick={() => setTab('approvals')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${tab === 'approvals' ? 'bg-white shadow-sm text-[#0d1f2a]' : 'text-[#4f6b7b] hover:text-[#0d1f2a]'}`}
-          >
-            Pending approvals
-            {pending.length > 0 && (
-              <span className="bg-amber-100 text-amber-700 text-xs font-semibold px-1.5 py-0.5 rounded-full">{pending.length}</span>
-            )}
-          </button>
-        )}
-      </div>
 
       {tab === 'members' && (
         <>
@@ -141,38 +121,6 @@ export function PeopleClient({ members, pendingRequests, currentProfile, isCore 
         </>
       )}
 
-      {tab === 'approvals' && isCore && (
-        <div className="space-y-3">
-          {pending.length === 0 && (
-            <div className="text-center py-16 text-[#4f6b7b]">
-              <Check className="h-10 w-10 mx-auto mb-3 text-slate-200" />
-              <p className="font-medium">All caught up — no pending requests</p>
-            </div>
-          )}
-          {pending.map((req) => (
-            <Card key={req.id}>
-              <CardContent className="p-4 flex items-center gap-4">
-                <Avatar>
-                  <AvatarImage src={req.profile.avatar_url ?? undefined} />
-                  <AvatarFallback>{getInitials(req.profile.full_name)}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-[#0d1f2a]">{req.profile.full_name ?? 'Unknown'}</div>
-                  <div className="text-sm text-[#4f6b7b]">{req.profile.email}</div>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <Button size="sm" variant="outline" className="text-red-500 border-red-200 hover:bg-red-50 gap-1" onClick={() => approveRequest(req.id, req.user_id, false)}>
-                    <X className="h-3 w-3" /> Reject
-                  </Button>
-                  <Button size="sm" className="gap-1" onClick={() => approveRequest(req.id, req.user_id, true)}>
-                    <Check className="h-3 w-3" /> Approve
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
 
       {/* Edit person dialog */}
       {editingPerson && (

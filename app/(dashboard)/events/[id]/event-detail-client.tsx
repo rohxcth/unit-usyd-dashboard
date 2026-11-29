@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Plus, ArrowLeft, MapPin, Calendar, CheckCircle2, Circle, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, ArrowLeft, MapPin, Calendar, CheckCircle2, Circle, ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react'
 import { cn, formatDate, getInitials, getRoleLabel, PORTFOLIO_COLORS, STATUS_CONFIG } from '@/lib/utils'
 import { PORTFOLIO_LABELS, BUCKET_LABELS, type Portfolio, type TaskStatus, type TemplateBucket, BUCKET_OFFSETS } from '@/types'
 import type { Event, EventTask, Profile } from '@/types'
@@ -30,6 +30,8 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
   const [form, setForm] = useState({
     action_item: '', action_details: '', portfolio: '', assigned_to: '', deadline: ''
   })
+  const [editingTask, setEditingTask] = useState<EventTask | null>(null)
+  const [editTaskForm, setEditTaskForm] = useState({ action_item: '', action_details: '', deadline: '', portfolio: '' })
 
   // Group tasks by bucket (using deadline proximity to event date)
   const grouped = useMemo(() => {
@@ -82,6 +84,39 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
         body: JSON.stringify({ type: 'event_task_assigned', eventTaskId: taskId }),
       })
     }
+  }
+
+  async function deleteTask(taskId: string) {
+    if (!confirm('Delete this task?')) return
+    await supabase.from('event_tasks').delete().eq('id', taskId)
+    setTasks((prev) => prev.filter((t) => t.id !== taskId))
+  }
+
+  async function saveTaskEdit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!editingTask) return
+    const { data } = await supabase.from('event_tasks')
+      .update({
+        action_item: editTaskForm.action_item,
+        action_details: editTaskForm.action_details || null,
+        deadline: editTaskForm.deadline || null,
+        portfolio: editTaskForm.portfolio,
+      })
+      .eq('id', editingTask.id)
+      .select('*, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)')
+      .single()
+    if (data) setTasks((prev) => prev.map((t) => t.id === editingTask.id ? (data as EventTask) : t))
+    setEditingTask(null)
+  }
+
+  function openEditTask(task: EventTask) {
+    setEditingTask(task)
+    setEditTaskForm({
+      action_item: task.action_item,
+      action_details: task.action_details ?? '',
+      deadline: task.deadline ?? '',
+      portfolio: task.portfolio,
+    })
   }
 
   async function addTask(e: React.FormEvent) {
@@ -207,6 +242,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                           <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2 hidden lg:table-cell">Deadline</th>
                           <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2">Assigned to</th>
                           <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2">Status</th>
+                          {canManage && <th className="px-4 py-2 w-16"></th>}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50">
@@ -289,6 +325,18 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                   </span>
                                 )}
                               </td>
+                              {canManage && (
+                                <td className="px-4 py-3">
+                                  <div className="flex items-center gap-1">
+                                    <button onClick={() => openEditTask(task)} className="p-1 text-slate-300 hover:text-[#004D6F] transition-colors rounded">
+                                      <Pencil className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button onClick={() => deleteTask(task.id)} className="p-1 text-slate-300 hover:text-red-500 transition-colors rounded">
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                              )}
                             </tr>
                           )
                         })}
@@ -301,6 +349,44 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
           )
         })}
       </div>
+
+      {/* Edit task dialog */}
+      <Dialog open={!!editingTask} onOpenChange={() => setEditingTask(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit task</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={saveTaskEdit} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Task *</label>
+              <Input value={editTaskForm.action_item} onChange={(e) => setEditTaskForm((p) => ({ ...p, action_item: e.target.value }))} required />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Details</label>
+              <Textarea value={editTaskForm.action_details} onChange={(e) => setEditTaskForm((p) => ({ ...p, action_details: e.target.value }))} rows={2} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Portfolio *</label>
+                <Select value={editTaskForm.portfolio} onValueChange={(v) => setEditTaskForm((p) => ({ ...p, portfolio: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {PORTFOLIOS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Deadline</label>
+                <Input type="date" value={editTaskForm.deadline} onChange={(e) => setEditTaskForm((p) => ({ ...p, deadline: e.target.value }))} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditingTask(null)}>Cancel</Button>
+              <Button type="submit" disabled={!editTaskForm.action_item || !editTaskForm.portfolio}>Save changes</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Add custom task dialog */}
       <Dialog open={showAddTask} onOpenChange={setShowAddTask}>
