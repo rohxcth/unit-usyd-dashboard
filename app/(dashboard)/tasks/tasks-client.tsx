@@ -102,13 +102,15 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
 
   async function deleteTask(taskId: string) {
     const task = tasks.find((t) => t.id === taskId)
-    if (task?._is_event_task) {
-      await supabase.from('event_tasks').delete().eq('id', taskId)
-    } else {
-      await supabase.from('tasks').delete().eq('id', taskId)
+    const res = await fetch('/api/tasks', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId, isEventTask: !!task?._is_event_task }),
+    })
+    if (res.ok) {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId))
+      router.refresh()
     }
-    setTasks((prev) => prev.filter((t) => t.id !== taskId))
-    router.refresh()
   }
 
   return (

@@ -153,9 +153,12 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
 
   async function deleteEvent() {
     setDeleting(true)
-    await supabase.from('event_tasks').delete().eq('event_id', event.id)
-    const { error } = await supabase.from('events').delete().eq('id', event.id)
-    if (!error) {
+    const res = await fetch('/api/events', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId: event.id }),
+    })
+    if (res.ok) {
       router.refresh()
       router.push('/events')
     } else {
