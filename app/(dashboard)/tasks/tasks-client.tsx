@@ -1,5 +1,6 @@
 'use client'
 import { useState, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
   currentProfile: Profile
 }) {
   const supabase = createClient()
+  const router = useRouter()
   const [tasks, setTasks] = useState<AnyTask[]>(initialTasks)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
@@ -75,6 +77,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
       setTasks((prev) => [data as AnyTask, ...prev])
       setForm({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '', is_private: false })
       setShowCreate(false)
+      router.refresh()
       await fetch('/api/notifications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -94,6 +97,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
         .select(`*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)`).single()
       if (data) setTasks((prev) => prev.map((t) => t.id === taskId ? (data as AnyTask) : t))
     }
+    router.refresh()
   }
 
   async function deleteTask(taskId: string) {
@@ -104,6 +108,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
       await supabase.from('tasks').delete().eq('id', taskId)
     }
     setTasks((prev) => prev.filter((t) => t.id !== taskId))
+    router.refresh()
   }
 
   return (

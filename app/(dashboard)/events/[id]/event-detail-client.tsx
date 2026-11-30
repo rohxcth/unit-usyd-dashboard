@@ -153,8 +153,14 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
 
   async function deleteEvent() {
     setDeleting(true)
-    await supabase.from('events').delete().eq('id', event.id)
-    router.push('/events')
+    await supabase.from('event_tasks').delete().eq('event_id', event.id)
+    const { error } = await supabase.from('events').delete().eq('id', event.id)
+    if (!error) {
+      router.refresh()
+      router.push('/events')
+    } else {
+      setDeleting(false)
+    }
   }
 
   const toggleBucket = (bucket: string) => {
