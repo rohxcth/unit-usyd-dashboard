@@ -5,7 +5,7 @@ import { addDays, format } from 'date-fns'
 export async function POST(request: Request) {
   try {
     const { eventId, eventDate } = await request.json()
-    const supabase = await createServiceClient()
+    const supabase = createServiceClient()
 
     // Get all template tasks
     const { data: templates } = await supabase

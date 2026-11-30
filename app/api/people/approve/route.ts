@@ -6,7 +6,7 @@ import { CORE_ROLES } from '@/types'
 export async function POST(request: Request) {
   try {
     const { requestId, userId, approve, reviewerId } = await request.json()
-    const supabase = await createServiceClient()
+    const supabase = createServiceClient()
 
     // Update approval request
     await supabase.from('approval_requests').update({

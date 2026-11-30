@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${appUrl}/calendar?error=token_exchange_failed`)
     }
 
-    const supabase = await createServiceClient()
+    const supabase = createServiceClient()
 
     // Store tokens (upsert single row — shared exec calendar)
     await supabase.from('google_calendar_tokens').upsert({

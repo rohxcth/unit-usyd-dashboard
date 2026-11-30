@@ -9,7 +9,7 @@ import { formatDate } from '@/lib/utils'
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    const supabase = await createServiceClient()
+    const supabase = createServiceClient()
 
     if (body.type === 'task_assigned' && body.taskId) {
       const { data: task } = await supabase
