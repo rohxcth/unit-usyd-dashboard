@@ -61,22 +61,31 @@ export function PeopleClient({ members, pendingRequests, currentProfile, isCore 
     if (!editingPerson) return
     setSaving(true)
     const portfolio = ROLE_PORTFOLIO_MAP[editForm.role as UserRole] ?? (editForm.portfolio as Portfolio) ?? null
-    await supabase.from('profiles').update({
-      role: editForm.role as UserRole,
-      portfolio,
-    }).eq('id', editingPerson.id)
-    setPeople((prev) => prev.map((p) => p.id === editingPerson.id
-      ? { ...p, role: editForm.role as UserRole, portfolio }
-      : p
-    ))
+    const res = await fetch('/api/people', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profileId: editingPerson.id, role: editForm.role, portfolio }),
+    })
+    if (res.ok) {
+      setPeople((prev) => prev.map((p) => p.id === editingPerson.id
+        ? { ...p, role: editForm.role as UserRole, portfolio }
+        : p
+      ))
+    }
     setEditingPerson(null)
     setSaving(false)
   }
 
   async function deactivatePerson(person: Profile) {
     if (!confirm(`Remove ${person.full_name} from the portal? They will lose access.`)) return
-    await supabase.from('profiles').update({ status: 'inactive' }).eq('id', person.id)
-    setPeople((prev) => prev.filter((p) => p.id !== person.id))
+    const res = await fetch('/api/people', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profileId: person.id, status: 'inactive' }),
+    })
+    if (res.ok) {
+      setPeople((prev) => prev.filter((p) => p.id !== person.id))
+    }
   }
 
   function openEdit(person: Profile) {
