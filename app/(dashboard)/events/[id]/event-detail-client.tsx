@@ -73,15 +73,27 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
   const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
 
   async function updateTaskStatus(taskId: string, status: TaskStatus) {
-    await supabase.from('event_tasks').update({ status }).eq('id', taskId)
-    setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status } : t))
+    const res = await fetch('/api/events', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId, status }),
+    })
+    if (res.ok) {
+      setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status } : t))
+      router.refresh()
+    }
   }
 
   async function updateTaskAssignee(taskId: string, assignedTo: string) {
-    const { data } = await supabase.from('event_tasks').update({ assigned_to: assignedTo }).eq('id', taskId)
-      .select('*, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)').single()
-    if (data) {
-      setTasks((prev) => prev.map((t) => t.id === taskId ? (data as EventTask) : t))
+    const res = await fetch('/api/events', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId, assigned_to: assignedTo }),
+    })
+    if (res.ok) {
+      const assignee = members.find((m) => m.id === assignedTo) ?? null
+      setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, assigned_to: assignedTo, assignee } : t))
+      router.refresh()
       await fetch('/api/notifications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -92,8 +104,15 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
 
   async function deleteTask(taskId: string) {
     if (!confirm('Delete this task?')) return
-    await supabase.from('event_tasks').delete().eq('id', taskId)
-    setTasks((prev) => prev.filter((t) => t.id !== taskId))
+    const res = await fetch('/api/events', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId }),
+    })
+    if (res.ok) {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId))
+      router.refresh()
+    }
   }
 
   async function saveTaskEdit(e: React.FormEvent) {

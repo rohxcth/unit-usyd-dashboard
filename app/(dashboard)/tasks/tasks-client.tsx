@@ -89,23 +89,25 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
 
   async function updateStatus(taskId: string, status: TaskStatus) {
     const task = tasks.find((t) => t.id === taskId)
-    if (task?._is_event_task) {
-      await supabase.from('event_tasks').update({ status }).eq('id', taskId)
+    const res = await fetch('/api/tasks', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId, isEventTask: !!task?._is_event_task, status }),
+    })
+    if (res.ok) {
       setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status } : t))
-    } else {
-      const { data } = await supabase.from('tasks').update({ status }).eq('id', taskId)
-        .select(`*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)`).single()
-      if (data) setTasks((prev) => prev.map((t) => t.id === taskId ? (data as AnyTask) : t))
+      router.refresh()
     }
-    router.refresh()
   }
 
   async function deleteTask(taskId: string) {
     const task = tasks.find((t) => t.id === taskId)
+    const isEventTask = !!task?._is_event_task
     const res = await fetch('/api/tasks', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ taskId, isEventTask: !!task?._is_event_task }),
+      // Event tasks: unassign from user (task stays in event); regular tasks: fully delete
+      body: JSON.stringify({ taskId, isEventTask, unassignOnly: isEventTask }),
     })
     if (res.ok) {
       setTasks((prev) => prev.filter((t) => t.id !== taskId))
