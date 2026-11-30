@@ -91,7 +91,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
       body: JSON.stringify({ taskId, assigned_to: assignedTo }),
     })
     if (res.ok) {
-      const assignee = members.find((m) => m.id === assignedTo) ?? null
+      const assignee = members.find((m) => m.id === assignedTo) ?? undefined
       setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, assigned_to: assignedTo, assignee } : t))
       router.refresh()
       await fetch('/api/notifications', {
