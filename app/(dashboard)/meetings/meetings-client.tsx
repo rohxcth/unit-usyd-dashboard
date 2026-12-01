@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ export function MeetingsClient({ initialMeetings, members, currentProfile }: {
   initialMeetings: Meeting[]; members: Profile[]; currentProfile: Profile
 }) {
   const supabase = createClient()
+  const router = useRouter()
   const [meetings, setMeetings] = useState<Meeting[]>(initialMeetings)
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -52,8 +54,15 @@ export function MeetingsClient({ initialMeetings, members, currentProfile }: {
   }
 
   async function deleteMeeting(id: string) {
-    await supabase.from('meetings').delete().eq('id', id)
-    setMeetings((prev) => prev.filter((m) => m.id !== id))
+    const res = await fetch('/api/meetings', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ meetingId: id }),
+    })
+    if (res.ok) {
+      setMeetings((prev) => prev.filter((m) => m.id !== id))
+      router.refresh()
+    }
   }
 
   return (
