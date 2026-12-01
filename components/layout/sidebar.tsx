@@ -122,8 +122,8 @@ export function Sidebar({ profile }: { profile: Profile }) {
       </aside>
 
       {/* Mobile bottom nav — hidden on desktop */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E6EFF5]">
-        <div className="flex items-center justify-around px-1 pt-1 pb-4">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E6EFF5]" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+        <div className="flex items-center justify-around px-1 pt-1 pb-2">
           {BOTTOM_NAV.map(({ href, label, icon: Icon }) => {
             const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
             return (
