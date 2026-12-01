@@ -266,12 +266,12 @@ function StatCard({ title, value, icon, color, textColor, href, alert }: {
   return (
     <Link href={href}>
       <Card className={`hover:shadow-md transition-all duration-150 cursor-pointer ${alert ? 'ring-2 ring-amber-300' : ''}`}>
-        <CardContent className="p-5">
-          <div className={`inline-flex h-12 w-12 items-center justify-center rounded-full ${color} ${textColor} mb-4`}>
+        <CardContent className="p-3 sm:p-5">
+          <div className={`inline-flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-full ${color} ${textColor} mb-2 sm:mb-4`}>
             {icon}
           </div>
-          <div className="text-xs text-[#718EBF] font-medium mb-1">{title}</div>
-          <div className="text-2xl font-bold text-[#343C6A]">{value}</div>
+          <div className="text-xs text-[#718EBF] font-medium mb-0.5">{title}</div>
+          <div className="text-xl sm:text-2xl font-bold text-[#343C6A]">{value}</div>
         </CardContent>
       </Card>
     </Link>

@@ -150,20 +150,21 @@ export function CalendarClient({ initialCalEvents, meetings, events, userTasks, 
                       key={day.toISOString()}
                       onClick={() => setSelectedDay(day)}
                       className={cn(
-                        'bg-white p-1.5 min-h-[80px] text-left transition-colors flex flex-col',
+                        'bg-white p-1 sm:p-1.5 min-h-[44px] sm:min-h-[80px] text-left transition-colors flex flex-col',
                         !inMonth && 'opacity-30',
                         selected && 'bg-[#E8EDFF]',
                         'hover:bg-[#F5F7FA]'
                       )}
                     >
                       <span className={cn(
-                        'inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium mb-1',
+                        'inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full text-xs font-medium mb-0.5 sm:mb-1',
                         today && 'bg-[#1814F3] text-white',
                         !today && 'text-[#718EBF]'
                       )}>
                         {format(day, 'd')}
                       </span>
-                      <div className="flex flex-col gap-0.5">
+                      {/* Desktop: show event label pills */}
+                      <div className="hidden sm:flex flex-col gap-0.5">
                         {dayEvents.slice(0, 2).map((e) => {
                           const cfg = KIND_CONFIG[e.kind as keyof typeof KIND_CONFIG]
                           return (
@@ -176,6 +177,15 @@ export function CalendarClient({ initialCalEvents, meetings, events, userTasks, 
                           <div className="text-xs text-slate-400 pl-1">+{dayEvents.length - 2}</div>
                         )}
                       </div>
+                      {/* Mobile: show dots only */}
+                      {dayEvents.length > 0 && (
+                        <div className="flex sm:hidden gap-0.5 flex-wrap mt-0.5">
+                          {dayEvents.slice(0, 3).map((e) => {
+                            const cfg = KIND_CONFIG[e.kind as keyof typeof KIND_CONFIG]
+                            return <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
+                          })}
+                        </div>
+                      )}
                     </button>
                   )
                 })}
