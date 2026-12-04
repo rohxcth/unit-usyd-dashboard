@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   Plus, Search, ArrowRight, AlertCircle, Building2,
-  CheckCircle2, Circle, Trash2, Clock, ChevronDown, ChevronUp,
+  CheckCircle2, Circle, Trash2, Clock, ChevronDown, ChevronUp, BarChart2,
 } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import type { Profile } from '@/types'
@@ -235,6 +235,11 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
           <p className="text-sm text-[#718EBF] mt-0.5">{sponsors.length} firms total</p>
         </div>
         <div className="flex items-center gap-2">
+          <Link href="/sponsors/tracker">
+            <Button variant="outline" className="gap-2">
+              <BarChart2 className="h-4 w-4" /> Progress tracker
+            </Button>
+          </Link>
           <Button variant="outline" onClick={() => setShowAddTask(true)} className="gap-2">
             <Plus className="h-4 w-4" /> Add task
           </Button>
