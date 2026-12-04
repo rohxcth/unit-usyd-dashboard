@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, Search, Clock, Trash2, Lock } from 'lucide-react'
+import { Plus, Search, Clock, Trash2, Lock, Pencil } from 'lucide-react'
 import { cn, formatDate, getInitials, getRoleLabel, PORTFOLIO_COLORS, STATUS_CONFIG } from '@/lib/utils'
 import { PORTFOLIO_LABELS } from '@/types'
 import type { Task, Profile, Portfolio, TaskStatus } from '@/types'
@@ -37,6 +37,9 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '', is_private: false })
+  const [editingTask, setEditingTask] = useState<AnyTask | null>(null)
+  const [editForm, setEditForm] = useState({ title: '', notes: '', portfolio: '', due_date: '', assigned_to: '' })
+  const [editSaving, setEditSaving] = useState(false)
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((t) => {
@@ -98,6 +101,47 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
       setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status } : t))
       router.refresh()
     }
+  }
+
+  function openEdit(task: AnyTask) {
+    setEditingTask(task)
+    setEditForm({
+      title: task.title,
+      notes: task.notes ?? '',
+      portfolio: task.portfolio,
+      due_date: task.due_date ?? '',
+      assigned_to: task.assigned_to ?? '',
+    })
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!editingTask) return
+    setEditSaving(true)
+    const res = await fetch('/api/tasks', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        taskId: editingTask.id,
+        isEventTask: false,
+        title: editForm.title,
+        notes: editForm.notes || null,
+        portfolio: editForm.portfolio,
+        due_date: editForm.due_date || null,
+        assigned_to: editForm.assigned_to || null,
+      }),
+    })
+    if (res.ok) {
+      const assignee = members.find((m) => m.id === editForm.assigned_to)
+      setTasks((prev) => prev.map((t) =>
+        t.id === editingTask.id
+          ? { ...t, ...editForm, notes: editForm.notes || null, due_date: editForm.due_date || null, assigned_to: editForm.assigned_to || null, assignee: assignee as AnyTask['assignee'] }
+          : t
+      ))
+      setEditingTask(null)
+      router.refresh()
+    }
+    setEditSaving(false)
   }
 
   async function deleteTask(taskId: string) {
@@ -169,6 +213,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
                     task={task}
                     onStatusChange={updateStatus}
                     onDelete={deleteTask}
+                    onEdit={task._is_event_task ? undefined : openEdit}
                   />
                 ))}
                 {col.length === 0 && (
@@ -181,6 +226,51 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
           )
         })}
       </div>
+
+      {/* Edit task dialog */}
+      <Dialog open={!!editingTask} onOpenChange={() => setEditingTask(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Edit task</DialogTitle></DialogHeader>
+          <form onSubmit={saveEdit} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Task title *</label>
+              <Input value={editForm.title} onChange={(e) => setEditForm((p) => ({ ...p, title: e.target.value }))} required />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Notes</label>
+              <Textarea value={editForm.notes} onChange={(e) => setEditForm((p) => ({ ...p, notes: e.target.value }))} rows={3} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Portfolio *</label>
+                <Select value={editForm.portfolio} onValueChange={(v) => setEditForm((p) => ({ ...p, portfolio: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {PORTFOLIOS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Due date</label>
+                <Input type="date" value={editForm.due_date} onChange={(e) => setEditForm((p) => ({ ...p, due_date: e.target.value }))} />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Assign to *</label>
+              <Select value={editForm.assigned_to} onValueChange={(v) => setEditForm((p) => ({ ...p, assigned_to: v }))}>
+                <SelectTrigger><SelectValue placeholder="Select member..." /></SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => <SelectItem key={m.id} value={m.id}>{m.full_name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditingTask(null)}>Cancel</Button>
+              <Button type="submit" disabled={editSaving || !editForm.title || !editForm.portfolio}>{editSaving ? 'Saving...' : 'Save changes'}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Create task dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
@@ -254,10 +344,11 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
   )
 }
 
-function TaskCard({ task, onStatusChange, onDelete }: {
+function TaskCard({ task, onStatusChange, onDelete, onEdit }: {
   task: AnyTask
   onStatusChange: (id: string, status: TaskStatus) => void
   onDelete: (id: string) => void
+  onEdit?: (task: AnyTask) => void
 }) {
   const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
   const statusCfg = STATUS_CONFIG[task.status === 'in_progress' ? 'not_started' : task.status]
@@ -306,6 +397,11 @@ function TaskCard({ task, onStatusChange, onDelete }: {
               <SelectItem value="completed">Completed</SelectItem>
             </SelectContent>
           </Select>
+          {onEdit && (
+            <button onClick={() => onEdit(task)} className="p-1 text-slate-200 hover:text-[#1814F3] transition-colors rounded">
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          )}
           <button onClick={() => onDelete(task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded">
             <Trash2 className="h-3.5 w-3.5" />
           </button>

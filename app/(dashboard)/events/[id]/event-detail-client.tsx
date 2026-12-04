@@ -25,10 +25,20 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
 }) {
   const supabase = createClient()
   const router = useRouter()
+  const [eventData, setEventData] = useState({ name: event.name, event_date: event.event_date, event_time: event.event_time, location: event.location, description: event.description })
   const [tasks, setTasks] = useState<EventTask[]>(initialTasks)
   const [showAddTask, setShowAddTask] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showEditEvent, setShowEditEvent] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [editEventSaving, setEditEventSaving] = useState(false)
+  const [editEventForm, setEditEventForm] = useState({
+    name: event.name,
+    event_date: event.event_date,
+    event_time: event.event_time ?? '',
+    location: event.location ?? '',
+    description: event.description ?? '',
+  })
   const [creating, setCreating] = useState(false)
   const [collapsedBuckets, setCollapsedBuckets] = useState<Set<string>>(new Set())
   const [form, setForm] = useState({
@@ -170,6 +180,35 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
     setCreating(false)
   }
 
+  async function saveEventEdit(e: React.FormEvent) {
+    e.preventDefault()
+    setEditEventSaving(true)
+    const res = await fetch('/api/events', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        eventId: event.id,
+        name: editEventForm.name,
+        event_date: editEventForm.event_date,
+        event_time: editEventForm.event_time || null,
+        location: editEventForm.location || null,
+        description: editEventForm.description || null,
+      }),
+    })
+    if (res.ok) {
+      setEventData({
+        name: editEventForm.name,
+        event_date: editEventForm.event_date,
+        event_time: editEventForm.event_time || null,
+        location: editEventForm.location || null,
+        description: editEventForm.description || null,
+      })
+      setShowEditEvent(false)
+      router.refresh()
+    }
+    setEditEventSaving(false)
+  }
+
   async function deleteEvent() {
     setDeleting(true)
     const res = await fetch('/api/events', {
@@ -210,17 +249,17 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
       <div className="bg-gradient-to-br from-[#4D7EF7] to-[#93B5FC] rounded-2xl p-6 text-white">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold mb-2">{event.name}</h1>
+            <h1 className="text-2xl font-bold mb-2">{eventData.name}</h1>
             <div className="flex flex-wrap items-center gap-4 text-blue-100 text-sm">
               <span className="flex items-center gap-1.5">
                 <Calendar className="h-4 w-4" />
-                {formatDate(event.event_date)}
-                {event.event_time && ` · ${event.event_time}`}
+                {formatDate(eventData.event_date)}
+                {eventData.event_time && ` · ${eventData.event_time}`}
               </span>
-              {event.location && (
+              {eventData.location && (
                 <span className="flex items-center gap-1.5">
                   <MapPin className="h-4 w-4" />
-                  {event.location}
+                  {eventData.location}
                 </span>
               )}
             </div>
@@ -230,7 +269,10 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
               <Button onClick={() => setShowAddTask(true)} variant="secondary" className="bg-white/20 border-white/30 text-white hover:bg-white/30 gap-2">
                 <Plus className="h-4 w-4" /> Add task
               </Button>
-              <Button onClick={() => setShowDeleteConfirm(true)} variant="secondary" className="bg-white/10 border-white/20 text-white/80 hover:bg-red-500/80 hover:border-red-400 gap-2">
+              <Button onClick={() => setShowEditEvent(true)} variant="secondary" className="bg-white/20 border-white/30 text-white hover:bg-white/30">
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button onClick={() => setShowDeleteConfirm(true)} variant="secondary" className="bg-white/10 border-white/20 text-white/80 hover:bg-red-500/80 hover:border-red-400">
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
@@ -473,6 +515,43 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
               <Button type="button" variant="outline" onClick={() => setShowAddTask(false)}>Cancel</Button>
               <Button type="submit" disabled={creating || !form.action_item || !form.portfolio}>
                 {creating ? 'Adding...' : 'Add task'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit event dialog */}
+      <Dialog open={showEditEvent} onOpenChange={setShowEditEvent}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Edit event</DialogTitle></DialogHeader>
+          <form onSubmit={saveEventEdit} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Event name *</label>
+              <Input value={editEventForm.name} onChange={(e) => setEditEventForm((p) => ({ ...p, name: e.target.value }))} required />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Date *</label>
+                <Input type="date" value={editEventForm.event_date} onChange={(e) => setEditEventForm((p) => ({ ...p, event_date: e.target.value }))} required />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Time</label>
+                <Input type="time" value={editEventForm.event_time} onChange={(e) => setEditEventForm((p) => ({ ...p, event_time: e.target.value }))} />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Location</label>
+              <Input value={editEventForm.location} onChange={(e) => setEditEventForm((p) => ({ ...p, location: e.target.value }))} />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Description</label>
+              <Input value={editEventForm.description} onChange={(e) => setEditEventForm((p) => ({ ...p, description: e.target.value }))} />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowEditEvent(false)}>Cancel</Button>
+              <Button type="submit" disabled={editEventSaving || !editEventForm.name || !editEventForm.event_date}>
+                {editEventSaving ? 'Saving...' : 'Save changes'}
               </Button>
             </DialogFooter>
           </form>

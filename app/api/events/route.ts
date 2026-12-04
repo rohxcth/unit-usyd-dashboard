@@ -32,16 +32,25 @@ export async function DELETE(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const { taskId, ...updates } = await request.json()
-    if (!taskId) return NextResponse.json({ error: 'Missing taskId' }, { status: 400 })
-
+    const { taskId, eventId, ...updates } = await request.json()
     const supabase = createServiceClient()
-    const { error } = await supabase.from('event_tasks').update(updates).eq('id', taskId)
 
-    if (error) {
-      console.error('[PATCH /api/events] update event_task error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+    if (taskId) {
+      const { error } = await supabase.from('event_tasks').update(updates).eq('id', taskId)
+      if (error) {
+        console.error('[PATCH /api/events] update event_task error:', error)
+        return NextResponse.json({ error: error.message }, { status: 500 })
+      }
+    } else if (eventId) {
+      const { error } = await supabase.from('events').update(updates).eq('id', eventId)
+      if (error) {
+        console.error('[PATCH /api/events] update event error:', error)
+        return NextResponse.json({ error: error.message }, { status: 500 })
+      }
+    } else {
+      return NextResponse.json({ error: 'Missing taskId or eventId' }, { status: 400 })
     }
+
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('[PATCH /api/events] unexpected error:', err)
