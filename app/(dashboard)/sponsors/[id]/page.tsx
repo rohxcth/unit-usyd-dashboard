@@ -22,6 +22,12 @@ export default async function SponsorDetailPage({ params }: { params: Promise<{ 
 
   if (!sponsor) notFound()
 
+  const { data: sponsorTasks } = await supabase
+    .from('sponsor_tasks')
+    .select('*, assignee:profiles!sponsor_tasks_assigned_to_fkey(id,full_name,avatar_url)')
+    .eq('sponsor_id', id)
+    .order('created_at', { ascending: true })
+
   const { data: members } = await supabase
     .from('profiles')
     .select('id,full_name,avatar_url,email,role')
@@ -31,6 +37,7 @@ export default async function SponsorDetailPage({ params }: { params: Promise<{ 
   return (
     <SponsorDetailClient
       sponsor={sponsor as any}
+      initialTasks={(sponsorTasks ?? []) as any}
       members={(members ?? []) as Profile[]}
       currentProfile={profile as Profile}
     />
