@@ -167,7 +167,8 @@ export function SponsorsClient({ initialSponsors, members }: {
       }),
     })
     if (res.ok) {
-      const owner = members.find((m) => m.id === editForm.owner_id) ?? null
+      const member = members.find((m) => m.id === editForm.owner_id)
+      const owner = member ? { id: member.id, full_name: member.full_name ?? '', avatar_url: member.avatar_url } : null
       setSponsors((prev) => prev.map((s) => s.id === editForm.id ? { ...editForm, owner } : s))
       setEditingSponsor(null)
       setEditForm(null)
