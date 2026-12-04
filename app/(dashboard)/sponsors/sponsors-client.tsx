@@ -252,7 +252,7 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: 'Firms signed', value: signedCount, color: 'text-[#16DBAA]' },
+          { label: 'Firms signed', value: signedCount, color: 'text-[#343C6A]' },
           { label: 'Firms unsigned', value: unsignedCount, color: 'text-[#343C6A]' },
           { label: 'Overdue tasks', value: totalOverdueTasks, color: totalOverdueTasks > 0 ? 'text-[#FF4B4A]' : 'text-[#343C6A]' },
         ].map(({ label, value, color }) => (
