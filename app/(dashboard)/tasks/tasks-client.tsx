@@ -135,7 +135,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
       const assignee = members.find((m) => m.id === editForm.assigned_to)
       setTasks((prev) => prev.map((t) =>
         t.id === editingTask.id
-          ? { ...t, ...editForm, notes: editForm.notes || null, due_date: editForm.due_date || null, assigned_to: editForm.assigned_to || null, assignee: assignee as AnyTask['assignee'] }
+          ? { ...t, ...editForm, portfolio: editForm.portfolio as Portfolio, notes: editForm.notes || null, due_date: editForm.due_date || null, assigned_to: editForm.assigned_to || null, assignee: assignee as AnyTask['assignee'] }
           : t
       ))
       setEditingTask(null)
