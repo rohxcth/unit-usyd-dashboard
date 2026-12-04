@@ -64,7 +64,7 @@ export const PIPELINE_STAGES: SponsorStatus[] = [
   'sent_awaiting', 'reviewing', 'in_discussion',
 ]
 
-export const CATEGORIES = ['USYD', 'National', 'Existing']
+export const CATEGORIES = ['USYD', 'National', 'Not-Signed']
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -163,6 +163,18 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
       router.refresh()
     }
     setAddingFirm(false)
+  }
+
+  async function deleteFirm(sponsorId: string) {
+    const res = await fetch('/api/sponsors', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sponsorId }),
+    })
+    if (res.ok) {
+      setSponsors((prev) => prev.filter((s) => s.id !== sponsorId))
+      router.refresh()
+    }
   }
 
   async function addTask(e: React.FormEvent) {
@@ -297,6 +309,7 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
               onToggleTask={toggleTask}
               onDeleteTask={deleteTask}
               onAddTask={openAddTaskForFirm}
+              onDeleteFirm={deleteFirm}
             />
           ))}
         </div>
@@ -392,15 +405,18 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
 
 // ─── Sponsor section (accordion card) ────────────────────────────────────────
 
-function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTask }: {
+function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTask, onDeleteFirm }: {
   sponsor: Sponsor
   members: Profile[]
   onToggleTask: (sponsorId: string, task: SponsorTask) => void
   onDeleteTask: (sponsorId: string, taskId: string) => void
   onAddTask: (sponsorId: string) => void
+  onDeleteFirm: (sponsorId: string) => void
 }) {
   const [expanded, setExpanded] = useState(false)
   const [showCompleted, setShowCompleted] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const tasks = sponsor.sponsor_tasks ?? []
   const outstanding = tasks
@@ -416,8 +432,6 @@ function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTas
     })
   const completed = tasks.filter((t) => t.status === 'completed')
   const overdueCount = outstanding.filter((t) => t.due_date && isPast(parseISO(t.due_date))).length
-
-  const cfg = STAGE_CONFIG[sponsor.status]
 
   return (
     <Card className="overflow-hidden">
@@ -441,9 +455,6 @@ function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTas
             >
               {sponsor.name}
             </Link>
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${cfg.badge} ${cfg.text}`}>
-              {cfg.label}
-            </span>
             {overdueCount > 0 && (
               <span className="flex items-center gap-1 text-xs text-[#FF4B4A] font-medium flex-shrink-0">
                 <AlertCircle className="h-3 w-3" />{overdueCount} overdue
@@ -467,12 +478,43 @@ function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTas
               <AvatarFallback className="text-xs bg-[#E8EDFF] text-[#1814F3]">{getInitials(sponsor.owner.full_name)}</AvatarFallback>
             </Avatar>
           )}
+          <button
+            onClick={(e) => { e.stopPropagation(); setConfirmDelete(true) }}
+            className="p-1.5 text-slate-300 hover:text-[#FF4B4A] transition-colors rounded"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
           {expanded
             ? <ChevronUp className="h-4 w-4 text-slate-400" />
             : <ChevronDown className="h-4 w-4 text-slate-400" />
           }
         </div>
       </div>
+
+      {/* Delete confirmation bar */}
+      {confirmDelete && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#FFF5F5] border-t border-[#FFE0EB]">
+          <p className="text-sm text-[#343C6A]">
+            Delete <strong>{sponsor.name}</strong> and all its tasks?
+          </p>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button onClick={() => setConfirmDelete(false)} className="text-xs text-[#718EBF] hover:text-[#343C6A] px-2 py-1 rounded transition-colors">
+              Cancel
+            </button>
+            <button
+              disabled={deleting}
+              onClick={async (e) => {
+                e.stopPropagation()
+                setDeleting(true)
+                await onDeleteFirm(sponsor.id)
+              }}
+              className="text-xs bg-[#FF4B4A] text-white px-3 py-1 rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
+            >
+              {deleting ? 'Deleting...' : 'Delete'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Expanded task list */}
       {expanded && (
