@@ -119,7 +119,6 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
   const [addingTask, setAddingTask] = useState(false)
   const [addTaskForm, setAddTaskForm] = useState({ sponsor_id: '', title: '', notes: '', assigned_to: '', due_date: '' })
 
-  // Filtering
   const filtered = useMemo(() => sponsors.filter((s) => {
     if (search && !s.name.toLowerCase().includes(search.toLowerCase())) return false
     if (categoryFilter !== 'all' && s.category !== categoryFilter) return false
@@ -129,13 +128,11 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
     return true
   }), [sponsors, search, statusFilter, categoryFilter])
 
-  // Stats
   const inPlay = sponsors.filter((s) => s.status !== 'signed' && s.status !== 'declined').length
   const signedCount = sponsors.filter((s) => s.status === 'signed').length
   const totalOutstanding = sponsors.reduce((acc, s) => acc + (s.sponsor_tasks?.filter((t) => t.status !== 'completed').length ?? 0), 0)
-  const totalOverdueTasks = sponsors.reduce((acc, s) => acc + (s.sponsor_tasks?.filter((t) => t.status !== 'completed' && t.due_date && isPast(parseISO(t.due_date))).length ?? 0), 0)
-
-  // ── Mutations ──
+  const totalOverdueTasks = sponsors.reduce((acc, s) =>
+    acc + (s.sponsor_tasks?.filter((t) => t.status !== 'completed' && t.due_date && isPast(parseISO(t.due_date))).length ?? 0), 0)
 
   function updateSponsorTasks(sponsorId: string, updater: (tasks: SponsorTask[]) => SponsorTask[]) {
     setSponsors((prev) => prev.map((s) =>
@@ -186,7 +183,9 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
     })
     if (res.ok) {
       const { task } = await res.json()
-      updateSponsorTasks(addTaskForm.sponsor_id, (tasks) => [...tasks, task as SponsorTask])
+      // strip the assignee join (not in list query) but keep the task
+      const { assignee: _a, ...taskData } = task as SponsorTask & { assignee?: unknown }
+      updateSponsorTasks(addTaskForm.sponsor_id, (tasks) => [...tasks, taskData as SponsorTask])
       setAddTaskForm({ sponsor_id: addTaskForm.sponsor_id, title: '', notes: '', assigned_to: '', due_date: '' })
       setShowAddTask(false)
       router.refresh()
@@ -202,9 +201,7 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
       body: JSON.stringify({ taskId: task.id, status: newStatus }),
     })
     if (res.ok) {
-      updateSponsorTasks(sponsorId, (tasks) =>
-        tasks.map((t) => t.id === task.id ? { ...t, status: newStatus } : t)
-      )
+      updateSponsorTasks(sponsorId, (tasks) => tasks.map((t) => t.id === task.id ? { ...t, status: newStatus } : t))
     }
   }
 
@@ -261,10 +258,9 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
       <div className="space-y-2">
         <div className="relative max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input placeholder="Search firms or tasks..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input placeholder="Search firms..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-3">
-          {/* Status filter */}
           <div className="flex items-center gap-1">
             {(['all', 'outreach', 'signed', 'declined'] as StatusFilter[]).map((f) => (
               <button key={f} onClick={() => setStatusFilter(f)}
@@ -276,7 +272,6 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
               </button>
             ))}
           </div>
-          {/* Category filter */}
           <div className="flex items-center gap-1">
             {['all', ...CATEGORIES].map((cat) => (
               <button key={cat} onClick={() => setCategoryFilter(cat)}
@@ -293,7 +288,7 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
 
       {/* Sponsor list */}
       {filtered.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {filtered.map((s) => (
             <SponsorSection
               key={s.id}
@@ -358,9 +353,7 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Firm *</label>
               <Select value={addTaskForm.sponsor_id} onValueChange={(v) => setAddTaskForm((p) => ({ ...p, sponsor_id: v }))}>
                 <SelectTrigger><SelectValue placeholder="Select firm..." /></SelectTrigger>
-                <SelectContent>
-                  {sponsors.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                </SelectContent>
+                <SelectContent>{sponsors.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
@@ -397,7 +390,7 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
   )
 }
 
-// ─── Sponsor section ──────────────────────────────────────────────────────────
+// ─── Sponsor section (accordion card) ────────────────────────────────────────
 
 function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTask }: {
   sponsor: Sponsor
@@ -406,162 +399,166 @@ function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTas
   onDeleteTask: (sponsorId: string, taskId: string) => void
   onAddTask: (sponsorId: string) => void
 }) {
+  const [expanded, setExpanded] = useState(false)
   const [showCompleted, setShowCompleted] = useState(false)
 
   const tasks = sponsor.sponsor_tasks ?? []
-  const outstanding = tasks.filter((t) => t.status !== 'completed').sort((a, b) => {
-    const aOver = a.due_date && isPast(parseISO(a.due_date))
-    const bOver = b.due_date && isPast(parseISO(b.due_date))
-    if (aOver && !bOver) return -1
-    if (!aOver && bOver) return 1
-    if (!a.due_date && b.due_date) return 1
-    if (a.due_date && !b.due_date) return -1
-    return (a.due_date ?? '').localeCompare(b.due_date ?? '')
-  })
+  const outstanding = tasks
+    .filter((t) => t.status !== 'completed')
+    .sort((a, b) => {
+      const aOver = !!(a.due_date && isPast(parseISO(a.due_date)))
+      const bOver = !!(b.due_date && isPast(parseISO(b.due_date)))
+      if (aOver && !bOver) return -1
+      if (!aOver && bOver) return 1
+      if (!a.due_date && b.due_date) return 1
+      if (a.due_date && !b.due_date) return -1
+      return (a.due_date ?? '').localeCompare(b.due_date ?? '')
+    })
   const completed = tasks.filter((t) => t.status === 'completed')
-  const overdueTasks = outstanding.filter((t) => t.due_date && isPast(parseISO(t.due_date)))
+  const overdueCount = outstanding.filter((t) => t.due_date && isPast(parseISO(t.due_date))).length
 
   const cfg = STAGE_CONFIG[sponsor.status]
-  const inPipeline = sponsor.status !== 'signed' && sponsor.status !== 'declined'
-  const pipelineIdx = PIPELINE_STAGES.indexOf(sponsor.status)
-  const progress = getPipelineProgress(sponsor.status)
 
   return (
     <Card className="overflow-hidden">
-      {/* Firm header */}
-      <CardContent className="p-4 pb-3">
-        <div className="flex items-start gap-3">
-          {/* Initials badge */}
-          <div className={`h-9 w-9 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5 ${getFirmColor(sponsor.name)}`}>
-            {getFirmInitials(sponsor.name)}
-          </div>
+      {/* Header — click to expand/collapse */}
+      <div
+        className="flex items-center gap-3 p-4 cursor-pointer select-none hover:bg-[#F5F7FA]/50 transition-colors"
+        onClick={() => setExpanded((p) => !p)}
+      >
+        {/* Initials */}
+        <div className={`h-9 w-9 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${getFirmColor(sponsor.name)}`}>
+          {getFirmInitials(sponsor.name)}
+        </div>
 
-          {/* Info */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-0.5">
-              <Link href={`/sponsors/${sponsor.id}`} className="font-semibold text-[#343C6A] hover:text-[#1814F3] transition-colors">
-                {sponsor.name}
-              </Link>
-              <span className={`text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${cfg.badge} ${cfg.text}`}>{cfg.label}</span>
-              {overdueTasks.length > 0 && (
-                <span className="flex items-center gap-1 text-xs text-[#FF4B4A] font-medium flex-shrink-0">
-                  <AlertCircle className="h-3 w-3" />{overdueTasks.length} overdue
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2 text-xs text-[#718EBF]">
-              <span>{sponsor.category}</span>
-              {sponsor.contact_name && <span>· {sponsor.contact_name}</span>}
-              {tasks.length > 0 && (
-                <span>· {completed.length}/{tasks.length} tasks done</span>
-              )}
-            </div>
-          </div>
-
-          {/* Owner + link */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {sponsor.owner && (
-              <Avatar className="h-7 w-7">
-                <AvatarImage src={sponsor.owner.avatar_url ?? undefined} />
-                <AvatarFallback className="text-xs bg-[#E8EDFF] text-[#1814F3]">{getInitials(sponsor.owner.full_name)}</AvatarFallback>
-              </Avatar>
-            )}
-            <Link href={`/sponsors/${sponsor.id}`}>
-              <ArrowRight className="h-4 w-4 text-slate-200 hover:text-[#1814F3] transition-colors" />
+        {/* Info */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap mb-0.5">
+            <Link
+              href={`/sponsors/${sponsor.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-[#343C6A] hover:text-[#1814F3] transition-colors"
+            >
+              {sponsor.name}
             </Link>
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${cfg.badge} ${cfg.text}`}>
+              {cfg.label}
+            </span>
+            {overdueCount > 0 && (
+              <span className="flex items-center gap-1 text-xs text-[#FF4B4A] font-medium flex-shrink-0">
+                <AlertCircle className="h-3 w-3" />{overdueCount} overdue
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 text-xs text-[#718EBF]">
+            <span>{sponsor.category}</span>
+            {sponsor.contact_name && <span>· {sponsor.contact_name}</span>}
+            {tasks.length > 0 && (
+              <span>· {completed.length}/{tasks.length} tasks done</span>
+            )}
           </div>
         </div>
 
-        {/* Pipeline progress bar */}
-        {inPipeline && pipelineIdx >= 0 && (
-          <div className="mt-3 flex items-center gap-2">
-            <div className="flex-1 h-1.5 bg-[#F5F7FA] rounded-full overflow-hidden">
-              <div className="h-full bg-[#1814F3] rounded-full transition-all" style={{ width: `${progress}%` }} />
-            </div>
-            <span className="text-xs text-[#718EBF] flex-shrink-0">Stage {pipelineIdx + 1}/7</span>
-          </div>
-        )}
-      </CardContent>
+        {/* Right */}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {sponsor.owner && (
+            <Avatar className="h-7 w-7">
+              <AvatarImage src={sponsor.owner.avatar_url ?? undefined} />
+              <AvatarFallback className="text-xs bg-[#E8EDFF] text-[#1814F3]">{getInitials(sponsor.owner.full_name)}</AvatarFallback>
+            </Avatar>
+          )}
+          {expanded
+            ? <ChevronUp className="h-4 w-4 text-slate-400" />
+            : <ChevronDown className="h-4 w-4 text-slate-400" />
+          }
+        </div>
+      </div>
 
-      {/* Task rows */}
-      {tasks.length > 0 && (
-        <div className="border-t border-slate-50">
-          {/* Outstanding */}
-          {outstanding.map((task) => {
-            const taskOverdue = task.due_date && isPast(parseISO(task.due_date))
-            return (
-              <div
-                key={task.id}
-                className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F5F7FA]/60 transition-colors border-b border-slate-50/50 last:border-b-0"
-              >
-                <button
-                  onClick={() => onToggleTask(sponsor.id, task)}
-                  className="flex-shrink-0 text-slate-300 hover:text-[#1814F3] transition-colors"
-                >
-                  <Circle className="h-4 w-4" />
-                </button>
-                <div className="flex-1 min-w-0">
-                  <span className={cn('text-sm text-[#343C6A]', taskOverdue && 'text-[#FF4B4A]')}>{task.title}</span>
-                  {task.notes && <p className="text-xs text-[#718EBF] truncate">{task.notes}</p>}
-                </div>
-                {task.assignee && (
-                  <Avatar className="h-5 w-5 flex-shrink-0 hidden sm:flex">
-                    <AvatarImage src={task.assignee.avatar_url ?? undefined} />
-                    <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
-                  </Avatar>
-                )}
-                {task.due_date && (
-                  <span className={cn('text-xs flex-shrink-0 hidden md:flex items-center gap-1', taskOverdue ? 'text-[#FF4B4A] font-medium' : 'text-[#718EBF]')}>
-                    {taskOverdue && <AlertCircle className="h-3 w-3" />}
-                    <Clock className="h-3 w-3" />
-                    {format(parseISO(task.due_date), 'dd MMM')}
-                  </span>
-                )}
-                <button
-                  onClick={() => onDeleteTask(sponsor.id, task.id)}
-                  className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded flex-shrink-0"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )
-          })}
+      {/* Expanded task list */}
+      {expanded && (
+        <div className="border-t border-slate-100">
+          {/* Outstanding tasks */}
+          {outstanding.length > 0 ? (
+            <div className="divide-y divide-slate-50">
+              {outstanding.map((task) => {
+                const taskOverdue = !!(task.due_date && isPast(parseISO(task.due_date)))
+                const assignee = members.find((m) => m.id === task.assigned_to)
+                return (
+                  <div key={task.id} className="flex items-center gap-3 px-4 py-3 hover:bg-[#F5F7FA]/60 transition-colors">
+                    <button onClick={() => onToggleTask(sponsor.id, task)} className="flex-shrink-0 text-slate-300 hover:text-[#16DBAA] transition-colors">
+                      <Circle style={{ width: 16, height: 16 }} />
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <span className={cn('text-sm font-medium', taskOverdue ? 'text-[#FF4B4A]' : 'text-[#343C6A]')}>
+                        {task.title}
+                      </span>
+                      {task.notes && <p className="text-xs text-[#718EBF] truncate mt-0.5">{task.notes}</p>}
+                    </div>
+                    {assignee && (
+                      <Avatar className="h-5 w-5 flex-shrink-0 hidden sm:flex">
+                        <AvatarImage src={assignee.avatar_url ?? undefined} />
+                        <AvatarFallback className="text-xs">{getInitials(assignee.full_name ?? '')}</AvatarFallback>
+                      </Avatar>
+                    )}
+                    {task.due_date && (
+                      <span className={cn('text-xs flex-shrink-0 hidden md:flex items-center gap-1', taskOverdue ? 'text-[#FF4B4A] font-medium' : 'text-[#718EBF]')}>
+                        {taskOverdue && <AlertCircle className="h-3 w-3" />}
+                        <Clock className="h-3 w-3" />
+                        {format(parseISO(task.due_date), 'dd MMM')}
+                      </span>
+                    )}
+                    <button onClick={() => onDeleteTask(sponsor.id, task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded flex-shrink-0">
+                      <Trash2 style={{ width: 14, height: 14 }} />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="px-4 py-4 text-sm text-slate-300 flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-[#16DBAA]" /> All tasks complete
+            </div>
+          )}
 
           {/* Completed toggle */}
           {completed.length > 0 && (
             <>
               <button
                 onClick={() => setShowCompleted((p) => !p)}
-                className="w-full flex items-center gap-2 px-4 py-2 text-xs text-slate-400 hover:bg-[#F5F7FA] transition-colors border-t border-slate-50"
+                className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-slate-400 hover:bg-[#F5F7FA] transition-colors border-t border-slate-50"
               >
                 {showCompleted ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 {completed.length} completed
               </button>
-              {showCompleted && completed.map((task) => (
-                <div key={task.id} className="flex items-center gap-3 px-4 py-2.5 opacity-50 border-t border-slate-50/50">
-                  <button onClick={() => onToggleTask(sponsor.id, task)} className="flex-shrink-0 text-[#16DBAA]">
-                    <CheckCircle2 className="h-4 w-4" />
-                  </button>
-                  <span className="flex-1 text-sm text-slate-400 line-through truncate">{task.title}</span>
-                  <button onClick={() => onDeleteTask(sponsor.id, task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded flex-shrink-0">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+              {showCompleted && (
+                <div className="divide-y divide-slate-50/50">
+                  {completed.map((task) => (
+                    <div key={task.id} className="flex items-center gap-3 px-4 py-2.5 opacity-50">
+                      <button onClick={() => onToggleTask(sponsor.id, task)} className="flex-shrink-0 text-[#16DBAA]">
+                        <CheckCircle2 style={{ width: 16, height: 16 }} />
+                      </button>
+                      <span className="flex-1 text-sm text-slate-400 line-through truncate">{task.title}</span>
+                      <button onClick={() => onDeleteTask(sponsor.id, task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded flex-shrink-0">
+                        <Trash2 style={{ width: 14, height: 14 }} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </>
           )}
+
+          {/* Add task */}
+          <div className="border-t border-slate-50 px-4 py-2.5">
+            <button
+              onClick={() => onAddTask(sponsor.id)}
+              className="text-xs text-[#718EBF] hover:text-[#1814F3] flex items-center gap-1.5 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add task
+            </button>
+          </div>
         </div>
       )}
-
-      {/* Add task row */}
-      <div className={cn('px-4 py-2.5', tasks.length > 0 ? 'border-t border-slate-50' : '')}>
-        <button
-          onClick={() => onAddTask(sponsor.id)}
-          className="text-xs text-[#718EBF] hover:text-[#1814F3] flex items-center gap-1.5 transition-colors"
-        >
-          <Plus className="h-3.5 w-3.5" /> Add task
-        </button>
-      </div>
     </Card>
   )
 }

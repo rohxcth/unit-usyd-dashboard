@@ -15,11 +15,7 @@ export default async function SponsorsPage() {
 
   const { data: sponsors } = await supabase
     .from('sponsors')
-    .select(`
-      *,
-      owner:profiles!sponsors_owner_id_fkey(id,full_name,avatar_url),
-      sponsor_tasks(id,title,notes,assigned_to,due_date,status,created_at,updated_at,assignee:profiles!sponsor_tasks_assigned_to_fkey(id,full_name,avatar_url))
-    `)
+    .select('*, owner:profiles!sponsors_owner_id_fkey(id,full_name,avatar_url), sponsor_tasks(id,title,notes,assigned_to,due_date,status,created_at,updated_at)')
     .order('created_at', { ascending: false })
 
   const { data: members } = await supabase
