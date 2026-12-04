@@ -122,8 +122,8 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
     return true
   }), [sponsors, search, categoryFilter])
 
-  const signedCount = sponsors.filter((s) => s.status === 'signed').length
-  const unsignedCount = sponsors.filter((s) => s.status !== 'signed').length
+  const signedCount = sponsors.filter((s) => s.status === 'signed' || s.category === 'USYD' || s.category === 'National').length
+  const unsignedCount = sponsors.filter((s) => s.status !== 'signed' && s.category !== 'USYD' && s.category !== 'National').length
   const totalOverdueTasks = sponsors.reduce((acc, s) =>
     acc + (s.sponsor_tasks?.filter((t) => t.status !== 'completed' && t.due_date && isPast(parseISO(t.due_date))).length ?? 0), 0)
 
