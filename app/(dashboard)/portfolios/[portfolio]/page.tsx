@@ -39,6 +39,14 @@ export default async function PortfolioPage({ params }: { params: Promise<{ port
     .eq('portfolio', portfolio)
     .order('deadline', { ascending: true })
 
+  // Sponsor tasks (only for sponsorship portfolio)
+  const { data: sponsorTasks } = portfolio === 'sponsorship'
+    ? await supabase
+        .from('sponsor_tasks')
+        .select('*, assignee:profiles!sponsor_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), sponsor:sponsors(id,name)')
+        .order('due_date', { ascending: true })
+    : { data: null }
+
   return (
     <PortfolioClient
       portfolio={portfolio as Portfolio}
@@ -46,6 +54,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ port
       members={(members ?? []) as Profile[]}
       tasks={tasks ?? []}
       eventTasks={(eventTasks ?? []) as any}
+      sponsorTasks={(sponsorTasks ?? []) as any}
       currentProfile={profile as Profile}
     />
   )

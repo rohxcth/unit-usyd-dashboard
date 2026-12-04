@@ -20,6 +20,12 @@ type PortfolioEventTask = {
   event: { id: string; name: string; event_date: string } | null
 }
 
+type PortfolioSponsorTask = {
+  id: string; title: string; status: 'not_started' | 'completed'; due_date: string | null
+  assigned_to: string | null; assignee?: Profile | null
+  sponsor: { id: string; name: string } | null
+}
+
 const PORTFOLIO_ACCENT: Record<Portfolio, { bg: string; text: string; bar: string; header: string }> = {
   marketing:    { bg: 'bg-[#FFE0EB]', text: 'text-[#FF4B4A]', bar: 'bg-[#FF4B4A]', header: 'from-[#FF4B4A] to-[#FF7A7A]' },
   sponsorship:  { bg: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]', bar: 'bg-[#FFBB38]', header: 'from-[#FFBB38] to-[#FFD07A]' },
@@ -28,12 +34,13 @@ const PORTFOLIO_ACCENT: Record<Portfolio, { bg: string; text: string; bar: strin
   core:         { bg: 'bg-[#E8EDFF]', text: 'text-[#718EBF]', bar: 'bg-[#718EBF]', header: 'from-[#718EBF] to-[#A0B4D4]' },
 }
 
-export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eventTasks, currentProfile }: {
+export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eventTasks, sponsorTasks = [], currentProfile }: {
   portfolio: Portfolio
   portfolioLabel: string
   members: Profile[]
   tasks: PortfolioTask[]
   eventTasks: PortfolioEventTask[]
+  sponsorTasks?: PortfolioSponsorTask[]
   currentProfile: Profile
 }) {
   const accent = PORTFOLIO_ACCENT[portfolio]
@@ -55,6 +62,16 @@ export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eve
     if (!eventGroups[key]) eventGroups[key] = { event: t.event, tasks: [] }
     eventGroups[key].tasks.push(t)
   })
+
+  // Group sponsor tasks by sponsor
+  const sponsorGroups: Record<string, { sponsor: PortfolioSponsorTask['sponsor']; tasks: PortfolioSponsorTask[] }> = {}
+  sponsorTasks.forEach((t) => {
+    const key = t.sponsor?.id ?? 'unlinked'
+    if (!sponsorGroups[key]) sponsorGroups[key] = { sponsor: t.sponsor, tasks: [] }
+    sponsorGroups[key].tasks.push(t)
+  })
+  const completedSponsorTasks = sponsorTasks.filter((t) => t.status === 'completed').length
+  const totalSponsorTasks = sponsorTasks.length
 
   return (
     <div className="space-y-6">
@@ -143,6 +160,65 @@ export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eve
               )}
             </CardContent>
           </Card>
+
+          {/* Sponsor tasks grouped by firm */}
+          {totalSponsorTasks > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">Sponsor tasks</CardTitle>
+                  <span className="text-xs text-[#718EBF]">{completedSponsorTasks}/{totalSponsorTasks} done</span>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-0 space-y-4">
+                {Object.values(sponsorGroups).map(({ sponsor, tasks: stasks }) => {
+                  const sDone = stasks.filter((t) => t.status === 'completed').length
+                  const sProgress = stasks.length > 0 ? Math.round((sDone / stasks.length) * 100) : 0
+                  return (
+                    <div key={sponsor?.id ?? 'unlinked'} className="rounded-xl border border-slate-100 p-3">
+                      {sponsor && (
+                        <Link href={`/sponsors/${sponsor.id}`} className="block mb-2">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-semibold text-[#343C6A] hover:text-[#1814F3] transition-colors">{sponsor.name}</p>
+                            <span className="text-xs text-[#718EBF]">{sDone}/{stasks.length}</span>
+                          </div>
+                          <div className="h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                            <div className={`h-full ${accent.bar} rounded-full`} style={{ width: `${sProgress}%` }} />
+                          </div>
+                        </Link>
+                      )}
+                      <div className="divide-y divide-slate-50">
+                        {stasks.map((task) => {
+                          const done = task.status === 'completed'
+                          const statusCfg = STATUS_CONFIG['not_started']
+                          return (
+                            <div key={task.id} className={cn('py-2.5 flex items-center gap-3', done && 'opacity-50')}>
+                              <div className="min-w-0 flex-1">
+                                <p className={cn('text-sm text-[#343C6A]', done && 'line-through text-slate-400')}>{task.title}</p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  {!done && <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${statusCfg.bg} ${statusCfg.text}`}>{statusCfg.label}</span>}
+                                  {task.due_date && <span className="text-xs text-[#718EBF]">{formatDate(task.due_date)}</span>}
+                                </div>
+                              </div>
+                              {task.assignee && (
+                                <div className="flex items-center gap-1.5 flex-shrink-0">
+                                  <Avatar className="h-5 w-5">
+                                    <AvatarImage src={task.assignee.avatar_url ?? undefined} />
+                                    <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
+                                  </Avatar>
+                                  <span className="text-xs text-[#718EBF] hidden sm:block">{task.assignee.full_name}</span>
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )
+                })}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Event tasks grouped by event */}
           {totalEventTasks > 0 && (

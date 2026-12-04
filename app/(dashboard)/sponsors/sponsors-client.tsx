@@ -96,8 +96,6 @@ export function getPipelineProgress(status: SponsorStatus): number {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-type StatusFilter = 'all' | 'outreach' | 'signed' | 'declined'
-
 export function SponsorsClient({ initialSponsors, members, currentProfile }: {
   initialSponsors: Sponsor[]
   members: Profile[]
@@ -106,7 +104,6 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
   const router = useRouter()
   const [sponsors, setSponsors] = useState<Sponsor[]>(initialSponsors)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
 
   // Add firm
@@ -122,15 +119,11 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
   const filtered = useMemo(() => sponsors.filter((s) => {
     if (search && !s.name.toLowerCase().includes(search.toLowerCase())) return false
     if (categoryFilter !== 'all' && s.category !== categoryFilter) return false
-    if (statusFilter === 'outreach' && (s.status === 'signed' || s.status === 'declined')) return false
-    if (statusFilter === 'signed' && s.status !== 'signed') return false
-    if (statusFilter === 'declined' && s.status !== 'declined') return false
     return true
-  }), [sponsors, search, statusFilter, categoryFilter])
+  }), [sponsors, search, categoryFilter])
 
-  const inPlay = sponsors.filter((s) => s.status !== 'signed' && s.status !== 'declined').length
   const signedCount = sponsors.filter((s) => s.status === 'signed').length
-  const totalOutstanding = sponsors.reduce((acc, s) => acc + (s.sponsor_tasks?.filter((t) => t.status !== 'completed').length ?? 0), 0)
+  const unsignedCount = sponsors.filter((s) => s.status !== 'signed').length
   const totalOverdueTasks = sponsors.reduce((acc, s) =>
     acc + (s.sponsor_tasks?.filter((t) => t.status !== 'completed' && t.due_date && isPast(parseISO(t.due_date))).length ?? 0), 0)
 
@@ -239,7 +232,7 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-[#343C6A]">Sponsors</h1>
-          <p className="text-sm text-[#718EBF] mt-0.5">{sponsors.length} firms · {totalOutstanding} tasks outstanding</p>
+          <p className="text-sm text-[#718EBF] mt-0.5">{sponsors.length} firms total</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setShowAddTask(true)} className="gap-2">
@@ -252,11 +245,10 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         {[
-          { label: 'Total firms', value: sponsors.length, color: 'text-[#343C6A]' },
-          { label: 'In outreach', value: inPlay, color: 'text-[#1814F3]' },
-          { label: 'Signed', value: signedCount, color: 'text-[#16DBAA]' },
+          { label: 'Firms signed', value: signedCount, color: 'text-[#16DBAA]' },
+          { label: 'Firms unsigned', value: unsignedCount, color: 'text-[#343C6A]' },
           { label: 'Overdue tasks', value: totalOverdueTasks, color: totalOverdueTasks > 0 ? 'text-[#FF4B4A]' : 'text-[#343C6A]' },
         ].map(({ label, value, color }) => (
           <Card key={label} className="p-4">
@@ -267,34 +259,21 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
       </div>
 
       {/* Filters */}
-      <div className="space-y-2">
-        <div className="relative max-w-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input placeholder="Search firms..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input placeholder="Search firms..." className="pl-9 w-52" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <div className="flex flex-wrap gap-3">
-          <div className="flex items-center gap-1">
-            {(['all', 'outreach', 'signed', 'declined'] as StatusFilter[]).map((f) => (
-              <button key={f} onClick={() => setStatusFilter(f)}
-                className={cn('px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
-                  statusFilter === f ? 'bg-[#1814F3] text-white' : 'bg-[#F5F7FA] text-[#718EBF] hover:bg-[#E8EDFF] hover:text-[#1814F3]'
-                )}
-              >
-                {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1)}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1">
-            {['all', ...CATEGORIES].map((cat) => (
-              <button key={cat} onClick={() => setCategoryFilter(cat)}
-                className={cn('px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
-                  categoryFilter === cat ? 'bg-[#343C6A] text-white' : 'bg-[#F5F7FA] text-[#718EBF] hover:bg-slate-200 hover:text-[#343C6A]'
-                )}
-              >
-                {cat === 'all' ? 'All categories' : cat}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-1">
+          {['all', ...CATEGORIES].map((cat) => (
+            <button key={cat} onClick={() => setCategoryFilter(cat)}
+              className={cn('px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
+                categoryFilter === cat ? 'bg-[#343C6A] text-white' : 'bg-[#F5F7FA] text-[#718EBF] hover:bg-slate-200 hover:text-[#343C6A]'
+              )}
+            >
+              {cat === 'all' ? 'All' : cat}
+            </button>
+          ))}
         </div>
       </div>
 
