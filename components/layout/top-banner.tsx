@@ -30,12 +30,12 @@ export function TopBanner() {
 
   return (
     <div
-      className="w-full px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between border-b border-[#E2EBF4] bg-[#F1F4F8]"
-      style={{ minHeight: 64 }}
+      className="w-full px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between"
+      style={{ minHeight: 64, background: 'var(--brand-gradient)' }}
     >
       {/* Section title */}
       <h1
-        className="text-xl sm:text-2xl font-bold text-[#1A2B3C] tracking-tight"
+        className="text-xl sm:text-2xl font-bold text-white tracking-tight"
         style={{ fontFamily: 'var(--font-heading)' }}
       >
         {section}
