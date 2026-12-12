@@ -46,14 +46,11 @@ export function Sidebar({ profile }: { profile: Profile }) {
   return (
     <>
       {/* Desktop sidebar — hidden on mobile */}
-      <aside
-        className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col items-start py-5 px-5"
-        style={{ background: 'var(--brand-gradient)' }}
-      >
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col items-start py-5 px-5 bg-[#F1F4F8] border-r border-[#E2EBF4]">
         {/* Logo */}
         <div className="mb-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/unit-logo-white.png" alt="UNIT USYD" style={{ height: 48, width: 'auto', display: 'block' }} />
+          <img src="/unit-logo-black.png" alt="UNIT USYD" style={{ height: 28, width: 'auto', display: 'block' }} />
         </div>
 
         {/* Nav */}
@@ -67,14 +64,11 @@ export function Sidebar({ profile }: { profile: Profile }) {
                 className={cn(
                   'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150',
                   active
-                    ? 'text-white'
-                    : 'text-white/70 hover:text-white'
+                    ? 'bg-white text-[#0070A2] shadow-sm'
+                    : 'text-[#64748B] hover:bg-white/70 hover:text-[#1A2B3C]'
                 )}
-                style={active ? { background: 'rgba(255,255,255,0.18)' } : undefined}
-                onMouseEnter={e => { if (!active) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.09)' }}
-                onMouseLeave={e => { if (!active) (e.currentTarget as HTMLElement).style.background = '' }}
               >
-                <Icon className={cn('h-5 w-5 flex-shrink-0', active ? 'text-white' : 'text-white/70')} />
+                <Icon className={cn('h-5 w-5 flex-shrink-0', active ? 'text-[#0070A2]' : 'text-[#94A3B8]')} />
                 {label}
               </Link>
             )
@@ -82,8 +76,8 @@ export function Sidebar({ profile }: { profile: Profile }) {
 
           <div className="mt-3 mb-1 px-3">
             <div className="flex items-center gap-1.5">
-              <Briefcase className="h-3 w-3 text-white/40" />
-              <span className="text-xs font-semibold text-white/40 uppercase tracking-wider">Portfolios</span>
+              <Briefcase className="h-3 w-3 text-[#94A3B8]" />
+              <span className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Portfolios</span>
             </div>
           </div>
           {PORTFOLIO_NAV.map(({ href, label, dot }) => {
@@ -94,11 +88,8 @@ export function Sidebar({ profile }: { profile: Profile }) {
                 href={href}
                 className={cn(
                   'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150',
-                  active ? 'text-white' : 'text-white/70 hover:text-white'
+                  active ? 'bg-white text-[#0070A2] shadow-sm' : 'text-[#64748B] hover:bg-white/70 hover:text-[#1A2B3C]'
                 )}
-                style={active ? { background: 'rgba(255,255,255,0.18)' } : undefined}
-                onMouseEnter={e => { if (!active) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.09)' }}
-                onMouseLeave={e => { if (!active) (e.currentTarget as HTMLElement).style.background = '' }}
               >
                 <span className={`h-2.5 w-2.5 rounded-full flex-shrink-0 ${dot}`} />
                 {label}
@@ -108,22 +99,20 @@ export function Sidebar({ profile }: { profile: Profile }) {
         </nav>
 
         {/* Bottom */}
-        <div className="flex flex-col gap-1 w-full pt-4 mt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.15)' }}>
+        <div className="flex flex-col gap-1 w-full pt-4 mt-4 border-t border-[#E2EBF4]">
           <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
             <Avatar className="h-8 w-8 flex-shrink-0">
               <AvatarImage src={profile.avatar_url ?? undefined} />
-              <AvatarFallback className="text-xs text-white" style={{ background: 'rgba(255,255,255,0.2)' }}>{getInitials(profile.full_name)}</AvatarFallback>
+              <AvatarFallback className="text-xs bg-[#E8F4FB] text-[#0070A2]">{getInitials(profile.full_name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold text-white truncate">{profile.full_name}</div>
-              <div className="text-xs text-white/60 truncate">{profile.email}</div>
+              <div className="text-sm font-semibold text-[#1A2B3C] truncate">{profile.full_name}</div>
+              <div className="text-xs text-[#94A3B8] truncate">{profile.email}</div>
             </div>
           </div>
           <button
             onClick={handleSignOut}
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 hover:text-white transition-all duration-150 w-full"
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,80,80,0.18)' }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = '' }}
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#94A3B8] hover:bg-red-50 hover:text-red-500 transition-all duration-150 w-full"
           >
             <LogOut className="h-5 w-5 flex-shrink-0" />
             Sign out

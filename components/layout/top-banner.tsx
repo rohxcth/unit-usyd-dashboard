@@ -34,33 +34,27 @@ export function TopBanner({ profile }: { profile: Profile }) {
 
   return (
     <div
-      className="w-full px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between relative overflow-hidden"
-      style={{ background: 'var(--brand-gradient)', minHeight: 72 }}
+      className="w-full px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between border-b border-[#E2EBF4] bg-[#F1F4F8]"
+      style={{ minHeight: 64 }}
     >
-      {/* Subtle sheen overlay */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, transparent 60%)' }}
-      />
-
       {/* Section title */}
       <h1
-        className="text-xl sm:text-2xl font-bold text-white relative z-10 tracking-tight"
+        className="text-xl sm:text-2xl font-bold text-[#1A2B3C] tracking-tight"
         style={{ fontFamily: 'var(--font-heading)' }}
       >
         {section}
       </h1>
 
       {/* Quick actions + user info */}
-      <div className="flex items-center gap-3 relative z-10">
+      <div className="flex items-center gap-3">
         <QuickActions profile={profile} />
         <div className="hidden sm:block text-right">
-          <p className="text-sm font-semibold text-white leading-tight">{profile.full_name}</p>
-          <p className="text-xs text-white/60 leading-tight">{profile.email}</p>
+          <p className="text-sm font-semibold text-[#1A2B3C] leading-tight">{profile.full_name}</p>
+          <p className="text-xs text-[#94A3B8] leading-tight">{profile.email}</p>
         </div>
-        <Avatar className="h-9 w-9 ring-2 ring-white/30">
+        <Avatar className="h-9 w-9 ring-2 ring-[#E2EBF4]">
           <AvatarImage src={profile.avatar_url ?? undefined} />
-          <AvatarFallback className="text-sm font-semibold text-white" style={{ background: 'rgba(255,255,255,0.2)' }}>
+          <AvatarFallback className="text-sm font-semibold text-[#0070A2] bg-[#E8F4FB]">
             {getInitials(profile.full_name)}
           </AvatarFallback>
         </Avatar>

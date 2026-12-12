@@ -72,9 +72,9 @@ export function QuickActions({ profile }: { profile: Profile }) {
     setSaving(false)
   }
 
-  const btnClass = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer border border-white/20 text-white hover:border-white/40'
-  const btnStyle = { background: 'rgba(255,255,255,0.12)' }
-  const btnHover = { background: 'rgba(255,255,255,0.22)' }
+  const btnClass = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer border border-[#D0DDE8] text-[#0070A2] hover:border-[#0070A2] hover:bg-white'
+  const btnStyle = { background: '#fff' }
+  const btnHover = { background: '#EBF5FB', borderColor: '#0070A2' }
 
   return (
     <>
