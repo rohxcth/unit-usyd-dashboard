@@ -65,10 +65,10 @@ export default async function DashboardPage() {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="My open tasks" value={totalTasks ?? 0} icon={<CheckSquare className="h-5 w-5" />} color="bg-[#FFE0EB]" textColor="text-[#FF4B4A]" href="/tasks" />
-        <StatCard title="Upcoming events" value={events?.length ?? 0} icon={<BookOpen className="h-5 w-5" />} color="bg-[#DCF5F1]" textColor="text-[#16DBAA]" href="/events" />
-        <StatCard title="Meetings" value={meetings?.length ?? 0} icon={<CalendarDays className="h-5 w-5" />} color="bg-[#E8F4FB]" textColor="text-[#0070A2]" href="/meetings" />
-        <StatCard title="Team members" value={totalMembers ?? 0} icon={<Users className="h-5 w-5" />} color="bg-[#FFF5D9]" textColor="text-[#FFBB38]" href="/people" />
+        <StatCard title="My open tasks" value={totalTasks ?? 0} icon={<CheckSquare className="h-5 w-5" />} color="bg-[#FFE0EB]" textColor="text-[#FF4B4A]" href="/tasks" gradient="linear-gradient(135deg, #ffffff 0%, #fff0f4 100%)" />
+        <StatCard title="Upcoming events" value={events?.length ?? 0} icon={<BookOpen className="h-5 w-5" />} color="bg-[#DCF5F1]" textColor="text-[#16DBAA]" href="/events" gradient="linear-gradient(135deg, #ffffff 0%, #edfaf6 100%)" />
+        <StatCard title="Meetings" value={meetings?.length ?? 0} icon={<CalendarDays className="h-5 w-5" />} color="bg-[#E8F4FB]" textColor="text-[#0070A2]" href="/meetings" gradient="linear-gradient(135deg, #ffffff 0%, #eaf5fc 100%)" />
+        <StatCard title="Team members" value={totalMembers ?? 0} icon={<Users className="h-5 w-5" />} color="bg-[#FFF5D9]" textColor="text-[#FFBB38]" href="/people" gradient="linear-gradient(135deg, #ffffff 0%, #fffbec 100%)" />
       </div>
 
       {/* Main 3-col grid */}
@@ -79,7 +79,7 @@ export default async function DashboardPage() {
           <StatusChartCard statusData={statusData} />
 
           {/* My tasks — all, complete + incomplete */}
-          <Card className="flex-1 flex flex-col">
+          <Card className="flex-1 flex flex-col border-t-[3px] border-t-[#0070A2]">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">My tasks</CardTitle>
@@ -127,7 +127,7 @@ export default async function DashboardPage() {
         <div className="flex flex-col gap-6">
           {/* Active events */}
           {activeEvents && activeEvents.some((e) => (e.event_tasks as any[])?.length > 0) && (
-            <Card>
+            <Card className="border-t-[3px] border-t-[#16DBAA]">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Active events</CardTitle>
@@ -183,7 +183,7 @@ export default async function DashboardPage() {
           )}
 
           {/* Upcoming events */}
-          <Card>
+          <Card className="border-t-[3px] border-t-[#FF4B4A]">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Upcoming events</CardTitle>
@@ -215,7 +215,7 @@ export default async function DashboardPage() {
           </Card>
 
           {/* Upcoming meetings */}
-          <Card>
+          <Card className="border-t-[3px] border-t-[#FFBB38]">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Upcoming meetings</CardTitle>
@@ -248,13 +248,13 @@ export default async function DashboardPage() {
   )
 }
 
-function StatCard({ title, value, icon, color, textColor, href, alert }: {
+function StatCard({ title, value, icon, color, textColor, href, alert, gradient }: {
   title: string; value: number; icon: React.ReactNode
-  color: string; textColor: string; href: string; alert?: boolean
+  color: string; textColor: string; href: string; alert?: boolean; gradient?: string
 }) {
   return (
     <Link href={href}>
-      <Card className={`hover:shadow-md transition-all duration-150 cursor-pointer ${alert ? 'ring-2 ring-amber-300' : ''}`}>
+      <Card className={`hover:shadow-md transition-all duration-150 cursor-pointer ${alert ? 'ring-2 ring-amber-300' : ''}`} style={gradient ? { background: gradient } : undefined}>
         <CardContent className="p-3 sm:p-5">
           <div className={`inline-flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-full ${color} ${textColor} mb-2 sm:mb-4`}>
             {icon}
