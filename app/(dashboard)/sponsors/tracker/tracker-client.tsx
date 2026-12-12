@@ -74,8 +74,7 @@ export function TrackerClient({ initialSponsors }: { initialSponsors: TrackerSpo
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <div className="flex-1">
-          <h1 className="text-2xl font-bold text-[#343C6A]">Progress Tracker</h1>
-          <p className="text-sm text-[#718EBF] mt-0.5">{sponsors.length} firms in pipeline</p>
+          <p className="text-sm text-[#718EBF]">{sponsors.length} firms in pipeline</p>
         </div>
         <div className="flex items-center gap-1">
           {['all', ...CATEGORIES].map((cat) => (

@@ -8,6 +8,7 @@ const SECTION_LABELS: Record<string, string> = {
   '/meetings': 'Meetings',
   '/calendar': 'Calendar',
   '/people': 'People',
+  '/sponsors/tracker': 'Progress Tracker',
   '/sponsors': 'Sponsors',
   '/portfolios/marketing': 'Marketing',
   '/portfolios/sponsorship': 'Sponsorship',
@@ -31,7 +32,7 @@ export function TopBanner() {
   return (
     <div
       className="w-full px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between"
-      style={{ minHeight: 64, background: 'var(--brand-gradient)' }}
+      style={{ minHeight: 100, background: 'var(--brand-gradient)' }}
     >
       {/* Section title */}
       <h1

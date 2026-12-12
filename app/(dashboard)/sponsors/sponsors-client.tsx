@@ -231,8 +231,7 @@ export function SponsorsClient({ initialSponsors, members, currentProfile }: {
       {/* Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-[#343C6A]">Sponsors</h1>
-          <p className="text-sm text-[#718EBF] mt-0.5">{sponsors.length} firms total</p>
+          <p className="text-sm text-[#718EBF]">{sponsors.length} firms total</p>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/sponsors/tracker">

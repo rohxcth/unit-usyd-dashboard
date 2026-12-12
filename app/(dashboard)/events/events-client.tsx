@@ -61,8 +61,7 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#343C6A]">Events</h1>
-          <p className="text-sm text-[#718EBF] mt-0.5">{events.length} total</p>
+          <p className="text-sm text-[#718EBF]">{events.length} total</p>
         </div>
         {canManage && (
           <Button onClick={() => setShowCreate(true)} className="gap-2">

@@ -167,8 +167,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#343C6A]">Tasks</h1>
-          <p className="text-sm text-[#718EBF] mt-0.5">{tasks.length} total</p>
+          <p className="text-sm text-[#718EBF]">{tasks.length} total</p>
         </div>
         <Button onClick={() => setShowCreate(true)} className="gap-2">
           <Plus className="h-4 w-4" /> New task

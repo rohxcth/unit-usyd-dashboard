@@ -56,11 +56,6 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
 
   return (
     <div className="space-y-8 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold text-[#343C6A]">Settings</h1>
-        <p className="text-sm text-[#718EBF] mt-0.5">Manage your profile and portal configuration</p>
-      </div>
-
       {/* Profile card */}
       <Card>
         <CardHeader>

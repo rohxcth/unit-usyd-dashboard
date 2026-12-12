@@ -98,14 +98,6 @@ export function PeopleClient({ members, pendingRequests, currentProfile, isCore 
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-[#343C6A]">People</h1>
-          <p className="text-sm text-[#718EBF] mt-0.5">{people.length} active members</p>
-        </div>
-      </div>
-
-
       {tab === 'members' && (
         <>
           <div className="relative max-w-sm">
