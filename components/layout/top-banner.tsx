@@ -1,9 +1,5 @@
 'use client'
 import { usePathname } from 'next/navigation'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { getInitials } from '@/lib/utils'
-import { QuickActions } from './quick-actions'
-import type { Profile } from '@/types'
 
 const SECTION_LABELS: Record<string, string> = {
   '/': 'Dashboard',
@@ -28,7 +24,7 @@ function getSectionLabel(pathname: string): string {
   return 'UNIT USYD'
 }
 
-export function TopBanner({ profile }: { profile: Profile }) {
+export function TopBanner() {
   const pathname = usePathname()
   const section = getSectionLabel(pathname)
 
@@ -45,20 +41,6 @@ export function TopBanner({ profile }: { profile: Profile }) {
         {section}
       </h1>
 
-      {/* Quick actions + user info */}
-      <div className="flex items-center gap-3">
-        <QuickActions profile={profile} />
-        <div className="hidden sm:block text-right">
-          <p className="text-sm font-semibold text-[#1A2B3C] leading-tight">{profile.full_name}</p>
-          <p className="text-xs text-[#94A3B8] leading-tight">{profile.email}</p>
-        </div>
-        <Avatar className="h-9 w-9 ring-2 ring-[#E2EBF4]">
-          <AvatarImage src={profile.avatar_url ?? undefined} />
-          <AvatarFallback className="text-sm font-semibold text-[#0070A2] bg-[#E8F4FB]">
-            {getInitials(profile.full_name)}
-          </AvatarFallback>
-        </Avatar>
-      </div>
     </div>
   )
 }

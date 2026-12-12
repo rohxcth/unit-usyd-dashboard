@@ -18,7 +18,7 @@ const PORTFOLIO_COLORS: Record<string, string> = {
 export function StatusChartCard({ statusData }: { statusData: { name: string; value: number }[] }) {
   const hasData = statusData.some((d) => d.value > 0)
   return (
-    <Card>
+    <Card className="border-t-[3px] border-t-[#FFBB38]">
       <CardHeader className="pb-2">
         <CardTitle className="text-base">Task status</CardTitle>
       </CardHeader>

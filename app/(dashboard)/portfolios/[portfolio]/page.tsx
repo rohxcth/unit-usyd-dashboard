@@ -17,11 +17,23 @@ export default async function PortfolioPage({ params }: { params: Promise<{ port
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
   if (!profile) redirect('/login')
 
-  // Members in this portfolio
+  // Members in this portfolio — includes role-based overrides:
+  // VPI (vp_internals) → events, VPE (vp_externals) → sponsorship, VPO (vp_operations) → marketing & publications
+  const PORTFOLIO_EXTRA_ROLES: Record<string, string[]> = {
+    events: ['vp_internals'],
+    sponsorship: ['vp_externals'],
+    marketing: ['vp_operations'],
+    publications: ['vp_operations'],
+  }
+  const extraRoles = PORTFOLIO_EXTRA_ROLES[portfolio] ?? []
+  const orFilter = extraRoles.length > 0
+    ? `portfolio.eq.${portfolio},${extraRoles.map((r) => `role.eq.${r}`).join(',')}`
+    : `portfolio.eq.${portfolio}`
+
   const { data: members } = await supabase
     .from('profiles')
     .select('*')
-    .eq('portfolio', portfolio)
+    .or(orFilter)
     .eq('status', 'active')
     .order('full_name')
 
