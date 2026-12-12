@@ -78,11 +78,7 @@ export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eve
       {/* Header */}
       <div className={`bg-gradient-to-br ${accent.header} rounded-2xl p-6 text-white`}>
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-white/70 mb-1">Portfolio</p>
-            <h1 className="text-2xl font-bold">{portfolioLabel}</h1>
-          </div>
-          <div className="grid grid-cols-3 gap-4 text-center">
+          <div className="grid grid-cols-3 gap-4 text-center w-full">
             <div>
               <div className="text-2xl font-bold">{members.length}</div>
               <div className="text-xs text-white/70">Members</div>
@@ -97,6 +93,7 @@ export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eve
             </div>
           </div>
         </div>
+
         {totalTasks > 0 && (
           <div className="mt-4">
             <div className="flex items-center justify-between mb-1.5 text-sm">
