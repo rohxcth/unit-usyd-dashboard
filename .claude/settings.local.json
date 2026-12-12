@@ -10,7 +10,14 @@
       "Bash(python3 -c \"import sys,json; data=json.load\\(sys.stdin\\); text=data[0][''''text'''']; lines=text.split\\(''''\\\\n''''\\); [print\\(l\\) for l in lines[:100]]\")",
       "Bash(node:*)",
       "mcp__figma__get_screenshot",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(ls:*)",
+      "mcp__claude_ai_Claude_Docs__read",
+      "mcp__claude_ai_Claude_Docs__guide",
+      "Read(//c/Users/Rohith S/Downloads/**)",
+      "Bash(python3 -c \":*)",
+      "Bash(npx tsc:*)",
+      "Bash(powershell -ExecutionPolicy Bypass -File \"C:/Users/Rohith S/Desktop/unit-usyd-dashboard/crop-logo.ps1\")"
     ]
   }
 }

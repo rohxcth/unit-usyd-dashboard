@@ -51,9 +51,9 @@ export function Sidebar({ profile }: { profile: Profile }) {
         style={{ background: 'var(--brand-gradient)' }}
       >
         {/* Logo */}
-        <div className="mb-6 overflow-hidden" style={{ width: '100%' }}>
+        <div className="mb-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/unit-logo-color.png" alt="UNIT USYD" style={{ height: 260, width: 'auto', mixBlendMode: 'screen', marginLeft: '-68px', display: 'block' }} />
+          <img src="/unit-logo-cropped.png" alt="UNIT USYD" style={{ height: 56, width: 'auto', mixBlendMode: 'screen', display: 'block' }} />
         </div>
 
         {/* Nav */}

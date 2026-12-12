@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import { Outfit, Bricolage_Grotesque, JetBrains_Mono } from 'next/font/google'
+import { DM_Sans, Space_Grotesk, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 
-const outfit = Outfit({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-outfit' })
-const bricolage = Bricolage_Grotesque({ subsets: ['latin'], weight: ['500', '600', '700', '800'], variable: '--font-bricolage' })
+const dmSans = DM_Sans({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-dm-sans' })
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-space-grotesk' })
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-jetbrains' })
 
 export const metadata: Metadata = {
@@ -16,10 +16,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${outfit.variable} ${bricolage.variable} ${jetbrainsMono.variable} h-full`}>
+    <html lang="en" className={`${dmSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full`}>
       <body className="h-full antialiased"
         style={{
-          fontFamily: 'var(--font-outfit), system-ui, sans-serif',
+          fontFamily: 'var(--font-dm-sans), system-ui, sans-serif',
           background: 'var(--bg-page)',
           color: 'var(--text)',
         }}
