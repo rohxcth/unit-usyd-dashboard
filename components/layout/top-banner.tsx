@@ -2,6 +2,7 @@
 import { usePathname } from 'next/navigation'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getInitials } from '@/lib/utils'
+import { QuickActions } from './quick-actions'
 import type { Profile } from '@/types'
 
 const SECTION_LABELS: Record<string, string> = {
@@ -50,8 +51,9 @@ export function TopBanner({ profile }: { profile: Profile }) {
         {section}
       </h1>
 
-      {/* User info */}
+      {/* Quick actions + user info */}
       <div className="flex items-center gap-3 relative z-10">
+        <QuickActions profile={profile} />
         <div className="hidden sm:block text-right">
           <p className="text-sm font-semibold text-white leading-tight">{profile.full_name}</p>
           <p className="text-xs text-white/60 leading-tight">{profile.email}</p>

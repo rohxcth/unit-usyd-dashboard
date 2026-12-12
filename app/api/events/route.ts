@@ -1,6 +1,20 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export async function POST(request: Request) {
+  try {
+    const { name, event_date, location, created_by } = await request.json()
+    if (!name || !event_date) return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    const supabase = createServiceClient()
+    const { data, error } = await supabase.from('events').insert({ name, event_date, location: location || null, created_by }).select().single()
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ data })
+  } catch (err) {
+    console.error('[POST /api/events]', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
 export async function DELETE(request: Request) {
   try {
     const { eventId, taskId } = await request.json()
