@@ -30,18 +30,23 @@ export function TopBanner() {
   const section = getSectionLabel(pathname)
 
   return (
-    <div
-      className="w-full px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between"
-      style={{ minHeight: 100, background: 'var(--brand-gradient)' }}
-    >
-      {/* Section title */}
-      <h1
-        className="text-xl sm:text-2xl font-bold text-white tracking-tight"
-        style={{ fontFamily: 'var(--font-heading)' }}
+    <div className="px-4 sm:px-6 lg:px-8 pt-5 pb-2">
+      <div
+        className="relative w-full px-6 sm:px-8 flex items-center rounded-2xl shadow-lg overflow-hidden"
+        style={{ minHeight: 90, background: 'var(--brand-gradient)' }}
       >
-        {section}
-      </h1>
-
+        {/* Subtle sheen */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%)' }}
+        />
+        <h1
+          className="text-xl sm:text-2xl font-bold text-white tracking-tight relative z-10"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          {section}
+        </h1>
+      </div>
     </div>
   )
 }
