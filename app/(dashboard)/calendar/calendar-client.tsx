@@ -75,8 +75,14 @@ export function CalendarClient({ initialCalEvents, meetings, events, userTasks, 
   const selectedDayEvents = selectedDay ? eventsOnDay(selectedDay) : []
 
   async function deleteCalEvent(id: string) {
-    await supabase.from('calendar_events').delete().eq('id', id)
-    setCalEvents((prev) => prev.filter((e) => e.id !== id))
+    const res = await fetch('/api/calendar-events', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    })
+    if (res.ok) {
+      setCalEvents((prev) => prev.filter((e) => e.id !== id))
+    }
     setDeleteTarget(null)
   }
 

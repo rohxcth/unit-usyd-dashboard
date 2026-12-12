@@ -1,6 +1,26 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export async function POST(request: Request) {
+  try {
+    const { title, notes, assigned_to, assigned_by, portfolio, due_date, status, is_private } = await request.json()
+    if (!title || !assigned_to || !portfolio) {
+      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    }
+    const supabase = createServiceClient()
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert({ title, notes: notes || null, assigned_to, assigned_by, portfolio, due_date: due_date || null, status: status || 'not_started', is_private: is_private || false })
+      .select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)')
+      .single()
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ data })
+  } catch (err) {
+    console.error('[POST /api/tasks]', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
 export async function DELETE(request: Request) {
   try {
     const { taskId, isEventTask, unassignOnly } = await request.json()

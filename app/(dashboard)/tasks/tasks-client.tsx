@@ -65,26 +65,30 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
     e.preventDefault()
     if (!form.title || !form.portfolio || !form.assigned_to) return
     setCreating(true)
-    const { data, error } = await supabase.from('tasks').insert({
-      title: form.title,
-      notes: form.notes || null,
-      assigned_to: form.assigned_to,
-      assigned_by: currentProfile.id,
-      portfolio: form.portfolio,
-      due_date: form.due_date || null,
-      status: 'not_started',
-      is_private: form.is_private,
-    }).select(`*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)`).single()
-
-    if (!error && data) {
-      setTasks((prev) => [data as AnyTask, ...prev])
+    const res = await fetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: form.title,
+        notes: form.notes || null,
+        assigned_to: form.assigned_to,
+        assigned_by: currentProfile.id,
+        portfolio: form.portfolio,
+        due_date: form.due_date || null,
+        status: 'not_started',
+        is_private: form.is_private,
+      }),
+    })
+    const json = await res.json()
+    if (res.ok && json.data) {
+      setTasks((prev) => [json.data as AnyTask, ...prev])
       setForm({ title: '', notes: '', assigned_to: '', portfolio: '', due_date: '', is_private: false })
       setShowCreate(false)
       router.refresh()
       await fetch('/api/notifications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'task_assigned', taskId: data.id }),
+        body: JSON.stringify({ type: 'task_assigned', taskId: json.data.id }),
       })
     }
     setCreating(false)

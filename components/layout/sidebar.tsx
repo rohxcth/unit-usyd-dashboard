@@ -53,7 +53,7 @@ export function Sidebar({ profile }: { profile: Profile }) {
         {/* Logo */}
         <div className="mb-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/unit-logo-color.png" alt="UNIT USYD" style={{ height: 80, width: 'auto', objectFit: 'contain', mixBlendMode: 'screen' }} />
+          <img src="/unit-logo-color.png" alt="UNIT USYD" style={{ height: 140, width: 'auto', objectFit: 'contain', mixBlendMode: 'screen' }} />
         </div>
 
         {/* Nav */}
