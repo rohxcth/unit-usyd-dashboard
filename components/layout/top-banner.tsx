@@ -30,18 +30,16 @@ export function TopBanner() {
   const section = getSectionLabel(pathname)
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-5 pb-2">
-      <div
-        className="relative w-full px-6 sm:px-8 flex items-center rounded-2xl shadow-md overflow-hidden bg-white"
-        style={{ minHeight: 90 }}
+    <div
+      className="w-full px-6 sm:px-8 flex items-center bg-white border-b border-[#E2EBF4]"
+      style={{ minHeight: 90 }}
+    >
+      <h1
+        className="text-xl sm:text-2xl font-bold text-[#1A2B3C] tracking-tight"
+        style={{ fontFamily: 'var(--font-heading)' }}
       >
-        <h1
-          className="text-xl sm:text-2xl font-bold text-[#1A2B3C] tracking-tight relative z-10"
-          style={{ fontFamily: 'var(--font-heading)' }}
-        >
-          {section}
-        </h1>
-      </div>
+        {section}
+      </h1>
     </div>
   )
 }
