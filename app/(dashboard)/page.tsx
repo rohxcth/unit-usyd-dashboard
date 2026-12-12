@@ -1,5 +1,3 @@
-export const dynamic = 'force-dynamic'
-
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,38 +14,29 @@ export default async function DashboardPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
-  if (!profile) redirect('/login')
-
-  // All tasks assigned to this user (complete + incomplete)
-  const { data: tasks } = await supabase
-    .from('tasks')
-    .select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url)')
-    .eq('assigned_to', user.id)
-    .order('status', { ascending: true })
-    .order('due_date', { ascending: true })
-
-  // Upcoming events
   const today = format(new Date(), 'yyyy-MM-dd')
-  const { data: events } = await supabase.from('events').select('*').gte('event_date', today).order('event_date').limit(3)
 
-  // Active event tasks preview — upcoming events with their tasks
-  const { data: activeEvents } = await supabase
-    .from('events')
-    .select('id, name, event_date, event_tasks(id, action_item, status, deadline, portfolio, assigned_to, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url))')
-    .gte('event_date', today)
-    .order('event_date')
-    .limit(3)
+  const [
+    { data: profile },
+    { data: tasks },
+    { data: events },
+    { data: activeEvents },
+    { data: meetings },
+    { count: totalTasks },
+    { count: totalMembers },
+    { data: chartTasks },
+  ] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', user.id).single(),
+    supabase.from('tasks').select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url)').eq('assigned_to', user.id).order('status', { ascending: true }).order('due_date', { ascending: true }),
+    supabase.from('events').select('*').gte('event_date', today).order('event_date').limit(3),
+    supabase.from('events').select('id, name, event_date, event_tasks(id, action_item, status, deadline, portfolio, assigned_to, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url))').gte('event_date', today).order('event_date').limit(3),
+    supabase.from('meetings').select('*').gte('meeting_date', today).order('meeting_date').limit(3),
+    supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('assigned_to', user.id).neq('status', 'completed'),
+    supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('status', 'active'),
+    supabase.from('tasks').select('status, portfolio'),
+  ])
 
-  // Upcoming meetings
-  const { data: meetings } = await supabase.from('meetings').select('*').gte('meeting_date', today).order('meeting_date').limit(3)
-
-  // Stats
-  const { count: totalTasks } = await supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('assigned_to', user.id).neq('status', 'completed')
-  const { count: totalMembers } = await supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('status', 'active')
-
-  // Chart data — all tasks visible to this user
-  const { data: chartTasks } = await supabase.from('tasks').select('status, portfolio')
+  if (!profile) redirect('/login')
 
   const statusData = [
     { name: 'Outstanding', value: chartTasks?.filter((t) => t.status !== 'completed').length ?? 0 },

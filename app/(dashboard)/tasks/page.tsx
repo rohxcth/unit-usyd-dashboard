@@ -8,30 +8,19 @@ export default async function TasksPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  const [
+    { data: profile },
+    { data: tasks },
+    { data: rawEventTasks },
+    { data: members },
+  ] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', user.id).single(),
+    supabase.from('tasks').select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)').eq('assigned_to', user.id).order('created_at', { ascending: false }),
+    supabase.from('event_tasks').select('*, event:events(id, name), assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)').eq('assigned_to', user.id).order('deadline', { ascending: true }),
+    supabase.from('profiles').select('id,full_name,avatar_url,email,role,portfolio').eq('status', 'active').order('full_name'),
+  ])
+
   if (!profile) redirect('/login')
-
-  // Only tasks assigned to this user
-  const { data: tasks } = await supabase
-    .from('tasks')
-    .select(`
-      *,
-      assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role),
-      assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)
-    `)
-    .eq('assigned_to', user.id)
-    .order('created_at', { ascending: false })
-
-  // Only event tasks assigned to this user
-  const { data: rawEventTasks } = await supabase
-    .from('event_tasks')
-    .select(`
-      *,
-      event:events(id, name),
-      assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)
-    `)
-    .eq('assigned_to', user.id)
-    .order('deadline', { ascending: true })
 
   // Map event tasks to look like regular tasks
   const eventTasks = (rawEventTasks ?? []).map((et) => ({
@@ -53,12 +42,6 @@ export default async function TasksPage() {
   }))
 
   const allTasks = [...(tasks ?? []), ...eventTasks]
-
-  const { data: members } = await supabase
-    .from('profiles')
-    .select('id,full_name,avatar_url,email,role,portfolio')
-    .eq('status', 'active')
-    .order('full_name')
 
   return (
     <TasksClient

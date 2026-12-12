@@ -8,14 +8,15 @@ export default async function PeoplePage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
-  if (!profile) redirect('/login')
+  const [
+    { data: profile },
+    { data: members },
+  ] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', user.id).single(),
+    supabase.from('profiles').select('*').eq('status', 'active').order('full_name'),
+  ])
 
-  const { data: members } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('status', 'active')
-    .order('full_name')
+  if (!profile) redirect('/login')
 
   return (
     <PeopleClient
