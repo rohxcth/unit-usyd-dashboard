@@ -343,7 +343,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                 {canEdit ? (
                                   <button
                                     onClick={() => updateTaskStatus(task.id, done ? 'not_started' : 'completed')}
-                                    className="text-slate-300 hover:text-[#1814F3] transition-colors"
+                                    className="text-slate-300 hover:text-[#0070A2] transition-colors"
                                   >
                                     {done ? <CheckCircle2 className="h-4 w-4 text-[#16DBAA]" /> : <Circle className="h-4 w-4" />}
                                   </button>
@@ -369,7 +369,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                     value={task.assigned_to ?? ''}
                                     onValueChange={(v) => updateTaskAssignee(task.id, v)}
                                   >
-                                    <SelectTrigger className="h-7 text-xs w-36 border-0 bg-[#F5F7FA] hover:bg-[#E8EDFF]">
+                                    <SelectTrigger className="h-7 text-xs w-36 border-0 bg-[#F5F7FA] hover:bg-[#E8F4FB]">
                                       <SelectValue placeholder="Assign..." />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -412,7 +412,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                               {canManage && (
                                 <td className="px-4 py-3">
                                   <div className="flex items-center gap-1">
-                                    <button onClick={() => openEditTask(task)} className="p-1 text-slate-300 hover:text-[#1814F3] transition-colors rounded">
+                                    <button onClick={() => openEditTask(task)} className="p-1 text-slate-300 hover:text-[#0070A2] transition-colors rounded">
                                       <Pencil className="h-3.5 w-3.5" />
                                     </button>
                                     <button onClick={() => deleteTask(task.id)} className="p-1 text-slate-300 hover:text-red-500 transition-colors rounded">

@@ -10,7 +10,7 @@ const STATUS_COLORS = {
 const PORTFOLIO_COLORS: Record<string, string> = {
   Marketing: '#FF4B4A',
   Sponsorship: '#FFBB38',
-  Events: '#1814F3',
+  Events: '#0070A2',
   Publications: '#16DBAA',
   Core: '#718EBF',
 }

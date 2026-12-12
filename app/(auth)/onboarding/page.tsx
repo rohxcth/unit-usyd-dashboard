@@ -43,8 +43,8 @@ export default function OnboardingPage() {
                 onClick={() => setSelected(value)}
                 className={`text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
                   selected === value
-                    ? 'border-[#1814F3] bg-[#E8EDFF] text-[#1814F3]'
-                    : 'border-[#E6EFF5] text-[#343C6A] hover:border-[#1814F3]/30 hover:bg-[#F5F7FA]'
+                    ? 'border-[#0070A2] bg-[#E8F4FB] text-[#0070A2]'
+                    : 'border-[#E6EFF5] text-[#343C6A] hover:border-[#0070A2]/30 hover:bg-[#F5F7FA]'
                 }`}
               >
                 {label}

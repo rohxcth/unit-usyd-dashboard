@@ -144,13 +144,13 @@ function FirmRow({ sponsor, saving, onAdvance, onRetreat }: {
     : currentIdx >= 6
     ? 'bg-[#16DBAA]'
     : currentIdx >= 4
-    ? 'bg-[#1814F3]'
+    ? 'bg-[#0070A2]'
     : 'bg-[#FFBB38]'
 
   const dotColor = isSigned || currentIdx >= 6
     ? 'bg-[#16DBAA] border-[#16DBAA]'
     : currentIdx >= 4
-    ? 'bg-[#1814F3] border-[#1814F3]'
+    ? 'bg-[#0070A2] border-[#0070A2]'
     : 'bg-[#FFBB38] border-[#FFBB38]'
 
   return (
@@ -164,7 +164,7 @@ function FirmRow({ sponsor, saving, onAdvance, onRetreat }: {
         </div>
 
         <div className="flex-1 min-w-0">
-          <Link href={`/sponsors/${sponsor.id}`} className="font-semibold text-[#343C6A] hover:text-[#1814F3] transition-colors text-sm">
+          <Link href={`/sponsors/${sponsor.id}`} className="font-semibold text-[#343C6A] hover:text-[#0070A2] transition-colors text-sm">
             {sponsor.name}
           </Link>
           <p className="text-xs text-[#718EBF]">{sponsor.category}</p>
@@ -191,7 +191,7 @@ function FirmRow({ sponsor, saving, onAdvance, onRetreat }: {
             onClick={onAdvance}
             disabled={isSigned}
             title="Move to next stage"
-            className="p-1.5 rounded-lg bg-[#1814F3] text-white hover:bg-[#1512CC] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="p-1.5 rounded-lg bg-[#0070A2] text-white hover:bg-[#1512CC] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

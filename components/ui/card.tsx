@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('bg-white rounded-2xl border border-slate-100 shadow-sm', className)} {...props} />
+    <div ref={ref} className={cn('bg-white rounded-2xl border border-[#E2EBF4]', className)} style={{ boxShadow: 'var(--shadow-card)' }} {...props} />
   )
 )
 Card.displayName = 'Card'

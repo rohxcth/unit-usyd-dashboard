@@ -311,10 +311,10 @@ export function SponsorDetailClient({ sponsor: initialSponsor, initialTasks, mem
                   className={cn(
                     'flex-1 min-w-[72px] text-center px-2 py-2.5 rounded-lg text-xs font-medium transition-all border',
                     isActive
-                      ? 'bg-[#1814F3] text-white border-[#1814F3]'
+                      ? 'bg-[#0070A2] text-white border-[#0070A2]'
                       : isDone
                         ? 'bg-[#DCF5F1] text-[#16DBAA] border-[#DCF5F1]'
-                        : 'bg-[#F5F7FA] text-slate-400 border-transparent hover:bg-[#E8EDFF] hover:text-[#1814F3]'
+                        : 'bg-[#F5F7FA] text-slate-400 border-transparent hover:bg-[#E8F4FB] hover:text-[#0070A2]'
                   )}
                 >
                   {stageCfg.label}
@@ -373,7 +373,7 @@ export function SponsorDetailClient({ sponsor: initialSponsor, initialTasks, mem
                 <div className="flex items-center gap-2">
                   <Avatar className="h-7 w-7">
                     <AvatarImage src={sponsor.owner.avatar_url ?? undefined} />
-                    <AvatarFallback className="text-xs bg-[#E8EDFF] text-[#1814F3]">{getInitials(sponsor.owner.full_name)}</AvatarFallback>
+                    <AvatarFallback className="text-xs bg-[#E8F4FB] text-[#0070A2]">{getInitials(sponsor.owner.full_name)}</AvatarFallback>
                   </Avatar>
                   <span className="text-sm text-[#343C6A]">{sponsor.owner.full_name}</span>
                 </div>
@@ -698,7 +698,7 @@ function TaskRow({ task, members, onToggle, onAssigneeChange, onEdit, onDelete, 
       {/* Toggle */}
       <button
         onClick={() => onToggle(task)}
-        className="mt-0.5 flex-shrink-0 text-slate-300 hover:text-[#1814F3] transition-colors"
+        className="mt-0.5 flex-shrink-0 text-slate-300 hover:text-[#0070A2] transition-colors"
       >
         {done
           ? <CheckCircle2 className="h-4.5 w-4.5 text-[#16DBAA]" style={{ width: 18, height: 18 }} />
@@ -720,7 +720,7 @@ function TaskRow({ task, members, onToggle, onAssigneeChange, onEdit, onDelete, 
           value={task.assigned_to ?? '__none__'}
           onValueChange={(v) => onAssigneeChange(task.id, v === '__none__' ? '' : v)}
         >
-          <SelectTrigger className="h-7 text-xs w-32 border-0 bg-[#F5F7FA] hover:bg-[#E8EDFF]">
+          <SelectTrigger className="h-7 text-xs w-32 border-0 bg-[#F5F7FA] hover:bg-[#E8F4FB]">
             <SelectValue placeholder="Assign..." />
           </SelectTrigger>
           <SelectContent>
@@ -744,7 +744,7 @@ function TaskRow({ task, members, onToggle, onAssigneeChange, onEdit, onDelete, 
       {/* Actions */}
       <div className="flex items-center gap-1 flex-shrink-0">
         {!done && (
-          <button onClick={() => onEdit(task)} className="p-1 text-slate-200 hover:text-[#1814F3] transition-colors rounded">
+          <button onClick={() => onEdit(task)} className="p-1 text-slate-200 hover:text-[#0070A2] transition-colors rounded">
             <Pencil className="h-3.5 w-3.5" />
           </button>
         )}

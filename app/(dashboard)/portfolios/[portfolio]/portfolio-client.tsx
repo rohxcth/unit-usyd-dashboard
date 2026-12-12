@@ -29,9 +29,9 @@ type PortfolioSponsorTask = {
 const PORTFOLIO_ACCENT: Record<Portfolio, { bg: string; text: string; bar: string; header: string }> = {
   marketing:    { bg: 'bg-[#FFE0EB]', text: 'text-[#FF4B4A]', bar: 'bg-[#FF4B4A]', header: 'from-[#FF4B4A] to-[#FF7A7A]' },
   sponsorship:  { bg: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]', bar: 'bg-[#FFBB38]', header: 'from-[#FFBB38] to-[#FFD07A]' },
-  events:       { bg: 'bg-[#E8EDFF]', text: 'text-[#1814F3]', bar: 'bg-[#1814F3]', header: 'from-[#4D7EF7] to-[#93B5FC]' },
+  events:       { bg: 'bg-[#E8F4FB]', text: 'text-[#0070A2]', bar: 'bg-[#0070A2]', header: 'from-[#4D7EF7] to-[#93B5FC]' },
   publications: { bg: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]', bar: 'bg-[#16DBAA]', header: 'from-[#16DBAA] to-[#5EE8CC]' },
-  core:         { bg: 'bg-[#E8EDFF]', text: 'text-[#718EBF]', bar: 'bg-[#718EBF]', header: 'from-[#718EBF] to-[#A0B4D4]' },
+  core:         { bg: 'bg-[#E8F4FB]', text: 'text-[#718EBF]', bar: 'bg-[#718EBF]', header: 'from-[#718EBF] to-[#A0B4D4]' },
 }
 
 export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eventTasks, sponsorTasks = [], currentProfile }: {
@@ -179,7 +179,7 @@ export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eve
                       {sponsor && (
                         <Link href={`/sponsors/${sponsor.id}`} className="block mb-2">
                           <div className="flex items-center justify-between">
-                            <p className="text-sm font-semibold text-[#343C6A] hover:text-[#1814F3] transition-colors">{sponsor.name}</p>
+                            <p className="text-sm font-semibold text-[#343C6A] hover:text-[#0070A2] transition-colors">{sponsor.name}</p>
                             <span className="text-xs text-[#718EBF]">{sDone}/{stasks.length}</span>
                           </div>
                           <div className="h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
@@ -239,7 +239,7 @@ export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eve
                         <Link href={`/events/${event.id}`} className="block mb-2">
                           <div className="flex items-center justify-between">
                             <div>
-                              <p className="text-sm font-semibold text-[#343C6A] hover:text-[#1814F3] transition-colors">{event.name}</p>
+                              <p className="text-sm font-semibold text-[#343C6A] hover:text-[#0070A2] transition-colors">{event.name}</p>
                               <p className="text-xs text-[#718EBF]">{format(new Date(event.event_date), 'dd MMM yyyy')}</p>
                             </div>
                             <span className="text-xs text-[#718EBF]">{eDone}/{etasks.length}</span>
@@ -309,7 +309,7 @@ export function PortfolioClient({ portfolio, portfolioLabel, members, tasks, eve
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span className="text-sm font-medium text-[#343C6A] truncate">{m.full_name}</span>
-                          {m.id === currentProfile.id && <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-1.5 py-0.5 rounded-full">You</span>}
+                          {m.id === currentProfile.id && <span className="text-xs bg-[#E8F4FB] text-[#0070A2] px-1.5 py-0.5 rounded-full">You</span>}
                         </div>
                         <p className="text-xs text-[#718EBF]">{getRoleLabel(m.role)}</p>
                         {memberProgress !== null && (

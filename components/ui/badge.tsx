@@ -8,15 +8,15 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: 'bg-[#F5F7FA] text-[#718EBF]',
-        primary: 'bg-[#E8EDFF] text-[#1814F3]',
+        primary: 'bg-[#E8F4FB] text-[#0070A2]',
         success: 'bg-[#DCF5F1] text-[#16DBAA]',
         warning: 'bg-[#FFF5D9] text-[#FFBB38]',
         danger: 'bg-[#FFE0EB] text-[#FF4B4A]',
         marketing: 'bg-[#FFE0EB] text-[#FF4B4A]',
         sponsorship: 'bg-[#FFF5D9] text-[#FFBB38]',
-        events: 'bg-[#E8EDFF] text-[#1814F3]',
+        events: 'bg-[#E8F4FB] text-[#0070A2]',
         publications: 'bg-[#DCF5F1] text-[#16DBAA]',
-        core: 'bg-[#E8EDFF] text-[#718EBF]',
+        core: 'bg-[#E8F4FB] text-[#718EBF]',
       },
     },
     defaultVariants: { variant: 'default' },

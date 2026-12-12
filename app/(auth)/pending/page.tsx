@@ -22,9 +22,9 @@ export default async function PendingPage() {
             Hi <strong>{profile?.full_name ?? user.email}</strong>, your request to join the UNIT USYD exec portal is under review.
             The core team will approve or reject your request shortly.
           </p>
-          <div className="rounded-xl bg-[#E8EDFF] px-4 py-3 flex items-center gap-3">
-            <Mail className="h-4 w-4 text-[#1814F3] flex-shrink-0" />
-            <p className="text-xs text-[#1814F3] text-left">
+          <div className="rounded-xl bg-[#E8F4FB] px-4 py-3 flex items-center gap-3">
+            <Mail className="h-4 w-4 text-[#0070A2] flex-shrink-0" />
+            <p className="text-xs text-[#0070A2] text-left">
               You&apos;ll receive an email at <strong>{user.email}</strong> once your request is reviewed.
             </p>
           </div>

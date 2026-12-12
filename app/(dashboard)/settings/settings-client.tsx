@@ -76,7 +76,7 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
               <div className="font-semibold text-[#343C6A] text-lg">{profile.full_name ?? 'No name'}</div>
               <div className="text-sm text-[#718EBF]">{profile.email}</div>
               <div className="flex items-center gap-2 mt-2">
-                <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-2 py-0.5 rounded-full font-medium">
+                <span className="text-xs bg-[#E8F4FB] text-[#0070A2] px-2 py-0.5 rounded-full font-medium">
                   {getRoleLabel(profile.role)}
                 </span>
                 {profile.portfolio && (
@@ -111,7 +111,7 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
             </p>
 
             {showAddTemplate && (
-              <form onSubmit={addTemplateTask} className="mb-6 p-4 bg-[#E8EDFF] rounded-xl space-y-3">
+              <form onSubmit={addTemplateTask} className="mb-6 p-4 bg-[#E8F4FB] rounded-xl space-y-3">
                 <div className="font-semibold text-sm text-[#343C6A]">Add template task</div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>

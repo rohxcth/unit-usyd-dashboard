@@ -133,7 +133,7 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Description</label>
               <Input placeholder="Brief description..." value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
             </div>
-            <p className="text-xs text-[#1814F3] bg-[#E8EDFF] rounded-lg p-3">
+            <p className="text-xs text-[#0070A2] bg-[#E8F4FB] rounded-lg p-3">
               🎯 Standard event tasks will be automatically created from the template and deadlines calculated from the event date.
             </p>
             <DialogFooter>
@@ -162,9 +162,9 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
         <CardContent className="p-5">
           <div className="flex gap-5">
             {/* Date pill */}
-            <div className={`text-center px-4 py-3 rounded-xl flex-shrink-0 self-start ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8EDFF]'}`}>
+            <div className={`text-center px-4 py-3 rounded-xl flex-shrink-0 self-start ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8F4FB]'}`}>
               <div className="text-xs font-semibold text-[#718EBF] uppercase">{format(d, 'MMM')}</div>
-              <div className={`text-3xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#1814F3]'}`}>{format(d, 'd')}</div>
+              <div className={`text-3xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#0070A2]'}`}>{format(d, 'd')}</div>
               <div className="text-xs text-[#718EBF]">{format(d, 'yyyy')}</div>
             </div>
 
@@ -172,7 +172,7 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2 mb-1">
                 <h3 className="font-bold text-[#343C6A] text-lg leading-tight">{event.name}</h3>
-                <ArrowRight className="h-4 w-4 text-slate-200 group-hover:text-[#1814F3] transition-colors flex-shrink-0 mt-1" />
+                <ArrowRight className="h-4 w-4 text-slate-200 group-hover:text-[#0070A2] transition-colors flex-shrink-0 mt-1" />
               </div>
 
               <div className="flex flex-wrap items-center gap-3 mb-3">

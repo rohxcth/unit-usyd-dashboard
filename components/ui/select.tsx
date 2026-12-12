@@ -16,7 +16,7 @@ const SelectTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       'flex h-9 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm',
-      'focus:outline-none focus:ring-2 focus:ring-[#1814F3] focus:border-transparent',
+      'focus:outline-none focus:ring-2 focus:ring-[#0070A2] focus:border-transparent',
       'disabled:cursor-not-allowed disabled:opacity-50',
       'data-[placeholder]:text-slate-400',
       className
@@ -70,7 +70,7 @@ const SelectItem = React.forwardRef<
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-4 w-4 text-[#1814F3]" />
+        <Check className="h-4 w-4 text-[#0070A2]" />
       </SelectPrimitive.ItemIndicator>
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

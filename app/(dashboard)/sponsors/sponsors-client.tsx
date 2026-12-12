@@ -51,7 +51,7 @@ export const STAGE_CONFIG: Record<SponsorStatus, { label: string; badge: string;
   first_draft:   { label: '1 · First draft',      badge: 'bg-slate-100',  text: 'text-slate-500'  },
   review_draft:  { label: '2 · Review draft',     badge: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]' },
   find_contact:  { label: '3 · Find contact',     badge: 'bg-orange-50', text: 'text-orange-500' },
-  send_out:      { label: '4 · Send out',          badge: 'bg-[#E8EDFF]', text: 'text-[#1814F3]' },
+  send_out:      { label: '4 · Send out',          badge: 'bg-[#E8F4FB]', text: 'text-[#0070A2]' },
   sent_awaiting: { label: 'Sent, awaiting reply', badge: 'bg-purple-50', text: 'text-purple-600' },
   reviewing:     { label: 'Reviewing',             badge: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]' },
   in_discussion: { label: 'In discussion',         badge: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]' },
@@ -69,7 +69,7 @@ export const CATEGORIES = ['USYD', 'National', 'Not-Signed']
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const FIRM_COLORS = [
-  'bg-[#E8EDFF] text-[#1814F3]', 'bg-[#FFF5D9] text-[#FFBB38]',
+  'bg-[#E8F4FB] text-[#0070A2]', 'bg-[#FFF5D9] text-[#FFBB38]',
   'bg-[#DCF5F1] text-[#16DBAA]', 'bg-[#FFE0EB] text-[#FF4B4A]',
   'bg-orange-50 text-orange-500', 'bg-purple-50 text-purple-600',
 ]
@@ -435,7 +435,7 @@ function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTas
             <Link
               href={`/sponsors/${sponsor.id}`}
               onClick={(e) => e.stopPropagation()}
-              className="font-semibold text-[#343C6A] hover:text-[#1814F3] transition-colors"
+              className="font-semibold text-[#343C6A] hover:text-[#0070A2] transition-colors"
             >
               {sponsor.name}
             </Link>
@@ -459,7 +459,7 @@ function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTas
           {sponsor.owner && (
             <Avatar className="h-7 w-7">
               <AvatarImage src={sponsor.owner.avatar_url ?? undefined} />
-              <AvatarFallback className="text-xs bg-[#E8EDFF] text-[#1814F3]">{getInitials(sponsor.owner.full_name)}</AvatarFallback>
+              <AvatarFallback className="text-xs bg-[#E8F4FB] text-[#0070A2]">{getInitials(sponsor.owner.full_name)}</AvatarFallback>
             </Avatar>
           )}
           <button
@@ -578,7 +578,7 @@ function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTas
           <div className="border-t border-slate-50 px-4 py-2.5">
             <button
               onClick={() => onAddTask(sponsor.id)}
-              className="text-xs text-[#718EBF] hover:text-[#1814F3] flex items-center gap-1.5 transition-colors"
+              className="text-xs text-[#718EBF] hover:text-[#0070A2] flex items-center gap-1.5 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" /> Add task
             </button>

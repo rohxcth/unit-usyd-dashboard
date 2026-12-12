@@ -152,9 +152,9 @@ function MeetingRow({ meeting, expanded, onToggle, members, past, onDelete }: {
       <Card className={past ? 'opacity-70' : ''}>
         <button className="w-full text-left p-4" onClick={onToggle}>
           <div className="flex items-center gap-4">
-            <div className={`text-center px-3 py-2 rounded-xl min-w-[52px] ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8EDFF]'}`}>
+            <div className={`text-center px-3 py-2 rounded-xl min-w-[52px] ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8F4FB]'}`}>
               <div className="text-xs font-semibold text-[#718EBF] uppercase">{format(new Date(meeting.meeting_date), 'MMM')}</div>
-              <div className={`text-xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#1814F3]'}`}>{format(new Date(meeting.meeting_date), 'd')}</div>
+              <div className={`text-xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#0070A2]'}`}>{format(new Date(meeting.meeting_date), 'd')}</div>
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-[#343C6A]">{meeting.title}</div>

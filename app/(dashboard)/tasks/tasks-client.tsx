@@ -320,7 +320,7 @@ export function TasksClient({ initialTasks, members, currentProfile }: {
                 role="checkbox"
                 aria-checked={form.is_private}
                 onClick={() => setForm((p) => ({ ...p, is_private: !p.is_private }))}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0 ${form.is_private ? 'bg-[#1814F3]' : 'bg-slate-200'}`}
+                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0 ${form.is_private ? 'bg-[#0070A2]' : 'bg-slate-200'}`}
               >
                 <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${form.is_private ? 'translate-x-4' : 'translate-x-0.5'}`} />
               </div>
@@ -365,7 +365,7 @@ function TaskCard({ task, onStatusChange, onDelete, onEdit }: {
           {task.notes && <p className="text-xs text-[#718EBF] mt-1 line-clamp-2">{task.notes}</p>}
           {task._event_name && (
             <Link href={`/events/${task.event_id}`} className="inline-flex mt-1" onClick={(e) => e.stopPropagation()}>
-              <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-1.5 py-0.5 rounded-full font-medium hover:bg-[#d4dbff] transition-colors">
+              <span className="text-xs bg-[#E8F4FB] text-[#0070A2] px-1.5 py-0.5 rounded-full font-medium hover:bg-[#d4dbff] transition-colors">
                 {task._event_name}
               </span>
             </Link>
@@ -398,7 +398,7 @@ function TaskCard({ task, onStatusChange, onDelete, onEdit }: {
             </SelectContent>
           </Select>
           {onEdit && (
-            <button onClick={() => onEdit(task)} className="p-1 text-slate-200 hover:text-[#1814F3] transition-colors rounded">
+            <button onClick={() => onEdit(task)} className="p-1 text-slate-200 hover:text-[#0070A2] transition-colors rounded">
               <Pencil className="h-3.5 w-3.5" />
             </button>
           )}

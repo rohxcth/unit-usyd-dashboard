@@ -12,7 +12,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOf
 import type { CalendarEvent, Profile } from '@/types'
 
 const KIND_CONFIG = {
-  key: { label: 'Key date', color: 'bg-[#1814F3]', dot: 'bg-[#1814F3]', text: 'text-white' },
+  key: { label: 'Key date', color: 'bg-[#0070A2]', dot: 'bg-[#0070A2]', text: 'text-white' },
   usyd: { label: 'USYD event', color: 'bg-[#FF4B4A]', dot: 'bg-[#FF4B4A]', text: 'text-white' },
   national: { label: 'National chapter', color: 'bg-[#16DBAA]', dot: 'bg-[#16DBAA]', text: 'text-white' },
   meeting: { label: 'Meeting', color: 'bg-[#FFBB38]', dot: 'bg-[#FFBB38]', text: 'text-white' },
@@ -152,13 +152,13 @@ export function CalendarClient({ initialCalEvents, meetings, events, userTasks, 
                       className={cn(
                         'bg-white p-1 sm:p-1.5 min-h-[44px] sm:min-h-[80px] text-left transition-colors flex flex-col',
                         !inMonth && 'opacity-30',
-                        selected && 'bg-[#E8EDFF]',
+                        selected && 'bg-[#E8F4FB]',
                         'hover:bg-[#F5F7FA]'
                       )}
                     >
                       <span className={cn(
                         'inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full text-xs font-medium mb-0.5 sm:mb-1',
-                        today && 'bg-[#1814F3] text-white',
+                        today && 'bg-[#0070A2] text-white',
                         !today && 'text-[#718EBF]'
                       )}>
                         {format(day, 'd')}

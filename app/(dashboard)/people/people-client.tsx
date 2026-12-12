@@ -196,12 +196,12 @@ function MemberGroup({ title, icon, members, isCore, onEdit, onDeactivate, curre
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="font-semibold text-[#343C6A] text-sm truncate">{m.full_name}</span>
-                    {m.id === currentId && <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-1.5 py-0.5 rounded-full font-medium">You</span>}
+                    {m.id === currentId && <span className="text-xs bg-[#E8F4FB] text-[#0070A2] px-1.5 py-0.5 rounded-full font-medium">You</span>}
                   </div>
                   <div className="text-xs text-[#718EBF] truncate">{m.email}</div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     <span className="text-xs bg-[#F5F7FA] text-[#718EBF] px-2 py-0.5 rounded-full font-medium">{getRoleLabel(m.role)}</span>
-                    {m.portfolio && <span className="text-xs bg-[#E8EDFF] text-[#1814F3] px-2 py-0.5 rounded-full font-medium">{getPortfolioLabel(m.portfolio)}</span>}
+                    {m.portfolio && <span className="text-xs bg-[#E8F4FB] text-[#0070A2] px-2 py-0.5 rounded-full font-medium">{getPortfolioLabel(m.portfolio)}</span>}
                   </div>
                 </div>
               </div>
