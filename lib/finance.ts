@@ -186,17 +186,23 @@ export function summarise(entries: Entry[], year: number) {
 }
 export type Summary = ReturnType<typeof summarise>
 
+/** An estimate with this name says what an agreed deal could grow to. Only the part above the agreed fee is added, so it fades out as the fee rises. */
+export const possibleTotal = (sponsor: string) => `${sponsor}: possible total`
 /** Sponsor income to expect. Each step adds deals that are less certain, and deals without a price are only listed. */
 export function outlook(list: Prospect[], estimates: PlanLine[] = []) {
   const priced = list.map((p) => {
     const fee = feeOf(p.package), guess = fee ? undefined : estimates.find((e) => e.name === p.name)
-    return { ...p, guess, fee: fee ?? (guess?.amount ? { amount: guess.amount, firm: false } : null) }
+    return { ...p, guess, agreed: null as number | null, fee: fee ?? (guess?.amount ? { amount: guess.amount, firm: false } : null) }
+  })
+  const extra = priced.flatMap((p) => {
+    const guess = estimates.find((e) => e.name === possibleTotal(p.name)), more = guess && p.fee ? sum([guess.amount, -p.fee.amount]) : 0
+    return guess && more > 0 ? [{ ...p, id: guess.id, guess, agreed: p.fee!.amount, fee: { amount: more, firm: false } }] : []
   })
   const signed = (p: { status: string }) => p.status === 'signed'
   const groups = {
     confirmed: priced.filter((p) => signed(p) && p.fee?.firm),
     likely: priced.filter((p) => p.fee && ((signed(p) && !p.fee.firm) || p.status === 'in_discussion')),
-    possible: priced.filter((p) => p.fee && !signed(p) && p.status !== 'in_discussion'),
+    possible: [...priced.filter((p) => p.fee && !signed(p) && p.status !== 'in_discussion'), ...extra],
     unpriced: priced.filter((p) => !p.fee),
   }
   const add = (l: { fee: { amount: number } | null }[]) => sum(l.map((p) => p.fee?.amount ?? 0))
