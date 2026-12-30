@@ -1,73 +1,73 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect, notFound } from 'next/navigation'
-import { PortfolioClient } from './portfolio-client'
-import { PORTFOLIO_LABELS, type Portfolio } from '@/types'
-import type { Profile } from '@/types'
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { Card } from '@/components/ui/card'
+import { MeetingList, NewMeeting } from '@/components/meetings/meeting-list'
+import { loadSession, loadTasks } from '@/lib/session'
+import { UNIT, meetingGroupsFor, taskInUnit, visibleUnits, type UnitId } from '@/lib/org'
+import { cn } from '@/lib/utils'
+import { PortfolioTasks } from '../portfolio-tasks'
+import type { Meeting, MeetingGroup, Portfolio, TaskStatus } from '@/types'
 
-const VALID_PORTFOLIOS = ['marketing', 'sponsorship', 'events', 'publications']
+export default async function PortfolioPage({ params, searchParams }: {
+  params: Promise<{ portfolio: string }>; searchParams: Promise<{ tab?: string; team?: string }>
+}) {
+  const { portfolio } = await params, { tab, team } = await searchParams
+  // Marketing and Publications now sit inside Operations.
+  if (portfolio === 'marketing' || portfolio === 'publications') redirect(`/portfolios/operations?team=${portfolio}`)
 
-export default async function PortfolioPage({ params }: { params: Promise<{ portfolio: string }> }) {
-  const { portfolio } = await params
-  if (!VALID_PORTFOLIOS.includes(portfolio)) notFound()
+  const session = await loadSession(), { supabase, me, people } = session
+  const isCoreSpace = portfolio === 'core'
+  const groups = meetingGroupsFor(me)
+  if (isCoreSpace ? !groups.includes('core') : !(portfolio in UNIT) || !visibleUnits(me).includes(portfolio as UnitId)) notFound()
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const hasMeetings = groups.includes(portfolio as MeetingGroup)
+  const showMeetings = isCoreSpace || (tab === 'meetings' && hasMeetings)
+  const [tasks, { data: meetingRows }, { data: checklist }] = await Promise.all([
+    loadTasks(session),
+    showMeetings ? supabase.from('meetings').select('*').eq('group_key', portfolio) : Promise.resolve({ data: [] }),
+    isCoreSpace || !UNIT[portfolio as UnitId].teams.length ? Promise.resolve({ data: [] })
+      : supabase.from('event_tasks').select('id,status,event:events(id,name,event_date)').in('portfolio', UNIT[portfolio as UnitId].teams as Portfolio[]),
+  ])
+  const meetings = (meetingRows ?? []) as Meeting[]
 
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
-  if (!profile) redirect('/login')
-
-  // Members in this portfolio — includes role-based overrides:
-  // VPI (vp_internals) → events, VPE (vp_externals) → sponsorship, VPO (vp_operations) → marketing & publications
-  const PORTFOLIO_EXTRA_ROLES: Record<string, string[]> = {
-    events: ['vp_internals'],
-    sponsorship: ['vp_externals'],
-    marketing: ['vp_operations'],
-    publications: ['vp_operations'],
+  const events = new Map<string, { id: string; name: string; done: number; total: number }>()
+  for (const row of (checklist ?? []) as unknown as { status: TaskStatus; event: { id: string; name: string } | null }[]) {
+    if (!row.event) continue
+    const e = events.get(row.event.id) ?? { ...row.event, done: 0, total: 0 }
+    e.total++; if (row.status === 'completed') e.done++
+    events.set(e.id, e)
   }
-  const extraRoles = PORTFOLIO_EXTRA_ROLES[portfolio] ?? []
-  const orFilter = extraRoles.length > 0
-    ? `portfolio.eq.${portfolio},${extraRoles.map((r) => `role.eq.${r}`).join(',')}`
-    : `portfolio.eq.${portfolio}`
 
-  const { data: members } = await supabase
-    .from('profiles')
-    .select('*')
-    .or(orFilter)
-    .eq('status', 'active')
-    .order('full_name')
-
-  // All tasks in this portfolio
-  const { data: tasks } = await supabase
-    .from('tasks')
-    .select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role)')
-    .eq('portfolio', portfolio)
-    .order('due_date', { ascending: true })
-
-  // All event tasks in this portfolio
-  const { data: eventTasks } = await supabase
-    .from('event_tasks')
-    .select('*, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), event:events(id,name,event_date)')
-    .eq('portfolio', portfolio)
-    .order('deadline', { ascending: true })
-
-  // Sponsor tasks (only for sponsorship portfolio)
-  const { data: sponsorTasks } = portfolio === 'sponsorship'
-    ? await supabase
-        .from('sponsor_tasks')
-        .select('*, assignee:profiles!sponsor_tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), sponsor:sponsors(id,name)')
-        .order('due_date', { ascending: true })
-    : { data: null }
-
+  const tabs = isCoreSpace ? [] : [
+    { href: `/portfolios/${portfolio}`, label: 'People & tasks', on: !showMeetings },
+    ...(hasMeetings ? [{ href: `/portfolios/${portfolio}?tab=meetings`, label: 'Meetings', on: showMeetings }] : []),
+    ...(portfolio === 'sponsorship' ? [{ href: '/sponsors', label: 'Sponsor tracker', on: false }] : []),
+  ]
   return (
-    <PortfolioClient
-      portfolio={portfolio as Portfolio}
-      portfolioLabel={PORTFOLIO_LABELS[portfolio as Portfolio]}
-      members={(members ?? []) as Profile[]}
-      tasks={tasks ?? []}
-      eventTasks={(eventTasks ?? []) as any}
-      sponsorTasks={(sponsorTasks ?? []) as any}
-      currentProfile={profile as Profile}
-    />
+    <div className="space-y-5">
+      {tabs.length > 1 && (
+        <nav aria-label="Portfolio sections" className="inline-flex rounded-lg bg-[#EEF3F8] p-0.5">
+          {tabs.map((t) => <Link key={t.label} href={t.href} aria-current={t.on ? 'page' : undefined}
+            className={cn('rounded-md px-3 py-1.5 text-sm font-semibold', t.on ? 'bg-white text-[#0070A2] shadow-sm' : 'text-[#5B76A6] hover:text-[#343C6A]')}>{t.label}</Link>)}
+        </nav>
+      )}
+      {showMeetings ? <>
+        <NewMeeting groups={[portfolio as MeetingGroup]} people={people} meetings={meetings} />
+        <MeetingList meetings={meetings} tasks={tasks} empty="No meetings yet. Create the first one to set an agenda, take notes and assign actionables." />
+      </> : <>
+        <PortfolioTasks key={team ?? ''} unit={portfolio as UnitId} team={team as Portfolio | undefined} me={me} people={people}
+          tasks={tasks.filter((t) => taskInUnit(t, portfolio as UnitId, people))} />
+        {events.size > 0 && (
+          <Card className="p-5">
+            <h2 className="mb-3 text-base font-semibold text-[#343C6A]">Event checklists</h2>
+            <ul className="space-y-2">{[...events.values()].map((e) => (
+              <li key={e.id}><Link href={`/events/${e.id}`} className="flex items-center gap-3 text-sm text-[#343C6A] hover:text-[#0070A2]">
+                <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span><span className="text-xs text-[#5B76A6]">{e.done}/{e.total} done</span>
+              </Link></li>))}
+            </ul>
+          </Card>
+        )}
+      </>}
+    </div>
   )
 }

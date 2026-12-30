@@ -1,308 +1,156 @@
 'use client'
-import { useState, useMemo } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { Card, CardContent } from '@/components/ui/card'
+import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { Plus, ChevronLeft, ChevronRight, Trash2, AlertTriangle } from 'lucide-react'
+import { ConfirmButton, ErrorNote, NativeSelect, fieldLabel } from '@/components/ui/native'
 import { cn } from '@/lib/utils'
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameMonth, isSameDay, isToday, addMonths, subMonths } from 'date-fns'
-import type { CalendarEvent, Profile } from '@/types'
+import { send } from '@/lib/api'
+import { addDays, fmtDay, fmtTime, today } from '@/lib/org'
+import type { CalendarEvent } from '@/types'
 
-const KIND_CONFIG = {
-  key: { label: 'Key date', color: 'bg-[#0070A2]', dot: 'bg-[#0070A2]', text: 'text-white' },
-  usyd: { label: 'USYD event', color: 'bg-[#FF4B4A]', dot: 'bg-[#FF4B4A]', text: 'text-white' },
-  national: { label: 'National chapter', color: 'bg-[#16DBAA]', dot: 'bg-[#16DBAA]', text: 'text-white' },
-  meeting: { label: 'Meeting', color: 'bg-[#FFBB38]', dot: 'bg-[#FFBB38]', text: 'text-white' },
-  task: { label: 'My task', color: 'bg-[#718EBF]', dot: 'bg-[#718EBF]', text: 'text-white' },
-  event_task: { label: 'Event task', color: 'bg-[#9B8FD4]', dot: 'bg-[#9B8FD4]', text: 'text-white' },
+type Kind = 'meeting' | 'task' | 'sponsor' | 'usyd' | 'key' | 'national'
+export interface CalItem {
+  id: string; kind: Kind; date: string; time: string | null; title: string; sub: string | null
+  href?: string; late?: boolean; entry?: CalendarEvent; editable?: boolean
 }
+const KINDS: Record<Kind, { filter: string; label: string; color: string }> = {
+  meeting: { filter: 'My meetings', label: 'Meeting', color: '#9B8FD4' },
+  task: { filter: 'My tasks due', label: 'Task', color: '#343C6A' },
+  sponsor: { filter: 'Sponsor follow-ups', label: 'Sponsor', color: '#E09600' },
+  usyd: { filter: 'USYD events', label: 'USYD event', color: '#0070A2' },
+  key: { filter: 'Key dates', label: 'Key date', color: '#0B8468' },
+  national: { filter: 'Other chapters', label: 'Other chapter', color: '#C4588A' },
+}
+const DEFAULT_ON: Kind[] = ['meeting', 'task', 'sponsor', 'usyd', 'key']
+const BLANK = { id: '', title: '', event_date: '', event_time: '', kind: 'key', description: '' }
 
-export function CalendarClient({ initialCalEvents, meetings, events, userTasks, userEventTasks, currentProfile }: {
-  initialCalEvents: CalendarEvent[]
-  meetings: { id: string; title: string; meeting_date: string; meeting_time: string | null; location: string | null }[]
-  events: { id: string; name: string; event_date: string; location: string | null }[]
-  userTasks: { id: string; title: string; due_date: string; status: string; portfolio: string }[]
-  userEventTasks: { id: string; action_item: string; deadline: string; status: string; portfolio: string; event: { id: string; name: string } | null }[]
-  currentProfile: Profile
-}) {
-  const supabase = createClient()
-  const [calEvents, setCalEvents] = useState<CalendarEvent[]>(initialCalEvents)
-  const [currentMonth, setCurrentMonth] = useState(new Date())
-  const [selectedDay, setSelectedDay] = useState<Date | null>(new Date())
-  const [showAdd, setShowAdd] = useState(false)
-  const [adding, setAdding] = useState(false)
-  const [form, setForm] = useState({ title: '', event_date: '', event_time: '', kind: 'key', description: '' })
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+export function CalendarClient({ items, showSponsors }: { items: CalItem[]; showSponsors: boolean }) {
+  const router = useRouter()
+  const [on, setOn] = useState<Kind[]>(DEFAULT_ON)
+  const [selected, setSelected] = useState(today()), [month, setMonth] = useState(today().slice(0, 7))
+  const [form, setForm] = useState<typeof BLANK | null>(null)
+  const [saving, setSaving] = useState(false), [error, setError] = useState<string | null>(null)
 
-  // Combine all event sources for display
-  const allEvents = useMemo(() => {
-    const cal = calEvents.map((e) => ({ ...e, _type: 'cal' as const }))
-    const meet = meetings.map((m) => ({
-      id: m.id, title: m.title, event_date: m.meeting_date, event_time: m.meeting_time,
-      kind: 'meeting' as const, description: m.location, _type: 'meeting' as const,
-      created_by: null, google_event_id: null, created_at: '',
-    }))
-    const ev = events.map((e) => ({
-      id: e.id, title: e.name, event_date: e.event_date, event_time: null,
-      kind: 'key' as const, description: e.location, _type: 'event' as const,
-      created_by: null, google_event_id: null, created_at: '',
-    }))
-    const tasks = userTasks.map((t) => ({
-      id: t.id, title: t.title, event_date: t.due_date, event_time: null,
-      kind: 'task' as const, description: t.portfolio, _type: 'task' as const,
-      created_by: null, google_event_id: null, created_at: '',
-    }))
-    const etasks = userEventTasks.map((t) => ({
-      id: t.id, title: t.action_item, event_date: t.deadline, event_time: null,
-      kind: 'event_task' as const, description: t.event?.name ?? null, _type: 'event_task' as const,
-      created_by: null, google_event_id: null, created_at: '',
-    }))
-    return [...cal, ...meet, ...ev, ...tasks, ...etasks]
-  }, [calEvents, meetings, events, userTasks, userEventTasks])
-
-  const calDays = useMemo(() => {
-    const start = startOfWeek(startOfMonth(currentMonth), { weekStartsOn: 1 })
-    const end = endOfWeek(endOfMonth(currentMonth), { weekStartsOn: 1 })
-    return eachDayOfInterval({ start, end })
-  }, [currentMonth])
-
-  const eventsOnDay = (day: Date) =>
-    allEvents.filter((e) => isSameDay(new Date(e.event_date), day))
-
-  const selectedDayEvents = selectedDay ? eventsOnDay(selectedDay) : []
-
-  async function deleteCalEvent(id: string) {
-    const res = await fetch('/api/calendar-events', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id }),
-    })
-    if (res.ok) {
-      setCalEvents((prev) => prev.filter((e) => e.id !== id))
-    }
-    setDeleteTarget(null)
+  useEffect(() => {
+    try { const s = JSON.parse(localStorage.getItem('calendar-filters') ?? 'null'); if (Array.isArray(s)) setOn(s.filter((k) => k in KINDS)) } catch {}
+  }, [])
+  function toggle(k: Kind) {
+    const next = on.includes(k) ? on.filter((x) => x !== k) : [...on, k]
+    setOn(next)
+    try { localStorage.setItem('calendar-filters', JSON.stringify(next)) } catch {}
+  }
+  function shift(n: number) {
+    const [y, m] = month.split('-').map(Number)
+    setMonth(new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7))
   }
 
-  async function addEvent(e: React.FormEvent) {
+  const visible = useMemo(() => items.filter((i) => on.includes(i.kind))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '99').localeCompare(b.time ?? '99')), [items, on])
+  const days = useMemo(() => {
+    const first = `${month}-01`, lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7
+    const [y, m] = month.split('-').map(Number), count = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    return Array.from({ length: Math.ceil((lead + count) / 7) * 7 }, (_, i) => addDays(first, i - lead))
+  }, [month])
+  const on_day = (d: string) => visible.filter((i) => i.date === d)
+  const color = (i: CalItem) => i.late || (i.kind === 'task' && i.date < today()) ? '#C42B2A' : KINDS[i.kind].color
+
+  async function save(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.title || !form.event_date) return
-    setAdding(true)
-    const { data } = await supabase.from('calendar_events').insert({
-      title: form.title,
-      event_date: form.event_date,
-      event_time: form.event_time || null,
-      kind: form.kind,
-      description: form.description || null,
-      created_by: currentProfile.id,
-    }).select().single()
-    if (data) {
-      setCalEvents((prev) => [...prev, data as CalendarEvent])
-      setForm({ title: '', event_date: '', event_time: '', kind: 'key', description: '' })
-      setShowAdd(false)
-    }
-    setAdding(false)
+    if (!form) return
+    setSaving(true)
+    const { error } = await send(form.id ? 'PATCH' : 'POST', '/api/calendar-events', { ...form, tbc: false })
+    setSaving(false); setError(error)
+    if (!error) { setSelected(form.event_date); setMonth(form.event_date.slice(0, 7)); setForm(null); router.refresh() }
   }
-
-  const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  function open(i: CalItem) {
+    if (i.href) return router.push(i.href)
+    if (i.entry && i.editable) setForm({ id: i.id, title: i.title, event_date: i.date, event_time: fmtTime(i.time), kind: i.entry.kind, description: i.entry.description ?? '' })
+  }
+  const row = (i: CalItem) => (
+    <button key={i.kind + i.id} type="button" onClick={() => open(i)} disabled={!i.href && !i.editable}
+      className="flex w-full items-start gap-3 rounded-xl p-2.5 text-left hover:bg-[#F5F7FA] disabled:cursor-default disabled:hover:bg-transparent">
+      <span className="mt-1 h-8 w-1 flex-shrink-0 rounded-full" style={{ background: color(i) }} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium text-[#343C6A]">{i.title}</span>
+        <span className="block text-xs text-[#5B76A6]">{[KINDS[i.kind].label, i.date !== selected && fmtDay(i.date), fmtTime(i.time)].filter(Boolean).join(' · ')}</span>
+        {i.sub && <span className="block text-xs text-[#5B76A6]">{i.sub}</span>}
+      </span>
+    </button>
+  )
+  const dayItems = on_day(selected), coming = visible.filter((i) => i.date > selected).slice(0, 8)
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-[#718EBF]">Internal exec calendar</p>
-        </div>
-        <Button onClick={() => setShowAdd(true)} className="gap-2">
-          <Plus className="h-4 w-4" /> Add event
-        </Button>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        {(Object.keys(KINDS) as Kind[]).filter((k) => k !== 'sponsor' || showSponsors).map((k) => {
+          const n = items.filter((i) => i.kind === k && i.date >= today()).length
+          return (
+            <button key={k} type="button" aria-pressed={on.includes(k)} onClick={() => toggle(k)}
+              className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium', on.includes(k) ? 'border-[#B8C9DA] bg-white text-[#343C6A]' : 'border-transparent bg-[#EEF3F8] text-[#718EBF]')}>
+              <span className="h-2 w-2 rounded-full" style={{ background: on.includes(k) ? KINDS[k].color : '#B8C9DA' }} />{KINDS[k].filter}{n > 0 && <span className="text-[#5B76A6]">{n}</span>}
+            </button>
+          )
+        })}
+        <Button className="ml-auto" onClick={() => { setError(null); setForm({ ...BLANK, event_date: selected }) }}><Plus className="h-4 w-4" />Add date</Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Calendar grid */}
-        <div className="lg:col-span-2">
-          <Card>
-            <CardContent className="p-4">
-              {/* Month nav */}
-              <div className="flex items-center justify-between mb-4">
-                <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-1.5 rounded-lg hover:bg-[#F5F7FA] transition-colors">
-                  <ChevronLeft className="h-4 w-4" />
+      {form && (
+        <form onSubmit={save} className="space-y-3 rounded-2xl border border-[#D0DDE8] bg-[#F9FBFD] p-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="min-w-[200px] flex-1"><span className={fieldLabel}>Title</span><Input autoFocus required placeholder="e.g. AGM or USU grant deadline" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+            <label><span className={fieldLabel}>Date</span><Input type="date" required className="w-40" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></label>
+            <label><span className={fieldLabel}>Time</span><Input type="time" className="w-32" value={form.event_time} onChange={(e) => setForm({ ...form, event_time: e.target.value })} /></label>
+            <label><span className={fieldLabel}>Type</span><NativeSelect value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+              <option value="key">Key date</option><option value="usyd">USYD event</option><option value="national">Other chapter event</option></NativeSelect></label>
+          </div>
+          <label className="block"><span className={fieldLabel}>Notes</span><Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+          <div className="flex items-center gap-2">
+            {form.id && <ConfirmButton label="Delete" onConfirm={async () => {
+              const { error } = await send('DELETE', '/api/calendar-events', { id: form.id })
+              setError(error); if (!error) { setForm(null); router.refresh() }
+            }} />}
+            <Button type="button" variant="outline" className="ml-auto" onClick={() => setForm(null)}>Cancel</Button>
+            <Button type="submit" disabled={saving}>{saving ? 'Saving…' : form.id ? 'Save changes' : 'Add'}</Button>
+          </div>
+          <ErrorNote>{error}</ErrorNote>
+        </form>
+      )}
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <Card className="p-4 lg:col-span-2">
+          <div className="mb-3 flex items-center gap-1">
+            <h2 className="mr-auto font-semibold text-[#343C6A]">{fmtDay(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
+            <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="sm" onClick={() => { setSelected(today()); setMonth(today().slice(0, 7)) }}>Today</Button>
+            <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Button>
+          </div>
+          <div className="grid grid-cols-7">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d} className="py-1 text-center text-xs font-semibold text-[#5B76A6]">{d}</div>)}</div>
+          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl bg-[#E2EBF4]">
+            {days.map((d) => {
+              const list = on_day(d)
+              return (
+                <button key={d} type="button" onClick={() => setSelected(d)} aria-label={`${fmtDay(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${list.length} items`}
+                  className={cn('flex min-h-[48px] min-w-0 flex-col p-1 text-left sm:min-h-[88px] sm:p-1.5', d === selected ? 'bg-[#E8F4FB]' : 'bg-white hover:bg-[#F5F7FA]', !d.startsWith(month) && 'opacity-40')}>
+                  <span className={cn('mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium', d === today() ? 'bg-[#0070A2] text-white' : 'text-[#5B76A6]')}>{Number(d.slice(8))}</span>
+                  <span className="hidden flex-col gap-0.5 sm:flex">
+                    {list.slice(0, 3).map((i) => <span key={i.kind + i.id} className="truncate rounded px-1 text-[11px] leading-4 text-white" style={{ background: color(i) }}>{i.title}</span>)}
+                    {list.length > 3 && <span className="text-[11px] text-[#5B76A6]">+{list.length - 3} more</span>}
+                  </span>
+                  <span className="flex gap-0.5 sm:hidden">{list.slice(0, 4).map((i) => <span key={i.kind + i.id} className="h-1.5 w-1.5 rounded-full" style={{ background: color(i) }} />)}</span>
                 </button>
-                <h2 className="font-semibold text-[#343C6A]">{format(currentMonth, 'MMMM yyyy')}</h2>
-                <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-1.5 rounded-lg hover:bg-[#F5F7FA] transition-colors">
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* DOW headers */}
-              <div className="grid grid-cols-7 mb-2">
-                {DOW.map((d) => (
-                  <div key={d} className="text-center text-xs font-semibold text-slate-400 py-1">{d}</div>
-                ))}
-              </div>
-
-              {/* Days */}
-              <div className="grid grid-cols-7 gap-px bg-slate-100 rounded-xl overflow-hidden">
-                {calDays.map((day) => {
-                  const dayEvents = eventsOnDay(day)
-                  const inMonth = isSameMonth(day, currentMonth)
-                  const today = isToday(day)
-                  const selected = selectedDay && isSameDay(day, selectedDay)
-
-                  return (
-                    <button
-                      key={day.toISOString()}
-                      onClick={() => setSelectedDay(day)}
-                      className={cn(
-                        'bg-white p-1 sm:p-1.5 min-h-[44px] sm:min-h-[80px] text-left transition-colors flex flex-col',
-                        !inMonth && 'opacity-30',
-                        selected && 'bg-[#E8F4FB]',
-                        'hover:bg-[#F5F7FA]'
-                      )}
-                    >
-                      <span className={cn(
-                        'inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full text-xs font-medium mb-0.5 sm:mb-1',
-                        today && 'bg-[#0070A2] text-white',
-                        !today && 'text-[#718EBF]'
-                      )}>
-                        {format(day, 'd')}
-                      </span>
-                      {/* Desktop: show event label pills */}
-                      <div className="hidden sm:flex flex-col gap-0.5">
-                        {dayEvents.slice(0, 2).map((e) => {
-                          const cfg = KIND_CONFIG[e.kind as keyof typeof KIND_CONFIG]
-                          return (
-                            <div key={e.id} className={`text-xs px-1 py-0.5 rounded truncate ${cfg.color} ${cfg.text}`}>
-                              {e.title}
-                            </div>
-                          )
-                        })}
-                        {dayEvents.length > 2 && (
-                          <div className="text-xs text-slate-400 pl-1">+{dayEvents.length - 2}</div>
-                        )}
-                      </div>
-                      {/* Mobile: show dots only */}
-                      {dayEvents.length > 0 && (
-                        <div className="flex sm:hidden gap-0.5 flex-wrap mt-0.5">
-                          {dayEvents.slice(0, 3).map((e) => {
-                            const cfg = KIND_CONFIG[e.kind as keyof typeof KIND_CONFIG]
-                            return <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
-                          })}
-                        </div>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Selected day panel */}
-        <div>
-          <Card>
-            <CardContent className="p-4">
-              <h3 className="font-semibold text-[#343C6A] mb-3">
-                {selectedDay ? format(selectedDay, 'EEEE, d MMMM') : 'Select a day'}
-              </h3>
-              {selectedDayEvents.length === 0 ? (
-                <p className="text-sm text-slate-300 text-center py-8">Nothing scheduled</p>
-              ) : (
-                <div className="space-y-2">
-                  {selectedDayEvents.map((e) => {
-                    const cfg = KIND_CONFIG[e.kind as keyof typeof KIND_CONFIG]
-                    return (
-                      <div key={e.id} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50">
-                        <span className={`mt-0.5 h-2.5 w-2.5 rounded-full flex-shrink-0 ${cfg.dot}`} />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-[#343C6A]">{e.title}</div>
-                          {e.event_time && <div className="text-xs text-[#718EBF] mt-0.5">{e.event_time}</div>}
-                          {e.description && <div className="text-xs text-[#718EBF]">{e.description}</div>}
-                          <div className="text-xs text-slate-400 mt-1">{cfg.label}</div>
-                        </div>
-                        {e._type === 'cal' && (
-                          <button
-                            onClick={() => setDeleteTarget(e.id)}
-                            className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded flex-shrink-0"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+              )
+            })}
+          </div>
+        </Card>
+        <Card className="self-start p-4">
+          <h3 className="mb-2 font-semibold text-[#343C6A]">{fmtDay(selected, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+          {dayItems.length ? dayItems.map(row) : <p className="py-3 text-sm text-[#5B76A6]">Nothing on this day.</p>}
+          {coming.length > 0 && <><h3 className="mb-2 mt-4 font-semibold text-[#343C6A]">Coming up</h3>{coming.map(row)}</>}
+        </Card>
       </div>
-
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <div className="flex items-center gap-3 mb-1">
-              <div className="rounded-full bg-[#FFE0EB] p-2">
-                <AlertTriangle className="h-5 w-5 text-[#FF4B4A]" />
-              </div>
-              <DialogTitle>Delete event?</DialogTitle>
-            </div>
-          </DialogHeader>
-          <p className="text-sm text-[#718EBF]">This calendar event will be permanently deleted.</p>
-          <DialogFooter className="mt-2">
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-            <Button
-              className="bg-[#FF4B4A] hover:bg-[#e63e3d] text-white"
-              onClick={() => deleteTarget && deleteCalEvent(deleteTarget)}
-            >
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Add calendar event</DialogTitle></DialogHeader>
-          <form onSubmit={addEvent} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Title *</label>
-              <Input placeholder="e.g. AGM deadline" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} required />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Date *</label>
-                <Input type="date" value={form.event_date} onChange={(e) => setForm((p) => ({ ...p, event_date: e.target.value }))} required />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Time</label>
-                <Input type="time" value={form.event_time} onChange={(e) => setForm((p) => ({ ...p, event_time: e.target.value }))} />
-              </div>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Type</label>
-              <Select value={form.kind} onValueChange={(v) => setForm((p) => ({ ...p, kind: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="key">Key date</SelectItem>
-                  <SelectItem value="usyd">USYD event</SelectItem>
-                  <SelectItem value="national">National chapter event</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Notes</label>
-              <Input placeholder="Optional notes" value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowAdd(false)}>Cancel</Button>
-              <Button type="submit" disabled={adding || !form.title || !form.event_date}>{adding ? 'Adding...' : 'Add event'}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }
