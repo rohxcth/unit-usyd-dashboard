@@ -10,7 +10,7 @@ export const isCategory = (v: unknown): v is Category => typeof v === 'string' &
 
 export interface Entry { id: string; happened_on: string; description: string; amount: number; category: Category; event_id: string | null; note: string | null; receipt_url: string | null; cost_type: CostType | null; for_year: number | null }
 export type CostType = 'fixed' | 'variable'
-export interface PlanLine { id: string; year: number; section: 'fixed' | 'event' | 'other' | 'reserve'; name: string; amount: number; note: string | null; position: number }
+export interface PlanLine { id: string; year: number; section: 'fixed' | 'event' | 'other' | 'reserve' | 'income'; name: string; amount: number; note: string | null; position: number }
 export interface Prospect { id: string; name: string; status: string; package: string | null; payment_status: string | null }
 export interface Start { balance: number; on_date: string }
 export interface SponsorMoney { id: string; name: string; package: string | null; invoice_status: string | null; payment_status: string | null }
@@ -187,8 +187,11 @@ export function summarise(entries: Entry[], year: number) {
 export type Summary = ReturnType<typeof summarise>
 
 /** Sponsor income to expect. Each step adds deals that are less certain, and deals without a price are only listed. */
-export function outlook(list: Prospect[]) {
-  const priced = list.map((p) => ({ ...p, fee: feeOf(p.package) }))
+export function outlook(list: Prospect[], estimates: PlanLine[] = []) {
+  const priced = list.map((p) => {
+    const fee = feeOf(p.package), guess = fee ? undefined : estimates.find((e) => e.name === p.name)
+    return { ...p, guess, fee: fee ?? (guess?.amount ? { amount: guess.amount, firm: false } : null) }
+  })
   const signed = (p: { status: string }) => p.status === 'signed'
   const groups = {
     confirmed: priced.filter((p) => signed(p) && p.fee?.firm),

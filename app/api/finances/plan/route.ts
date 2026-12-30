@@ -1,6 +1,6 @@
 import { fail, result, withUser } from '@/lib/route'
 
-const SECTIONS = ['fixed', 'event', 'other', 'reserve']
+const SECTIONS = ['fixed', 'event', 'other', 'reserve', 'income']
 
 /** Adds a budget line, or changes one when an id is sent. */
 export async function POST(request: Request) {

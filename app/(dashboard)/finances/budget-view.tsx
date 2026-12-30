@@ -19,7 +19,7 @@ export function BudgetView({ entries, plan, prospects, start, now, year, thisYea
   const router = useRouter(), fy = fyName(year)
   const [level, setLevel] = useState<'confirmed' | 'likely' | 'possible'>('likely'), [error, setError] = useState<string | null>(null), [adding, setAdding] = useState<string | null>(null)
   if (!plan.length && year !== thisYear) return <Card className="p-10 text-center text-sm text-muted">There is no budget for {fy}. Choose {fyName(thisYear)} above.</Card>
-  const o = outlook(prospects), total = (k: string) => sum(plan.filter((p) => p.section === k).map((p) => p.amount))
+  const o = outlook(prospects, plan.filter((p) => p.section === 'income')), total = (k: string) => sum(plan.filter((p) => p.section === k).map((p) => p.amount))
   const costs = sum([total('fixed'), total('event'), total('other')]), reserve = total('reserve')
   const opening = balanceOf(start, entries.filter((e) => yearOf(e) < year)) ?? 0
   const left = (income: number) => sum([opening, income, -costs, -reserve]), income = o[level]
@@ -29,6 +29,9 @@ export function BudgetView({ entries, plan, prospects, start, now, year, thisYea
     setError(error); if (!error) { setAdding(null); router.refresh() }
   }
   const step = 'flex justify-between gap-4 border-b border-rule py-2 text-sm text-ink'
+  const guessBox = (p: (typeof o.groups.unpriced)[number]) => (
+    <Input key={p.guess?.amount ?? 'none'} type="number" min="0" step="1" placeholder="$" aria-label={`Estimate for ${p.name}`} className="h-8 w-24 text-right" defaultValue={p.guess?.amount || ''}
+      onBlur={(e) => { const n = Number(e.target.value || 0); if (n !== (p.guess?.amount ?? 0)) call('POST', p.guess ? { id: p.guess.id, amount: n } : { year, section: 'income', name: p.name, amount: n }) }} />)
   const line = (p: PlanLine) => (
     <li key={p.id} className="flex items-center gap-3 border-b border-rule py-1.5 text-sm last:border-0">
       <span className="min-w-0 flex-1 text-ink">{p.name}{p.note && <span className="block text-xs text-muted">{p.note}</span>}</span>
@@ -58,8 +61,10 @@ export function BudgetView({ entries, plan, prospects, start, now, year, thisYea
         <Card className="p-5"><h2 className="text-base font-bold text-ink">Sponsor income</h2><p className="mb-3 text-xs text-muted">Fees and stages come from the Sponsors page, so this updates by itself. {money(now.in)} has reached the bank so far. Prize money is left out here and in the costs, because sponsors pay it on top and it goes to the winners.</p>
           {([['confirmed', 'Confirmed', o.confirmed], ['likely', 'Likely: agreed in principle or in discussion', sum([o.likely, -o.confirmed])], ['possible', 'Possible: still reviewing', sum([o.possible, -o.likely])]] as const).map(([k, l, n]) => (
             <section key={k} className="mb-4"><h3 className="flex justify-between gap-3 border-b border-line pb-1 text-sm font-bold text-ink"><span>{l}</span><span className="tabular-nums">{money(n)}</span></h3>
-              <ul>{o.groups[k].map((p) => <li key={p.id} className="flex justify-between gap-3 py-1 text-sm text-ink"><span>{p.name}</span><span className="tabular-nums">{money(p.fee!.amount)}</span></li>)}</ul></section>))}
-          {o.groups.unpriced.length > 0 && <p className="text-xs text-muted">Not counted because no fee is set yet: {o.groups.unpriced.map((p) => p.name).join(', ')}.</p>}
+              <ul>{o.groups[k].map((p) => <li key={p.id} className="flex items-center justify-between gap-3 py-1 text-sm text-ink"><span>{p.name}{p.guess && <span className="block text-xs text-muted">Estimate, no fee agreed. {p.guess.note}</span>}</span>{p.guess && canEdit ? guessBox(p) : <span className="tabular-nums">{money(p.fee!.amount)}</span>}</li>)}</ul></section>))}
+          {o.groups.unpriced.length > 0 && <section><h3 className="border-b border-line pb-1 text-sm font-bold text-ink">Talking to us, no fee yet</h3>
+            <p className="py-1 text-xs text-muted">Not counted.{canEdit && ' Type an estimate to include one.'} A fee on the Sponsors page replaces the estimate.</p>
+            <ul>{o.groups.unpriced.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 py-1 text-sm text-ink"><span>{p.name}</span>{canEdit && guessBox(p)}</li>)}</ul></section>}
         </Card>
         {SECTIONS.map(([k, l]) => <Card key={k} className={cn('p-5', k === 'event' && 'xl:row-span-2')}>
           <div className="mb-2 flex flex-wrap items-center gap-3"><h2 className="flex-1 text-base font-bold text-ink">{l}, {money(total(k))}</h2><span className="text-xs text-muted">{money(spent[k])} spent so far</span></div>
