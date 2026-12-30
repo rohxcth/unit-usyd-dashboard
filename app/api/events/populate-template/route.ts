@@ -1,11 +1,11 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { addDays, format } from 'date-fns'
 
 export async function POST(request: Request) {
   try {
     const { eventId, eventDate } = await request.json()
-    const supabase = createServiceClient()
+    const supabase = await createClient()
 
     // Get all template tasks
     const { data: templates } = await supabase

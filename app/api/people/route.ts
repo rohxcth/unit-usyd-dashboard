@@ -1,21 +1,8 @@
-import { createServiceClient } from '@/lib/supabase/server'
-import { NextResponse } from 'next/server'
+import { fail, pick, result, withUser } from '@/lib/route'
 
 export async function PATCH(request: Request) {
-  try {
-    const { profileId, ...updates } = await request.json()
-    if (!profileId) return NextResponse.json({ error: 'Missing profileId' }, { status: 400 })
-
-    const supabase = createServiceClient()
-    const { error } = await supabase.from('profiles').update(updates).eq('id', profileId)
-
-    if (error) {
-      console.error('[PATCH /api/people] error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('[PATCH /api/people] unexpected error:', err)
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
-  }
+  const { profileId, ...body } = await request.json()
+  if (!profileId) return fail('Missing profileId')
+  return withUser(async ({ supabase }) => result(await supabase.from('profiles')
+    .update(pick(body, ['role', 'portfolio', 'status', 'extra_access'])).eq('id', profileId).select('id')))
 }

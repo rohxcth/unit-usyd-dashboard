@@ -42,9 +42,10 @@ export const PORTFOLIO_COLORS: Record<Portfolio, { bg: string; text: string; dot
 }
 
 export const STATUS_CONFIG: Record<TaskStatus, { label: string; bg: string; text: string }> = {
-  not_started: { label: 'Outstanding', bg: 'bg-[#F5F7FA]', text: 'text-[#718EBF]' },
-  in_progress: { label: 'Outstanding', bg: 'bg-[#F5F7FA]', text: 'text-[#718EBF]' },
-  completed: { label: 'Completed', bg: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]' },
+  not_started: { label: 'To do', bg: 'bg-[#F5F7FA]', text: 'text-[#5B76A6]' },
+  in_progress: { label: 'In progress', bg: 'bg-[#E8F4FB]', text: 'text-[#0070A2]' },
+  waiting: { label: 'Waiting on someone', bg: 'bg-[#FFF5D9]', text: 'text-[#9A6700]' },
+  completed: { label: 'Done', bg: 'bg-[#DCF5F1]', text: 'text-[#0B8468]' },
 }
 
 export function getInitials(name: string | null | undefined): string {

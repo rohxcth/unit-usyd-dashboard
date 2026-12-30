@@ -13,7 +13,11 @@ export type UserRole =
 
 export type Portfolio = 'marketing' | 'sponsorship' | 'events' | 'publications' | 'core'
 
-export type TaskStatus = 'not_started' | 'in_progress' | 'completed'
+export type TaskStatus = 'not_started' | 'in_progress' | 'waiting' | 'completed'
+
+export type TaskPriority = 'high' | 'med' | 'low'
+
+export type MeetingGroup = 'core' | 'sponsorship' | 'events' | 'operations'
 
 export type UserStatus = 'pending' | 'active' | 'inactive'
 
@@ -42,6 +46,8 @@ export interface Profile {
   role: UserRole | null
   portfolio: Portfolio | null
   status: UserStatus
+  extra_access?: string[]
+  requested_role?: UserRole | null
   created_at: string
   updated_at: string
 }
@@ -57,6 +63,21 @@ export interface Task {
   due_date: string | null
   status: TaskStatus
   is_private: boolean
+  assignee_ids: string[]
+  assignee_groups: string[]
+  priority: TaskPriority
+  done_on: string | null
+  meeting_id: string | null
+  sponsor_id: string | null
+  pipeline_stage: string | null
+  from_action: string | null
+  last_update: string | null
+  last_update_by: string | null
+  sponsor?: { id: string; name: string } | null
+  meeting?: { id: string; title: string; meeting_date: string } | null
+  // Event checklist items are shown alongside normal tasks
+  event?: { id: string; name: string } | null
+  is_event_task?: boolean
   created_at: string
   updated_at: string
   assignee?: Profile
@@ -103,9 +124,19 @@ export interface EventTask {
   assignee?: Profile
 }
 
+export interface TaskComment {
+  id: string
+  task_id: string
+  author_id: string | null
+  body: string
+  created_at: string
+}
+
 export interface Meeting {
   id: string
   title: string
+  group_key: MeetingGroup
+  attendee_ids: string[]
   meeting_date: string
   meeting_time: string | null
   location: string | null
@@ -132,6 +163,10 @@ export interface CalendarEvent {
   event_time: string | null
   kind: 'key' | 'usyd' | 'national' | 'meeting'
   description: string | null
+  chapter: string | null
+  audience: string | null
+  venue: string | null
+  tbc: boolean
   created_by: string | null
   google_event_id: string | null
   created_at: string

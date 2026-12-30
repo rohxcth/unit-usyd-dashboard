@@ -1,44 +1,25 @@
-import { createServiceClient } from '@/lib/supabase/server'
-import { NextResponse } from 'next/server'
+import { fail, pick, result, withUser } from '@/lib/route'
+
+const FIELDS = ['name', 'category', 'list', 'owner_id', 'contact_name', 'contact_email', 'contact_notes', 'follow_up_date',
+  'next_action', 'flag', 'priority', 'prospectus_file', 'date_sent', 'sent_by', 'package', 'prev_director', 'chapters',
+  'industry', 'sponsors_fmaa', 'other_societies', 'logo_url', 'notes']
 
 export async function POST(request: Request) {
-  try {
-    const body = await request.json()
-    const supabase = createServiceClient()
-    const { data, error } = await supabase
-      .from('sponsors')
-      .insert(body)
-      .select('*, owner:profiles!sponsors_owner_id_fkey(id,full_name,avatar_url)')
-      .single()
-    if (error) { console.error('[POST /api/sponsors]', error); return NextResponse.json({ error: error.message }, { status: 500 }) }
-    return NextResponse.json({ sponsor: data })
-  } catch (err) {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
-  }
+  const body = await request.json()
+  if (!body.name?.trim()) return fail('Give the firm a name')
+  return withUser(async ({ supabase }) =>
+    result(await supabase.from('sponsors').insert({ ...pick(body, FIELDS), status: 'first_draft' }).select('id')))
 }
 
 export async function PATCH(request: Request) {
-  try {
-    const { sponsorId, ...updates } = await request.json()
-    if (!sponsorId) return NextResponse.json({ error: 'Missing sponsorId' }, { status: 400 })
-    const supabase = createServiceClient()
-    const { error } = await supabase.from('sponsors').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', sponsorId)
-    if (error) { console.error('[PATCH /api/sponsors]', error); return NextResponse.json({ error: error.message }, { status: 500 }) }
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
-  }
+  const { sponsorId, ...body } = await request.json()
+  if (!sponsorId) return fail('Missing sponsorId')
+  return withUser(async ({ supabase }) => result(await supabase.from('sponsors')
+    .update({ ...pick(body, [...FIELDS, 'status']), updated_at: new Date().toISOString() }).eq('id', sponsorId).select('id')))
 }
 
 export async function DELETE(request: Request) {
-  try {
-    const { sponsorId } = await request.json()
-    if (!sponsorId) return NextResponse.json({ error: 'Missing sponsorId' }, { status: 400 })
-    const supabase = createServiceClient()
-    const { error } = await supabase.from('sponsors').delete().eq('id', sponsorId)
-    if (error) { console.error('[DELETE /api/sponsors]', error); return NextResponse.json({ error: error.message }, { status: 500 }) }
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
-  }
+  const { sponsorId } = await request.json()
+  if (!sponsorId) return fail('Missing sponsorId')
+  return withUser(async ({ supabase }) => result(await supabase.from('sponsors').delete().eq('id', sponsorId).select('id')))
 }

@@ -1,71 +1,44 @@
-import { createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { fail, pick, result, withUser } from '@/lib/route'
+import { groupMembers, personName, type Person } from '@/lib/org'
+import { sendTaskAssignedEmail } from '@/lib/resend'
+import { formatDate } from '@/lib/utils'
+
+const FIELDS = ['title', 'notes', 'assignee_ids', 'assignee_groups', 'priority', 'due_date', 'status', 'is_private']
 
 export async function POST(request: Request) {
-  try {
-    const { title, notes, assigned_to, assigned_by, portfolio, due_date, status, is_private } = await request.json()
-    if (!title || !assigned_to || !portfolio) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
-    }
-    const supabase = createServiceClient()
-    const { data, error } = await supabase
-      .from('tasks')
-      .insert({ title, notes: notes || null, assigned_to, assigned_by, portfolio, due_date: due_date || null, status: status || 'not_started', is_private: is_private || false })
-      .select('*, assignee:profiles!tasks_assigned_to_fkey(id,full_name,avatar_url,email,role), assigner:profiles!tasks_assigned_by_fkey(id,full_name,avatar_url)')
-      .single()
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  const body = await request.json()
+  return withUser(async ({ supabase, userId }) => {
+    const ids: string[] = body.assignee_ids ?? [], groups: string[] = body.assignee_groups ?? []
+    if (!body.title?.trim()) return fail('Give the task a title')
+    if (!ids.length && !groups.length) return fail('Pick at least one person or portfolio')
+
+    const { data: people } = await supabase.from('profiles').select('id,full_name,avatar_url,email,role,portfolio,status,extra_access')
+    const everyone = (people ?? []) as Person[]
+    const on = [...new Set([...ids, ...groups.flatMap((g) => groupMembers(g, everyone).map((p) => p.id))])]
+    const portfolio = body.sponsor_id ? 'sponsorship' : everyone.find((p) => p.id === on[0])?.portfolio ?? 'core'
+
+    const { data, error } = await supabase.from('tasks')
+      .insert({ ...pick(body, [...FIELDS, 'meeting_id', 'sponsor_id', 'from_action']), title: body.title.trim(), portfolio, assigned_by: userId })
+      .select('id,title,due_date,notes').single()
+    if (error) return fail(error.message)
+
+    await Promise.allSettled(everyone.filter((p) => on.includes(p.id) && p.id !== userId && p.status === 'active').map((p) =>
+      sendTaskAssignedEmail(p.email, p.full_name ?? p.email, data.title, personName(userId, everyone), data.due_date ? formatDate(data.due_date) : null, data.notes)))
     return NextResponse.json({ data })
-  } catch (err) {
-    console.error('[POST /api/tasks]', err)
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
-  }
-}
-
-export async function DELETE(request: Request) {
-  try {
-    const { taskId, isEventTask, unassignOnly } = await request.json()
-    if (!taskId) return NextResponse.json({ error: 'Missing taskId' }, { status: 400 })
-
-    const supabase = createServiceClient()
-
-    if (isEventTask && unassignOnly) {
-      const { error } = await supabase.from('event_tasks').update({ assigned_to: null }).eq('id', taskId)
-      if (error) {
-        console.error('[DELETE /api/tasks] unassign error:', error)
-        return NextResponse.json({ error: error.message }, { status: 500 })
-      }
-    } else {
-      const table = isEventTask ? 'event_tasks' : 'tasks'
-      const { error } = await supabase.from(table).delete().eq('id', taskId)
-      if (error) {
-        console.error(`[DELETE /api/tasks] delete ${table} error:`, error)
-        return NextResponse.json({ error: error.message }, { status: 500 })
-      }
-    }
-
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('[DELETE /api/tasks] unexpected error:', err)
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
-  }
+  })
 }
 
 export async function PATCH(request: Request) {
-  try {
-    const { taskId, isEventTask, ...updates } = await request.json()
-    if (!taskId) return NextResponse.json({ error: 'Missing taskId' }, { status: 400 })
+  const { taskId, isEventTask, ...body } = await request.json()
+  if (!taskId) return fail('Missing taskId')
+  return withUser(async ({ supabase }) => result(isEventTask
+    ? await supabase.from('event_tasks').update(pick(body, ['status'])).eq('id', taskId).select('id')
+    : await supabase.from('tasks').update(pick(body, FIELDS)).eq('id', taskId).select('id')))
+}
 
-    const supabase = createServiceClient()
-    const table = isEventTask ? 'event_tasks' : 'tasks'
-    const { error } = await supabase.from(table).update(updates).eq('id', taskId)
-
-    if (error) {
-      console.error(`[PATCH /api/tasks] update ${table} error:`, error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('[PATCH /api/tasks] unexpected error:', err)
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
-  }
+export async function DELETE(request: Request) {
+  const { taskId } = await request.json()
+  if (!taskId) return fail('Missing taskId')
+  return withUser(async ({ supabase }) => result(await supabase.from('tasks').delete().eq('id', taskId).select('id')))
 }
