@@ -27,7 +27,7 @@ export default function OnboardingPage() {
         <div className="bg-white rounded-3xl border border-line shadow-sm p-8">
           <div className="mb-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/unit-logo-black.png" alt="UNIT USYD" className="w-36 object-contain" />
+            <img src="/unit-logo-mark.png" alt="UNIT" className="w-36 object-contain" />
           </div>
 
           <h1 className="text-xl font-bold text-ink mb-1">Welcome! What&apos;s your role?</h1>

@@ -12,8 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="min-h-screen flex items-center justify-center bg-page p-8">
       <div className="w-full max-w-sm bg-white rounded-3xl shadow-sm border border-line p-10 flex flex-col items-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/unit-logo-black.png" alt="UNIT USYD" style={{ height: 72, width: 'auto' }} className="mb-3" />
-        <p className="text-sm font-medium text-muted mb-10 tracking-wide">Member Dashboard</p>
+        <img src="/unit-logo-mark.png" alt="UNIT" style={{ height: 84, width: 'auto' }} className="mb-10" />
 
         {error && (
           <div className="w-full mb-6 rounded-xl bg-bad-soft border border-bad px-4 py-3 text-sm text-bad">
