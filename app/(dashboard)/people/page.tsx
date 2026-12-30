@@ -1,29 +1,11 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 import { PeopleClient } from './people-client'
-import type { Profile, ApprovalRequest } from '@/types'
+import { loadSession } from '@/lib/session'
+import { isPresident } from '@/lib/org'
+import type { Profile } from '@/types'
 
 export default async function PeoplePage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const [
-    { data: profile },
-    { data: members },
-  ] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).single(),
-    supabase.from('profiles').select('*').eq('status', 'active').order('full_name'),
-  ])
-
-  if (!profile) redirect('/login')
-
-  return (
-    <PeopleClient
-      members={members as Profile[] ?? []}
-      pendingRequests={[]}
-      currentProfile={profile as Profile}
-      isCore={true}
-    />
-  )
+  const { supabase, me } = await loadSession()
+  const { data } = await supabase.from('profiles').select('*').in('status', ['active', 'pending']).order('full_name')
+  const all = (data ?? []) as Profile[], president = isPresident(me)
+  return <PeopleClient members={all.filter((p) => p.status === 'active')} pending={president ? all.filter((p) => p.status === 'pending') : []} meId={me.id} canManage={president} />
 }

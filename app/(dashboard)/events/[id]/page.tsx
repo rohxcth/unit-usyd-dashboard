@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { EventDetailClient } from './event-detail-client'
-import type { Profile } from '@/types'
+import { canAssignTasks, type Profile } from '@/types'
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -30,7 +30,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
       initialTasks={eventTasks ?? []}
       members={members as Profile[] ?? []}
       currentProfile={profile as Profile}
-      canManage={true}
+      canManage={canAssignTasks((profile as Profile).role)}
     />
   )
 }

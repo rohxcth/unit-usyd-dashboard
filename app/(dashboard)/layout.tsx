@@ -16,7 +16,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .eq('id', user.id)
     .single()
 
-  if (!profile || !profile.role) redirect('/onboarding')
+  if (!profile) redirect('/login')
 
   return (
     <div className="flex h-full min-h-screen">

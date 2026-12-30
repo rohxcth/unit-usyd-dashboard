@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Check, ChevronDown, Lock } from 'lucide-react'
@@ -106,7 +106,7 @@ function TaskRow({ task: t, me, people, open, onToggle, hideSponsor, hideMeeting
           </div>
           {open && (t.is_event_task
             ? <p className="mt-2 rounded-xl bg-[#F5F7FA] p-3 text-sm text-[#5B76A6]">{t.notes || 'No details.'} Edit this one from its event page.</p>
-            : <TaskDetail key={t.updated_at} task={t} me={me} people={people} editable={editable} patch={patch} />)}
+            : <TaskDetail task={t} me={me} people={people} editable={editable} patch={patch} />)}
           {error && <div className="mt-2"><ErrorNote>{error}</ErrorNote></div>}
         </div>
       </div>
@@ -123,18 +123,22 @@ function TaskDetail({ task: t, me, people, editable, patch }: {
   const [reassign, setReassign] = useState<{ ids: string[]; groups: string[] } | null>(null)
   const canReassign = editable && (isPresident(me) || isVp(me) || t.assigned_by === me.id)
 
-  const load = useCallback(async () => {
-    const res = await fetch(`/api/tasks/comments?taskId=${t.id}`).catch(() => null)
-    const json = res?.ok ? await res.json() : null
-    if (json) setComments(json.data); else { setComments([]); setError("Couldn't load updates.") }
-  }, [t.id])
-  useEffect(() => { load() }, [load])
+  // Reloads whenever someone posts, because last_update changes with each comment.
+  const [posted, setPosted] = useState(0)
+  useEffect(() => {
+    let live = true
+    fetch(`/api/tasks/comments?taskId=${t.id}`)
+      .then(async (res) => { if (!res.ok) throw new Error(); return res.json() })
+      .then((json) => { if (live) setComments(json.data) })
+      .catch(() => { if (live) { setComments([]); setError("Couldn't load updates.") } })
+    return () => { live = false }
+  }, [t.id, t.last_update, posted])
 
   async function post() {
     if (!draft.trim()) return
     const { error } = await send('POST', '/api/tasks/comments', { taskId: t.id, body: draft })
     setError(error)
-    if (!error) { setDraft(''); await load(); router.refresh() }
+    if (!error) { setDraft(''); setPosted(posted + 1); router.refresh() }
   }
 
   return (

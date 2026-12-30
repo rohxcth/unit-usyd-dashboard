@@ -1,589 +1,128 @@
 'use client'
-import { useState, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import {
-  Plus, Search, ArrowRight, AlertCircle, Building2,
-  CheckCircle2, Circle, Trash2, Clock, ChevronDown, ChevronUp, BarChart2,
-} from 'lucide-react'
-import { cn, getInitials } from '@/lib/utils'
-import type { Profile } from '@/types'
-import { format, isPast, parseISO } from 'date-fns'
+import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ChevronDown, Plus, Search, TrendingUp } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { ErrorNote, NativeSelect, Segmented, fieldLabel } from '@/components/ui/native'
+import { cn } from '@/lib/utils'
+import { send } from '@/lib/api'
+import { useStoredList } from '@/lib/use-stored'
+import { canSeeSponsors, isOverdue, personName, taskPeople, type Person } from '@/lib/org'
+import { CATEGORIES, LISTS, STAGE_CONFIG, followUpOverdue, isClosed, needsActionToday, needsAttention, type Sponsor, type SponsorList, type SponsorStatus } from '@/lib/sponsors'
+import { FirmRow } from './firm-row'
+import type { Task } from '@/types'
 
-// ─── Shared types ─────────────────────────────────────────────────────────────
+const STAGE_ORDER: SponsorStatus[] = ['in_discussion', 'reviewing', 'sent_awaiting', 'send_out', 'find_contact', 'review_draft', 'first_draft', 'signed', 'declined']
 
-export type SponsorStatus =
-  | 'first_draft' | 'review_draft' | 'find_contact' | 'send_out'
-  | 'sent_awaiting' | 'reviewing' | 'in_discussion' | 'signed' | 'declined'
-
-export type SponsorTask = {
-  id: string
-  sponsor_id: string
-  title: string
-  notes: string | null
-  assigned_to: string | null
-  assignee?: { id: string; full_name: string; avatar_url: string | null } | null
-  due_date: string | null
-  status: 'not_started' | 'completed'
-  created_at: string
-  updated_at: string
-}
-
-export type Sponsor = {
-  id: string; name: string; status: SponsorStatus; category: string
-  owner_id: string | null; owner?: { id: string; full_name: string; avatar_url: string | null } | null
-  contact_name: string | null; contact_notes: string | null
-  follow_up_date: string | null; notes: string | null
-  created_at: string; updated_at: string
-  sponsor_tasks?: SponsorTask[]
-}
-
-// ─── Config ───────────────────────────────────────────────────────────────────
-
-export const STAGE_CONFIG: Record<SponsorStatus, { label: string; badge: string; text: string }> = {
-  first_draft:   { label: '1 · First draft',      badge: 'bg-slate-100',  text: 'text-slate-500'  },
-  review_draft:  { label: '2 · Review draft',     badge: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]' },
-  find_contact:  { label: '3 · Find contact',     badge: 'bg-orange-50', text: 'text-orange-500' },
-  send_out:      { label: '4 · Send out',          badge: 'bg-[#E8F4FB]', text: 'text-[#0070A2]' },
-  sent_awaiting: { label: 'Sent, awaiting reply', badge: 'bg-purple-50', text: 'text-purple-600' },
-  reviewing:     { label: 'Reviewing',             badge: 'bg-[#FFF5D9]', text: 'text-[#FFBB38]' },
-  in_discussion: { label: 'In discussion',         badge: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]' },
-  signed:        { label: 'Signed',                badge: 'bg-[#DCF5F1]', text: 'text-[#16DBAA]' },
-  declined:      { label: 'Declined',              badge: 'bg-[#FFE0EB]', text: 'text-[#FF4B4A]' },
-}
-
-export const PIPELINE_STAGES: SponsorStatus[] = [
-  'first_draft', 'review_draft', 'find_contact', 'send_out',
-  'sent_awaiting', 'reviewing', 'in_discussion',
-]
-
-export const CATEGORIES = ['USYD', 'National', 'Not-Signed']
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const FIRM_COLORS = [
-  'bg-[#E8F4FB] text-[#0070A2]', 'bg-[#FFF5D9] text-[#FFBB38]',
-  'bg-[#DCF5F1] text-[#16DBAA]', 'bg-[#FFE0EB] text-[#FF4B4A]',
-  'bg-orange-50 text-orange-500', 'bg-purple-50 text-purple-600',
-]
-export function getFirmColor(name: string) {
-  const code = name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
-  return FIRM_COLORS[code % FIRM_COLORS.length]
-}
-export function getFirmInitials(name: string) {
-  const words = name.trim().split(/\s+/)
-  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase()
-  return name.slice(0, 2).toUpperCase()
-}
-export function isOverdue(sponsor: Sponsor) {
-  if (!sponsor.follow_up_date) return false
-  if (sponsor.status === 'signed' || sponsor.status === 'declined') return false
-  return isPast(parseISO(sponsor.follow_up_date))
-}
-export function getPipelineProgress(status: SponsorStatus): number {
-  if (status === 'signed') return 100
-  if (status === 'declined') return 0
-  const idx = PIPELINE_STAGES.indexOf(status)
-  return idx === -1 ? 0 : Math.round(((idx + 1) / PIPELINE_STAGES.length) * 100)
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
-
-export function SponsorsClient({ initialSponsors, members, currentProfile }: {
-  initialSponsors: Sponsor[]
-  members: Profile[]
-  currentProfile: Profile
-}) {
-  const router = useRouter()
-  const [sponsors, setSponsors] = useState<Sponsor[]>(initialSponsors)
-  const [search, setSearch] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('all')
-
-  // Add firm
-  const [showAddFirm, setShowAddFirm] = useState(false)
-  const [addingFirm, setAddingFirm] = useState(false)
-  const [addFirmForm, setAddFirmForm] = useState({ name: '', category: 'USYD', owner_id: '', contact_name: '' })
-
-  // Add task
-  const [showAddTask, setShowAddTask] = useState(false)
-  const [addingTask, setAddingTask] = useState(false)
-  const [addTaskForm, setAddTaskForm] = useState({ sponsor_id: '', title: '', notes: '', assigned_to: '', due_date: '' })
-
-  const filtered = useMemo(() => sponsors.filter((s) => {
-    if (search && !s.name.toLowerCase().includes(search.toLowerCase())) return false
-    if (categoryFilter !== 'all' && s.category !== categoryFilter) return false
-    return true
-  }), [sponsors, search, categoryFilter])
-
-  const signedCount = sponsors.filter((s) => s.status === 'signed' || s.category === 'USYD' || s.category === 'National').length
-  const unsignedCount = sponsors.filter((s) => s.status !== 'signed' && s.category !== 'USYD' && s.category !== 'National').length
-  const totalOverdueTasks = sponsors.reduce((acc, s) =>
-    acc + (s.sponsor_tasks?.filter((t) => t.status !== 'completed' && t.due_date && isPast(parseISO(t.due_date))).length ?? 0), 0)
-
-  function updateSponsorTasks(sponsorId: string, updater: (tasks: SponsorTask[]) => SponsorTask[]) {
-    setSponsors((prev) => prev.map((s) =>
-      s.id === sponsorId ? { ...s, sponsor_tasks: updater(s.sponsor_tasks ?? []) } : s
-    ))
+export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tasks: Task[]; people: Person[] }) {
+  const [list, setList] = useState<SponsorList | 'all'>('all')
+  const [search, setSearch] = useState(''), [owner, setOwner] = useState(''), [attention, setAttention] = useState(false)
+  const [collapsed, setCollapsed] = useStoredList('sponsor-collapsed', ['signed', 'declined'])
+  function toggle(stage: string) {
+    setCollapsed(collapsed.includes(stage) ? collapsed.filter((s) => s !== stage) : [...collapsed, stage])
   }
 
-  async function addFirm(e: React.FormEvent) {
-    e.preventDefault()
-    if (!addFirmForm.name) return
-    setAddingFirm(true)
-    const res = await fetch('/api/sponsors', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: addFirmForm.name,
-        category: addFirmForm.category,
-        status: 'first_draft',
-        owner_id: addFirmForm.owner_id || null,
-        contact_name: addFirmForm.contact_name || null,
-      }),
-    })
-    if (res.ok) {
-      const { sponsor } = await res.json()
-      setSponsors((prev) => [{ ...sponsor, sponsor_tasks: [] } as Sponsor, ...prev])
-      setAddFirmForm({ name: '', category: 'USYD', owner_id: '', contact_name: '' })
-      setShowAddFirm(false)
-      router.refresh()
-    }
-    setAddingFirm(false)
-  }
+  const inList = firms.filter((f) => list === 'all' || f.list === list)
+  const q = search.trim().toLowerCase()
+  const shown = inList.filter((f) => (!owner || (owner === 'none' ? !f.owner_id : f.owner_id === owner))
+    && (!attention || needsAttention(f))
+    && (!q || [f.name, f.contact_name, f.contact_email, f.next_action, f.notes, f.contact_notes, f.industry, f.last_activity].some((v) => v?.toLowerCase().includes(q))))
+  const byUrgency = (a: Sponsor, b: Sponsor) => Number(followUpOverdue(b)) - Number(followUpOverdue(a))
+    || (a.follow_up_date ?? '9').localeCompare(b.follow_up_date ?? '9') || (a.priority ?? 9) - (b.priority ?? 9) || a.name.localeCompare(b.name)
+  const urgent = shown.filter(needsActionToday).sort((a, b) => Number(b.flag === 'replyneeded') - Number(a.flag === 'replyneeded') || byUrgency(a, b))
 
-  async function deleteFirm(sponsorId: string) {
-    const res = await fetch('/api/sponsors', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sponsorId }),
-    })
-    if (res.ok) {
-      setSponsors((prev) => prev.filter((s) => s.id !== sponsorId))
-      router.refresh()
-    }
+  const taskInfo = (f: Sponsor) => {
+    const own = tasks.filter((t) => t.sponsor_id === f.id)
+    return own.length ? { count: own.length, late: own.some(isOverdue), who: [...new Set(own.flatMap((t) => taskPeople(t, people)))].map((id) => personName(id, people)).join(', ') } : undefined
   }
-
-  async function addTask(e: React.FormEvent) {
-    e.preventDefault()
-    if (!addTaskForm.title || !addTaskForm.sponsor_id) return
-    setAddingTask(true)
-    const res = await fetch('/api/sponsor-tasks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sponsor_id: addTaskForm.sponsor_id,
-        title: addTaskForm.title,
-        notes: addTaskForm.notes || null,
-        assigned_to: addTaskForm.assigned_to || null,
-        due_date: addTaskForm.due_date || null,
-        status: 'not_started',
-      }),
-    })
-    if (res.ok) {
-      const { task } = await res.json()
-      // strip the assignee join (not in list query) but keep the task
-      const { assignee: _a, ...taskData } = task as SponsorTask & { assignee?: unknown }
-      updateSponsorTasks(addTaskForm.sponsor_id, (tasks) => [...tasks, taskData as SponsorTask])
-      setAddTaskForm({ sponsor_id: addTaskForm.sponsor_id, title: '', notes: '', assigned_to: '', due_date: '' })
-      setShowAddTask(false)
-      router.refresh()
-    }
-    setAddingTask(false)
-  }
-
-  async function toggleTask(sponsorId: string, task: SponsorTask) {
-    const newStatus = task.status === 'completed' ? 'not_started' : 'completed'
-    const res = await fetch('/api/sponsor-tasks', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ taskId: task.id, status: newStatus }),
-    })
-    if (res.ok) {
-      updateSponsorTasks(sponsorId, (tasks) => tasks.map((t) => t.id === task.id ? { ...t, status: newStatus } : t))
-    }
-  }
-
-  async function deleteTask(sponsorId: string, taskId: string) {
-    const res = await fetch('/api/sponsor-tasks', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ taskId }),
-    })
-    if (res.ok) {
-      updateSponsorTasks(sponsorId, (tasks) => tasks.filter((t) => t.id !== taskId))
-    }
-  }
-
-  function openAddTaskForFirm(sponsorId: string) {
-    setAddTaskForm({ sponsor_id: sponsorId, title: '', notes: '', assigned_to: '', due_date: '' })
-    setShowAddTask(true)
-  }
+  const stats: [string, number, boolean?][] = [
+    ['Firms', inList.length],
+    ['Sent or in talks', inList.filter((f) => ['sent_awaiting', 'reviewing', 'in_discussion'].includes(f.status)).length],
+    ['Signed', inList.filter((f) => f.status === 'signed').length],
+    ['Overdue follow-ups', inList.filter(followUpOverdue).length, true],
+    ['Flagged', inList.filter((f) => f.flag && !isClosed(f)).length],
+    ['Unassigned', inList.filter((f) => !f.owner_id && !isClosed(f)).length],
+  ]
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <p className="text-sm text-[#718EBF]">{sponsors.length} firms total</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link href="/sponsors/tracker">
-            <Button variant="outline" className="gap-2">
-              <BarChart2 className="h-4 w-4" /> Progress tracker
-            </Button>
-          </Link>
-          <Button variant="outline" onClick={() => setShowAddTask(true)} className="gap-2">
-            <Plus className="h-4 w-4" /> Add task
-          </Button>
-          <Button onClick={() => setShowAddFirm(true)} className="gap-2">
-            <Plus className="h-4 w-4" /> Add firm
-          </Button>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { label: 'Firms signed', value: signedCount, color: 'text-[#343C6A]' },
-          { label: 'Firms unsigned', value: unsignedCount, color: 'text-[#343C6A]' },
-          { label: 'Overdue tasks', value: totalOverdueTasks, color: totalOverdueTasks > 0 ? 'text-[#FF4B4A]' : 'text-[#343C6A]' },
-        ].map(({ label, value, color }) => (
-          <Card key={label} className="p-4">
-            <p className="text-xs text-[#718EBF] mb-1">{label}</p>
-            <p className={`text-2xl font-bold ${color}`}>{value}</p>
-          </Card>
-        ))}
-      </div>
-
-      {/* Filters */}
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input placeholder="Search firms..." className="pl-9 w-52" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        <div className="flex items-center gap-1">
-          {['all', ...CATEGORIES].map((cat) => (
-            <button key={cat} onClick={() => setCategoryFilter(cat)}
-              className={cn('px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
-                categoryFilter === cat ? 'bg-[#343C6A] text-white' : 'bg-[#F5F7FA] text-[#718EBF] hover:bg-slate-200 hover:text-[#343C6A]'
-              )}
-            >
-              {cat === 'all' ? 'All' : cat}
-            </button>
-          ))}
-        </div>
+        <Segmented label="List" value={list} onChange={setList}
+          options={[['all', `All ${firms.length}`], ...LISTS.map(([k, l]) => [k, `${l} ${firms.filter((f) => f.list === k).length}`] as [SponsorList, string])]} />
+        <Link href="/sponsors/tracker" className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#0070A2] hover:underline"><TrendingUp className="h-4 w-4" />Progress tracker</Link>
       </div>
-
-      {/* Sponsor list */}
-      {filtered.length > 0 ? (
-        <div className="space-y-3">
-          {filtered.map((s) => (
-            <SponsorSection
-              key={s.id}
-              sponsor={s}
-              members={members}
-              onToggleTask={toggleTask}
-              onDeleteTask={deleteTask}
-              onAddTask={openAddTaskForFirm}
-              onDeleteFirm={deleteFirm}
-            />
-          ))}
+      <AddFirm list={list === 'all' ? 'new' : list} people={people} />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input className="pl-9" placeholder="Search firm, contact, next step or notes" aria-label="Search sponsors" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-      ) : (
-        <div className="text-center py-16 text-[#718EBF]">
-          <Building2 className="h-10 w-10 mx-auto mb-3 text-slate-200" />
-          <p className="font-medium">No sponsors match this filter</p>
-        </div>
-      )}
+        <NativeSelect aria-label="Owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
+          <option value="">All owners</option>
+          {people.filter((p) => firms.some((f) => f.owner_id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+          <option value="none">Unassigned</option>
+        </NativeSelect>
+        <button type="button" aria-pressed={attention} onClick={() => setAttention(!attention)}
+          className={cn('h-9 rounded-lg border px-3 text-sm font-medium', attention ? 'border-[#C42B2A] bg-[#FFE0EB] text-[#C42B2A]' : 'border-slate-200 bg-white text-[#5B76A6]')}>Needs attention</button>
+      </div>
+      <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#5B76A6]">
+        {stats.filter(([, n], i) => n > 0 || i < 3).map(([l, n, warn]) => <span key={l} className={cn(warn && 'text-[#C42B2A]')}>{l} <b className={cn(!warn && 'text-[#343C6A]')}>{n}</b></span>)}
+      </p>
 
-      {/* ── Add firm dialog ── */}
-      <Dialog open={showAddFirm} onOpenChange={setShowAddFirm}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Add firm</DialogTitle></DialogHeader>
-          <form onSubmit={addFirm} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Firm name *</label>
-              <Input placeholder="e.g. Deloitte" value={addFirmForm.name} onChange={(e) => setAddFirmForm((p) => ({ ...p, name: e.target.value }))} required />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Category</label>
-                <Select value={addFirmForm.category} onValueChange={(v) => setAddFirmForm((p) => ({ ...p, category: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Owner</label>
-                <Select value={addFirmForm.owner_id} onValueChange={(v) => setAddFirmForm((p) => ({ ...p, owner_id: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
-                  <SelectContent>{members.map((m) => <SelectItem key={m.id} value={m.id}>{m.full_name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Contact name</label>
-              <Input placeholder="e.g. Jane Smith" value={addFirmForm.contact_name} onChange={(e) => setAddFirmForm((p) => ({ ...p, contact_name: e.target.value }))} />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowAddFirm(false)}>Cancel</Button>
-              <Button type="submit" disabled={addingFirm || !addFirmForm.name}>{addingFirm ? 'Adding...' : 'Add firm'}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <Card className="p-5">
+        <h2 className="text-base font-semibold text-[#343C6A]">Needs action today <span className="text-xs font-normal text-[#5B76A6]">{urgent.length}</span></h2>
+        {urgent.length ? <div className="mt-1 divide-y divide-[#EEF3F8]">{urgent.map((f) => <FirmRow key={f.id} firm={f} showStage showAction tasks={taskInfo(f)} />)}</div>
+          : <p className="mt-1 text-sm text-[#5B76A6]">Nothing overdue or due today.</p>}
+      </Card>
 
-      {/* ── Add task dialog ── */}
-      <Dialog open={showAddTask} onOpenChange={setShowAddTask}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Add task</DialogTitle></DialogHeader>
-          <form onSubmit={addTask} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Firm *</label>
-              <Select value={addTaskForm.sponsor_id} onValueChange={(v) => setAddTaskForm((p) => ({ ...p, sponsor_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Select firm..." /></SelectTrigger>
-                <SelectContent>{sponsors.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Task *</label>
-              <Input placeholder="e.g. Send prospectus" value={addTaskForm.title} onChange={(e) => setAddTaskForm((p) => ({ ...p, title: e.target.value }))} required />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Notes</label>
-              <Textarea placeholder="Additional context..." rows={2} value={addTaskForm.notes} onChange={(e) => setAddTaskForm((p) => ({ ...p, notes: e.target.value }))} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Assign to</label>
-                <Select value={addTaskForm.assigned_to} onValueChange={(v) => setAddTaskForm((p) => ({ ...p, assigned_to: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
-                  <SelectContent>{members.map((m) => <SelectItem key={m.id} value={m.id}>{m.full_name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Due date</label>
-                <Input type="date" value={addTaskForm.due_date} onChange={(e) => setAddTaskForm((p) => ({ ...p, due_date: e.target.value }))} />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowAddTask(false)}>Cancel</Button>
-              <Button type="submit" disabled={addingTask || !addTaskForm.title || !addTaskForm.sponsor_id}>
-                {addingTask ? 'Adding...' : 'Add task'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {STAGE_ORDER.map((stage) => {
+        const items = shown.filter((f) => f.status === stage).sort(byUrgency)
+        if (!items.length) return null
+        // Searching or filtering opens every group so matches are never hidden.
+        const open = !!q || !!owner || attention || !collapsed.includes(stage), late = items.filter(followUpOverdue).length
+        return (
+          <Card key={stage} className="overflow-hidden">
+            <button type="button" aria-expanded={open} onClick={() => toggle(stage)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-[#F9FBFD]">
+              <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', STAGE_CONFIG[stage].badge, STAGE_CONFIG[stage].text)}>{STAGE_CONFIG[stage].label}</span>
+              <span className="text-xs text-[#5B76A6]">{items.length}</span>
+              {late > 0 && <span className="text-xs font-semibold text-[#C42B2A]">{late} overdue</span>}
+              <ChevronDown className={cn('ml-auto h-4 w-4 text-[#718EBF] transition-transform', open && 'rotate-180')} />
+            </button>
+            {open && <div className="divide-y divide-[#EEF3F8] px-4 pb-2">{items.map((f) => <FirmRow key={f.id} firm={f} tasks={taskInfo(f)} />)}</div>}
+          </Card>
+        )
+      })}
+      {!shown.length && <Card className="p-8 text-center text-sm text-[#5B76A6]">{firms.length ? 'No firms match.' : 'No firms yet. Add the first one above.'}</Card>}
     </div>
   )
 }
 
-// ─── Sponsor section (accordion card) ────────────────────────────────────────
-
-function SponsorSection({ sponsor, members, onToggleTask, onDeleteTask, onAddTask, onDeleteFirm }: {
-  sponsor: Sponsor
-  members: Profile[]
-  onToggleTask: (sponsorId: string, task: SponsorTask) => void
-  onDeleteTask: (sponsorId: string, taskId: string) => void
-  onAddTask: (sponsorId: string) => void
-  onDeleteFirm: (sponsorId: string) => void
-}) {
-  const [expanded, setExpanded] = useState(false)
-  const [showCompleted, setShowCompleted] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-
-  const tasks = sponsor.sponsor_tasks ?? []
-  const outstanding = tasks
-    .filter((t) => t.status !== 'completed')
-    .sort((a, b) => {
-      const aOver = !!(a.due_date && isPast(parseISO(a.due_date)))
-      const bOver = !!(b.due_date && isPast(parseISO(b.due_date)))
-      if (aOver && !bOver) return -1
-      if (!aOver && bOver) return 1
-      if (!a.due_date && b.due_date) return 1
-      if (a.due_date && !b.due_date) return -1
-      return (a.due_date ?? '').localeCompare(b.due_date ?? '')
-    })
-  const completed = tasks.filter((t) => t.status === 'completed')
-  const overdueCount = outstanding.filter((t) => t.due_date && isPast(parseISO(t.due_date))).length
-
+function AddFirm({ list, people }: { list: SponsorList; people: Person[] }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false), [saving, setSaving] = useState(false), [error, setError] = useState<string | null>(null)
+  const [form, setForm] = useState({ name: '', list, owner_id: '', category: 'Not-Signed' })
+  if (!open) return <Button onClick={() => { setForm({ name: '', list, owner_id: '', category: list === 'national' ? 'National' : 'Not-Signed' }); setOpen(true) }}><Plus className="h-4 w-4" />Add firm</Button>
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setSaving(true)
+    const { data, error } = await send('POST', '/api/sponsors', form)
+    setSaving(false); setError(error)
+    if (data) router.push(`/sponsors/${data.id}`)
+  }
   return (
-    <Card className="overflow-hidden">
-      {/* Header — click to expand/collapse */}
-      <div
-        className="flex items-center gap-3 p-4 cursor-pointer select-none hover:bg-[#F5F7FA]/50 transition-colors"
-        onClick={() => setExpanded((p) => !p)}
-      >
-        {/* Initials */}
-        <div className={`h-9 w-9 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${getFirmColor(sponsor.name)}`}>
-          {getFirmInitials(sponsor.name)}
-        </div>
-
-        {/* Info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap mb-0.5">
-            <Link
-              href={`/sponsors/${sponsor.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="font-semibold text-[#343C6A] hover:text-[#0070A2] transition-colors"
-            >
-              {sponsor.name}
-            </Link>
-            {overdueCount > 0 && (
-              <span className="flex items-center gap-1 text-xs text-[#FF4B4A] font-medium flex-shrink-0">
-                <AlertCircle className="h-3 w-3" />{overdueCount} overdue
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2 text-xs text-[#718EBF]">
-            <span>{sponsor.category}</span>
-            {sponsor.contact_name && <span>· {sponsor.contact_name}</span>}
-            {tasks.length > 0 && (
-              <span>· {completed.length}/{tasks.length} tasks done</span>
-            )}
-          </div>
-        </div>
-
-        {/* Right */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {sponsor.owner && (
-            <Avatar className="h-7 w-7">
-              <AvatarImage src={sponsor.owner.avatar_url ?? undefined} />
-              <AvatarFallback className="text-xs bg-[#E8F4FB] text-[#0070A2]">{getInitials(sponsor.owner.full_name)}</AvatarFallback>
-            </Avatar>
-          )}
-          <button
-            onClick={(e) => { e.stopPropagation(); setConfirmDelete(true) }}
-            className="p-1.5 text-slate-300 hover:text-[#FF4B4A] transition-colors rounded"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-          {expanded
-            ? <ChevronUp className="h-4 w-4 text-slate-400" />
-            : <ChevronDown className="h-4 w-4 text-slate-400" />
-          }
-        </div>
+    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-[#D0DDE8] bg-[#F9FBFD] p-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-[200px] flex-1"><span className={fieldLabel}>Firm</span><Input autoFocus required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+        <label><span className={fieldLabel}>List</span><NativeSelect value={form.list} onChange={(e) => setForm({ ...form, list: e.target.value as SponsorList })}>{LISTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect></label>
+        <label><span className={fieldLabel}>Category</span><NativeSelect value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</NativeSelect></label>
+        <label><span className={fieldLabel}>Owner</span><NativeSelect value={form.owner_id} onChange={(e) => setForm({ ...form, owner_id: e.target.value })}><option value="">Unassigned</option>{people.filter((p) => p.status === 'active' && canSeeSponsors(p)).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</NativeSelect></label>
+        <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button type="submit" disabled={saving}>{saving ? 'Adding…' : 'Add firm'}</Button>
       </div>
-
-      {/* Delete confirmation bar */}
-      {confirmDelete && (
-        <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#FFF5F5] border-t border-[#FFE0EB]">
-          <p className="text-sm text-[#343C6A]">
-            Delete <strong>{sponsor.name}</strong> and all its tasks?
-          </p>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button onClick={() => setConfirmDelete(false)} className="text-xs text-[#718EBF] hover:text-[#343C6A] px-2 py-1 rounded transition-colors">
-              Cancel
-            </button>
-            <button
-              disabled={deleting}
-              onClick={async (e) => {
-                e.stopPropagation()
-                setDeleting(true)
-                await onDeleteFirm(sponsor.id)
-              }}
-              className="text-xs bg-[#FF4B4A] text-white px-3 py-1 rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
-            >
-              {deleting ? 'Deleting...' : 'Delete'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Expanded task list */}
-      {expanded && (
-        <div className="border-t border-slate-100">
-          {/* Outstanding tasks */}
-          {outstanding.length > 0 ? (
-            <div className="divide-y divide-slate-50">
-              {outstanding.map((task) => {
-                const taskOverdue = !!(task.due_date && isPast(parseISO(task.due_date)))
-                const assignee = members.find((m) => m.id === task.assigned_to)
-                return (
-                  <div key={task.id} className="flex items-center gap-3 px-4 py-3 hover:bg-[#F5F7FA]/60 transition-colors">
-                    <button onClick={() => onToggleTask(sponsor.id, task)} className="flex-shrink-0 text-slate-300 hover:text-[#16DBAA] transition-colors">
-                      <Circle style={{ width: 16, height: 16 }} />
-                    </button>
-                    <div className="flex-1 min-w-0">
-                      <span className={cn('text-sm font-medium', taskOverdue ? 'text-[#FF4B4A]' : 'text-[#343C6A]')}>
-                        {task.title}
-                      </span>
-                      {task.notes && <p className="text-xs text-[#718EBF] truncate mt-0.5">{task.notes}</p>}
-                    </div>
-                    {assignee && (
-                      <Avatar className="h-5 w-5 flex-shrink-0 hidden sm:flex">
-                        <AvatarImage src={assignee.avatar_url ?? undefined} />
-                        <AvatarFallback className="text-xs">{getInitials(assignee.full_name ?? '')}</AvatarFallback>
-                      </Avatar>
-                    )}
-                    {task.due_date && (
-                      <span className={cn('text-xs flex-shrink-0 hidden md:flex items-center gap-1', taskOverdue ? 'text-[#FF4B4A] font-medium' : 'text-[#718EBF]')}>
-                        {taskOverdue && <AlertCircle className="h-3 w-3" />}
-                        <Clock className="h-3 w-3" />
-                        {format(parseISO(task.due_date), 'dd MMM')}
-                      </span>
-                    )}
-                    <button onClick={() => onDeleteTask(sponsor.id, task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded flex-shrink-0">
-                      <Trash2 style={{ width: 14, height: 14 }} />
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="px-4 py-4 text-sm text-slate-300 flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#16DBAA]" /> All tasks complete
-            </div>
-          )}
-
-          {/* Completed toggle */}
-          {completed.length > 0 && (
-            <>
-              <button
-                onClick={() => setShowCompleted((p) => !p)}
-                className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-slate-400 hover:bg-[#F5F7FA] transition-colors border-t border-slate-50"
-              >
-                {showCompleted ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                {completed.length} completed
-              </button>
-              {showCompleted && (
-                <div className="divide-y divide-slate-50/50">
-                  {completed.map((task) => (
-                    <div key={task.id} className="flex items-center gap-3 px-4 py-2.5 opacity-50">
-                      <button onClick={() => onToggleTask(sponsor.id, task)} className="flex-shrink-0 text-[#16DBAA]">
-                        <CheckCircle2 style={{ width: 16, height: 16 }} />
-                      </button>
-                      <span className="flex-1 text-sm text-slate-400 line-through truncate">{task.title}</span>
-                      <button onClick={() => onDeleteTask(sponsor.id, task.id)} className="p-1 text-slate-200 hover:text-[#FF4B4A] transition-colors rounded flex-shrink-0">
-                        <Trash2 style={{ width: 14, height: 14 }} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-
-          {/* Add task */}
-          <div className="border-t border-slate-50 px-4 py-2.5">
-            <button
-              onClick={() => onAddTask(sponsor.id)}
-              className="text-xs text-[#718EBF] hover:text-[#0070A2] flex items-center gap-1.5 transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add task
-            </button>
-          </div>
-        </div>
-      )}
-    </Card>
+      <ErrorNote>{error}</ErrorNote>
+    </form>
   )
 }

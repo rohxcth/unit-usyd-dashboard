@@ -1,11 +1,13 @@
 'use client'
+import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, CheckSquare, Calendar, Users, CalendarDays, BookOpen, LogOut, Briefcase, Building2 } from 'lucide-react'
+import { LayoutDashboard, CheckSquare, Calendar, Users, CalendarDays, BookOpen, LogOut, Briefcase, Building2, Settings, Menu } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { UNIT, canSeeSponsors, isCorePerson, isPresident, visibleUnits, type Person } from '@/lib/org'
 import type { Profile } from '@/types'
 
 const NAV = [
@@ -21,22 +23,23 @@ const NAV = [
 const BOTTOM_NAV = [
   { href: '/', label: 'Home', icon: LayoutDashboard },
   { href: '/tasks', label: 'Tasks', icon: CheckSquare },
-  { href: '/events', label: 'Events', icon: BookOpen },
+  { href: '/meetings', label: 'Meetings', icon: CalendarDays },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
-  { href: '/people', label: 'People', icon: Users },
 ]
 
-const PORTFOLIO_NAV = [
-  { href: '/portfolios/marketing', label: 'Marketing', dot: 'bg-[#FF4B4A]' },
-  { href: '/portfolios/sponsorship', label: 'Sponsorship', dot: 'bg-[#FFBB38]' },
-  { href: '/portfolios/events', label: 'Events', dot: 'bg-[#0070A2]' },
-  { href: '/portfolios/publications', label: 'Publications', dot: 'bg-[#16DBAA]' },
-]
 
 export function Sidebar({ profile }: { profile: Profile }) {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
+  const me = profile as Person
+  const [more, setMore] = useState(false)
+  const nav = NAV.filter((n) => n.href !== '/sponsors' || canSeeSponsors(me))
+  const portfolios = [
+    ...(isPresident(me) ? [{ href: '/portfolios', label: 'All portfolios', color: '#FFFFFF' }] : []),
+    ...visibleUnits(me).map((u) => ({ href: `/portfolios/${u}`, label: UNIT[u].name, color: UNIT[u].color })),
+    ...(isCorePerson(me) ? [{ href: '/portfolios/core', label: 'Core exec', color: '#C5D3E8' }] : []),
+  ]
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -55,7 +58,7 @@ export function Sidebar({ profile }: { profile: Profile }) {
 
         {/* Nav */}
         <nav className="flex flex-col gap-0.5 w-full flex-1 overflow-y-auto">
-          {NAV.map(({ href, label, icon: Icon }) => {
+          {nav.map(({ href, label, icon: Icon }) => {
             const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
             return (
               <Link
@@ -74,14 +77,14 @@ export function Sidebar({ profile }: { profile: Profile }) {
             )
           })}
 
-          <div className="mt-3 mb-1 px-3">
+          {portfolios.length > 0 && <div className="mt-3 mb-1 px-3">
             <div className="flex items-center gap-1.5">
               <Briefcase className="h-3 w-3 text-white/40" />
               <span className="text-xs font-semibold text-white/40 uppercase tracking-wider">Portfolios</span>
             </div>
-          </div>
-          {PORTFOLIO_NAV.map(({ href, label, dot }) => {
-            const active = pathname.startsWith(href)
+          </div>}
+          {portfolios.map(({ href, label, color }) => {
+            const active = href === '/portfolios' ? pathname === href : pathname.startsWith(href)
             return (
               <Link
                 key={href}
@@ -91,7 +94,7 @@ export function Sidebar({ profile }: { profile: Profile }) {
                   active ? 'bg-white/20 text-white shadow-sm' : 'text-white/70 hover:bg-white/10 hover:text-white'
                 )}
               >
-                <span className={`h-2.5 w-2.5 rounded-full flex-shrink-0 ${dot}`} />
+                <span className="h-2.5 w-2.5 rounded-full flex-shrink-0 ring-1 ring-white/60" style={{ background: color }} />
                 {label}
               </Link>
             )
@@ -110,6 +113,10 @@ export function Sidebar({ profile }: { profile: Profile }) {
               <div className="text-xs text-white/50 truncate">{profile.email}</div>
             </div>
           </div>
+          <Link href="/settings" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white transition-all duration-150">
+            <Settings className="h-5 w-5 flex-shrink-0 text-white/60" />
+            Settings
+          </Link>
           <button
             onClick={handleSignOut}
             className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/60 hover:bg-white/10 hover:text-white transition-all duration-150 w-full"
@@ -119,6 +126,21 @@ export function Sidebar({ profile }: { profile: Profile }) {
           </button>
         </div>
       </aside>
+
+      {more && (
+        <div className="lg:hidden fixed inset-0 z-30 bg-black/30" onClick={() => setMore(false)}>
+          <nav aria-label="More" onClick={(e) => e.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[75vh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-24">
+            {[
+              ...nav.filter((n) => !BOTTOM_NAV.some((b) => b.href === n.href)).map(({ href, label }) => ({ href, label })),
+              ...portfolios.map(({ href, label }) => ({ href, label: href === '/portfolios' ? label : `${label} portfolio` })),
+              { href: '/settings', label: 'Settings' },
+            ].map(({ href, label }) => (
+              <Link key={href} href={href} onClick={() => setMore(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[#343C6A] hover:bg-[#F5F7FA]">{label}</Link>
+            ))}
+            <button type="button" onClick={handleSignOut} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#5B76A6] hover:bg-[#F5F7FA]">Sign out</button>
+          </nav>
+        </div>
+      )}
 
       {/* Mobile bottom nav — hidden on desktop */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E6EFF5]" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
@@ -139,6 +161,11 @@ export function Sidebar({ profile }: { profile: Profile }) {
               </Link>
             )
           })}
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)}
+            className={cn('flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[56px]', more ? 'text-[#0070A2]' : 'text-[#718EBF]')}>
+            <Menu className="h-5 w-5" />
+            <span className="text-[10px] font-medium">More</span>
+          </button>
         </div>
       </nav>
     </>

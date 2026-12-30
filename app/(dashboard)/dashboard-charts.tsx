@@ -3,8 +3,8 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveCo
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const STATUS_COLORS = {
-  'Outstanding': '#E6EFF5',
-  'Completed': '#16DBAA',
+  'Open': '#B8C9DA',
+  'Done': '#0B8468',
 }
 
 const PORTFOLIO_COLORS: Record<string, string> = {

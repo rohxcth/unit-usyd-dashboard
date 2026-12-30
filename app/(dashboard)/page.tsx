@@ -66,7 +66,7 @@ export default async function DashboardPage() {
           {followUps.length > 0 && <FollowUps firms={followUps} />}
         </div>
         <div className="space-y-6">
-          <StatusChartCard statusData={[{ name: 'Outstanding', value: visibleOpen }, { name: 'Completed', value: tasks.length - visibleOpen }]} />
+          <StatusChartCard statusData={[{ name: 'Open', value: visibleOpen }, { name: 'Done', value: tasks.length - visibleOpen }]} />
           <Card>
             <CardHeader className="flex-row items-center justify-between pb-3"><CardTitle className="text-base">Upcoming events</CardTitle><Link href="/events" className="text-xs font-medium text-[#0070A2] hover:underline">View all</Link></CardHeader>
             <CardContent className="space-y-2">

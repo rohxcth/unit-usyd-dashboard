@@ -1,30 +1,16 @@
-import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { SponsorsClient } from './sponsors-client'
-import type { Profile } from '@/types'
+import { loadSession, loadTasks } from '@/lib/session'
+import { canSeeSponsors } from '@/lib/org'
+import type { Sponsor } from '@/lib/sponsors'
 
 export default async function SponsorsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const [
-    { data: profile },
-    { data: sponsors },
-    { data: members },
-  ] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).single(),
-    supabase.from('sponsors').select('*, owner:profiles!sponsors_owner_id_fkey(id,full_name,avatar_url), sponsor_tasks(id,title,notes,assigned_to,due_date,status,created_at,updated_at)').order('created_at', { ascending: false }),
-    supabase.from('profiles').select('id,full_name,avatar_url,email,role').eq('status', 'active').order('full_name'),
+  const session = await loadSession()
+  if (!canSeeSponsors(session.me)) redirect('/')
+  const [{ data, error }, tasks] = await Promise.all([
+    session.supabase.from('sponsors').select('*, owner:profiles!sponsors_owner_id_fkey(id,full_name,avatar_url)').order('name'),
+    loadTasks(session),
   ])
-
-  if (!profile) redirect('/login')
-
-  return (
-    <SponsorsClient
-      initialSponsors={(sponsors ?? []) as any}
-      members={(members ?? []) as Profile[]}
-      currentProfile={profile as Profile}
-    />
-  )
+  if (error) throw new Error(`Could not load sponsors: ${error.message}`)
+  return <SponsorsClient firms={data as Sponsor[]} tasks={tasks.filter((t) => t.sponsor_id && t.status !== 'completed')} people={session.people} />
 }

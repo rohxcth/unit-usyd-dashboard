@@ -32,33 +32,29 @@ export async function middleware(request: NextRequest) {
     return supabaseResponse
   }
 
-  if (path.startsWith('/onboarding')) {
-    if (!user) return NextResponse.redirect(new URL('/login', request.url))
-    return supabaseResponse
-  }
-
   // Not logged in → login
   if (!user) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  // Check profile status
+  // New members pick a role, then wait for the President to approve them
   const { data: profile } = await supabase
     .from('profiles')
-    .select('status, role')
+    .select('status, requested_role')
     .eq('id', user.id)
     .single()
 
-  if (profile?.status === 'pending' && !path.startsWith('/pending')) {
-    return NextResponse.redirect(new URL('/pending', request.url))
-  }
+  const go = (to: string) => path.startsWith('/api')
+    ? NextResponse.json({ error: "You don't have access yet" }, { status: 403 })
+    : NextResponse.redirect(new URL(to, request.url))
 
-  if (profile?.status === 'active' && path.startsWith('/pending')) {
-    return NextResponse.redirect(new URL('/', request.url))
-  }
-
-  if (profile?.status === 'active' && !profile?.role && !path.startsWith('/onboarding')) {
-    return NextResponse.redirect(new URL('/onboarding', request.url))
+  if (profile?.status === 'active') {
+    if (path.startsWith('/pending') || path.startsWith('/onboarding')) return go('/')
+  } else if (profile?.status === 'pending') {
+    if (!profile.requested_role && !path.startsWith('/onboarding')) return go('/onboarding')
+    if (profile.requested_role && !path.startsWith('/pending') && !path.startsWith('/onboarding')) return go('/pending')
+  } else if (!path.startsWith('/pending')) {
+    return go('/pending')
   }
 
   return supabaseResponse

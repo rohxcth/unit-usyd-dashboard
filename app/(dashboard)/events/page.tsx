@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { EventsClient } from './events-client'
-import type { Profile } from '@/types'
+import { canAssignTasks, type Profile } from '@/types'
 
 export default async function EventsPage() {
   const supabase = await createClient()
@@ -25,7 +25,7 @@ export default async function EventsPage() {
       initialEvents={events ?? []}
       members={members as Profile[] ?? []}
       currentProfile={profile as Profile}
-      canManage={true}
+      canManage={canAssignTasks((profile as Profile).role)}
     />
   )
 }

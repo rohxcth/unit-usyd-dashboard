@@ -10,10 +10,13 @@ const SECTION_LABELS: Record<string, string> = {
   '/people': 'People',
   '/sponsors/tracker': 'Progress Tracker',
   '/sponsors': 'Sponsors',
-  '/portfolios/marketing': 'Marketing',
-  '/portfolios/sponsorship': 'Sponsorship',
-  '/portfolios/events': 'Events',
-  '/portfolios/publications': 'Publications',
+  '/portfolios/sponsorship': 'Sponsorship portfolio',
+  '/portfolios/events': 'Events portfolio',
+  '/portfolios/operations': 'Operations portfolio',
+  '/portfolios/treasurer': 'Treasurer',
+  '/portfolios/secretary': 'Secretary',
+  '/portfolios/core': 'Core exec meetings',
+  '/portfolios': 'All portfolios',
   '/settings': 'Settings',
 }
 

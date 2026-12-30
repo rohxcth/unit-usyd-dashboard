@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { ConfirmButton, ErrorNote, NativeSelect, fieldLabel } from '@/components/ui/native'
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
+import { useStoredList } from '@/lib/use-stored'
 import { addDays, fmtDay, fmtTime, today } from '@/lib/org'
 import type { CalendarEvent } from '@/types'
 
@@ -29,18 +30,13 @@ const BLANK = { id: '', title: '', event_date: '', event_time: '', kind: 'key', 
 
 export function CalendarClient({ items, showSponsors }: { items: CalItem[]; showSponsors: boolean }) {
   const router = useRouter()
-  const [on, setOn] = useState<Kind[]>(DEFAULT_ON)
+  const [on, setOn] = useStoredList('calendar-filters', DEFAULT_ON)
   const [selected, setSelected] = useState(today()), [month, setMonth] = useState(today().slice(0, 7))
   const [form, setForm] = useState<typeof BLANK | null>(null)
   const [saving, setSaving] = useState(false), [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    try { const s = JSON.parse(localStorage.getItem('calendar-filters') ?? 'null'); if (Array.isArray(s)) setOn(s.filter((k) => k in KINDS)) } catch {}
-  }, [])
   function toggle(k: Kind) {
-    const next = on.includes(k) ? on.filter((x) => x !== k) : [...on, k]
-    setOn(next)
-    try { localStorage.setItem('calendar-filters', JSON.stringify(next)) } catch {}
+    setOn(on.includes(k) ? on.filter((x) => x !== k) : [...on, k])
   }
   function shift(n: number) {
     const [y, m] = month.split('-').map(Number)

@@ -399,8 +399,10 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="not_started">Outstanding</SelectItem>
-                                      <SelectItem value="completed">Completed</SelectItem>
+                                      <SelectItem value="not_started">To do</SelectItem>
+                                      <SelectItem value="in_progress">In progress</SelectItem>
+                                      <SelectItem value="waiting">Waiting on someone</SelectItem>
+                                      <SelectItem value="completed">Done</SelectItem>
                                     </SelectContent>
                                   </Select>
                                 ) : (

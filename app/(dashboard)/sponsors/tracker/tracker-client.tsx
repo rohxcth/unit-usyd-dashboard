@@ -8,7 +8,7 @@ import {
   type Sponsor, type SponsorStatus,
   STAGE_CONFIG, CATEGORIES,
   getFirmColor, getFirmInitials,
-} from '../sponsors-client'
+} from '@/lib/sponsors'
 
 const ALL_STAGES: SponsorStatus[] = [
   'first_draft', 'review_draft', 'find_contact', 'send_out',
@@ -27,7 +27,7 @@ const STAGE_LABELS: Record<SponsorStatus, string> = {
   declined:      'Declined',
 }
 
-type TrackerSponsor = Pick<Sponsor, 'id' | 'name' | 'status' | 'category' | 'owner'>
+export type TrackerSponsor = Pick<Sponsor, 'id' | 'name' | 'status' | 'category' | 'owner'>
 
 export function TrackerClient({ initialSponsors }: { initialSponsors: TrackerSponsor[] }) {
   const router = useRouter()
@@ -190,7 +190,7 @@ function FirmRow({ sponsor, saving, onAdvance, onRetreat }: {
             onClick={onAdvance}
             disabled={isSigned}
             title="Move to next stage"
-            className="p-1.5 rounded-lg bg-[#0070A2] text-white hover:bg-[#1512CC] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="p-1.5 rounded-lg bg-[#0070A2] text-white hover:bg-[#005a82] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

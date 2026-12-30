@@ -1,27 +1,24 @@
 'use client'
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
+import { SignOutButton } from '../sign-out-button'
+import { ErrorNote } from '@/components/ui/native'
+import { send } from '@/lib/api'
 import { Button } from '@/components/ui/button'
-import { ROLE_LABELS, ROLE_PORTFOLIO_MAP, type UserRole } from '@/types'
+import { ROLE_LABELS, type UserRole } from '@/types'
 
 const ROLES = Object.entries(ROLE_LABELS) as [UserRole, string][]
 
 export default function OnboardingPage() {
-  const supabase = createClient()
-  const router = useRouter()
   const [selected, setSelected] = useState<UserRole | null>(null)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleSubmit() {
     if (!selected) return
     setSaving(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { router.push('/login'); return }
-
-    const portfolio = ROLE_PORTFOLIO_MAP[selected] ?? null
-    await supabase.from('profiles').update({ role: selected, portfolio, status: 'active' }).eq('id', user.id)
-    router.push('/')
+    const { error } = await send('POST', '/api/auth/request-role', { role: selected })
+    if (error) { setError(error); setSaving(false); return }
+    window.location.href = '/pending'
   }
 
   return (
@@ -34,7 +31,7 @@ export default function OnboardingPage() {
           </div>
 
           <h1 className="text-xl font-bold text-[#343C6A] mb-1">Welcome! What&apos;s your role?</h1>
-          <p className="text-sm text-[#718EBF] mb-6">Select your role so we can set up your access correctly.</p>
+          <p className="text-sm text-[#718EBF] mb-6">Pick the role you hold. The President will confirm it before you get access.</p>
 
           <div className="grid grid-cols-1 gap-2 mb-6">
             {ROLES.map(([value, label]) => (
@@ -57,8 +54,10 @@ export default function OnboardingPage() {
             disabled={!selected || saving}
             onClick={handleSubmit}
           >
-            {saving ? 'Setting up...' : 'Continue to portal →'}
+            {saving ? 'Sending…' : 'Ask for access'}
           </Button>
+          <div className="mt-3"><ErrorNote>{error}</ErrorNote></div>
+          <SignOutButton />
         </div>
       </div>
     </div>

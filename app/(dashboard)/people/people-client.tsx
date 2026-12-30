@@ -1,212 +1,119 @@
 'use client'
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useRouter } from 'next/navigation'
+import { Search } from 'lucide-react'
+import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { Search, Check, X, UserCog, Shield } from 'lucide-react'
-import { getInitials, getRoleLabel, getPortfolioLabel } from '@/lib/utils'
-import { ROLE_LABELS, PORTFOLIO_LABELS, CORE_ROLES, DIRECTOR_ROLES, ROLE_PORTFOLIO_MAP } from '@/types'
-import type { Profile, ApprovalRequest, UserRole, Portfolio } from '@/types'
+import { ConfirmButton, ErrorNote, NativeSelect, fieldLabel } from '@/components/ui/native'
+import { getInitials, getPortfolioLabel, getRoleLabel } from '@/lib/utils'
+import { send } from '@/lib/api'
+import { canSeeSponsors, type Person } from '@/lib/org'
+import { CORE_ROLES, DIRECTOR_ROLES, PORTFOLIO_LABELS, ROLE_LABELS, ROLE_PORTFOLIO_MAP, type Profile, type UserRole } from '@/types'
 
-const ALL_ROLES = Object.entries(ROLE_LABELS) as [UserRole, string][]
-const ALL_PORTFOLIOS = Object.entries(PORTFOLIO_LABELS) as [Portfolio, string][]
+const ROLES = Object.entries(ROLE_LABELS) as [UserRole, string][]
 
-export function PeopleClient({ members, pendingRequests, currentProfile, isCore }: {
-  members: Profile[]
-  pendingRequests: (ApprovalRequest & { profile: Profile })[]
-  currentProfile: Profile
-  isCore: boolean
-}) {
-  const supabase = createClient()
-  const [people, setPeople] = useState<Profile[]>(members)
-  const [pending, setPending] = useState(pendingRequests)
+export function PeopleClient({ members, pending, meId, canManage }: { members: Profile[]; pending: Profile[]; meId: string; canManage: boolean }) {
   const [search, setSearch] = useState('')
-  const [editingPerson, setEditingPerson] = useState<Profile | null>(null)
-  const [editForm, setEditForm] = useState({ role: '', portfolio: '' })
-  const [saving, setSaving] = useState(false)
-  const [tab] = useState<'members'>('members')
-
-  const filtered = people.filter((p) =>
-    !search ||
-    (p.full_name ?? '').toLowerCase().includes(search.toLowerCase()) ||
-    p.email.toLowerCase().includes(search.toLowerCase()) ||
-    getRoleLabel(p.role).toLowerCase().includes(search.toLowerCase())
-  )
-
-  // Group by role tier
-  const core = filtered.filter((p) => CORE_ROLES.includes(p.role!))
-  const directors = filtered.filter((p) => DIRECTOR_ROLES.includes(p.role!))
-  const subcom = filtered.filter((p) => p.role === 'subcommittee')
-  const unassigned = filtered.filter((p) => !p.role)
-
-  async function approveRequest(requestId: string, userId: string, approve: boolean) {
-    await fetch('/api/people/approve', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestId, userId, approve, reviewerId: currentProfile.id }),
-    })
-    setPending((prev) => prev.filter((r) => r.id !== requestId))
-    if (approve) {
-      const { data } = await supabase.from('profiles').select('*').eq('id', userId).single()
-      if (data) setPeople((prev) => [...prev, data as Profile])
-    }
-  }
-
-  async function savePersonEdit() {
-    if (!editingPerson) return
-    setSaving(true)
-    const portfolio = ROLE_PORTFOLIO_MAP[editForm.role as UserRole] ?? (editForm.portfolio as Portfolio) ?? null
-    const res = await fetch('/api/people', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ profileId: editingPerson.id, role: editForm.role, portfolio }),
-    })
-    if (res.ok) {
-      setPeople((prev) => prev.map((p) => p.id === editingPerson.id
-        ? { ...p, role: editForm.role as UserRole, portfolio }
-        : p
-      ))
-    }
-    setEditingPerson(null)
-    setSaving(false)
-  }
-
-  async function deactivatePerson(person: Profile) {
-    if (!confirm(`Remove ${person.full_name} from the portal? They will lose access.`)) return
-    const res = await fetch('/api/people', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ profileId: person.id, status: 'inactive' }),
-    })
-    if (res.ok) {
-      setPeople((prev) => prev.filter((p) => p.id !== person.id))
-    }
-  }
-
-  function openEdit(person: Profile) {
-    setEditingPerson(person)
-    setEditForm({ role: person.role ?? '', portfolio: person.portfolio ?? '' })
-  }
-
-  const needsPortfolio = (role: string) =>
-    !CORE_ROLES.includes(role as UserRole) && role !== 'subcommittee' && role !== ''
-
+  const q = search.toLowerCase()
+  const shown = members.filter((p) => !q || [p.full_name, p.email, getRoleLabel(p.role, p.email)].some((v) => v?.toLowerCase().includes(q)))
+  const groups: [string, Profile[]][] = [
+    ['Core team', shown.filter((p) => p.role && CORE_ROLES.includes(p.role))],
+    ['Directors', shown.filter((p) => p.role && DIRECTOR_ROLES.includes(p.role))],
+    ['Subcommittee', shown.filter((p) => p.role === 'subcommittee')],
+    ['No role yet', shown.filter((p) => !p.role)],
+  ]
   return (
     <div className="space-y-6">
-      {tab === 'members' && (
-        <>
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input placeholder="Search members..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-
-          <div className="space-y-6">
-            {core.length > 0 && (
-              <MemberGroup title="Core Team" icon={<Shield className="h-4 w-4" />} members={core} isCore={isCore} onEdit={openEdit} onDeactivate={deactivatePerson} currentId={currentProfile.id} />
-            )}
-            {directors.length > 0 && (
-              <MemberGroup title="Directors" icon={<UserCog className="h-4 w-4" />} members={directors} isCore={isCore} onEdit={openEdit} onDeactivate={deactivatePerson} currentId={currentProfile.id} />
-            )}
-            {subcom.length > 0 && (
-              <MemberGroup title="Subcommittee" members={subcom} isCore={isCore} onEdit={openEdit} onDeactivate={deactivatePerson} currentId={currentProfile.id} />
-            )}
-            {unassigned.length > 0 && (
-              <MemberGroup title="Unassigned" members={unassigned} isCore={isCore} onEdit={openEdit} onDeactivate={deactivatePerson} currentId={currentProfile.id} />
-            )}
-          </div>
-        </>
+      {pending.length > 0 && (
+        <Card className="p-5">
+          <h2 className="text-base font-semibold text-[#343C6A]">Waiting for your approval ({pending.length})</h2>
+          <ul className="divide-y divide-[#EEF3F8]">{pending.map((p) => <PendingRow key={p.id} person={p} />)}</ul>
+        </Card>
       )}
-
-
-      {/* Edit person dialog */}
-      {editingPerson && (
-        <Dialog open={!!editingPerson} onOpenChange={() => setEditingPerson(null)}>
-          <DialogContent className="max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Edit {editingPerson.full_name}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Role</label>
-                <Select value={editForm.role} onValueChange={(v) => setEditForm((p) => ({ ...p, role: v, portfolio: ROLE_PORTFOLIO_MAP[v as UserRole] ?? '' }))}>
-                  <SelectTrigger><SelectValue placeholder="Select role..." /></SelectTrigger>
-                  <SelectContent>
-                    {ALL_ROLES.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              {needsPortfolio(editForm.role) && !ROLE_PORTFOLIO_MAP[editForm.role as UserRole] && (
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Portfolio</label>
-                  <Select value={editForm.portfolio} onValueChange={(v) => setEditForm((p) => ({ ...p, portfolio: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Select portfolio..." /></SelectTrigger>
-                    <SelectContent>
-                      {ALL_PORTFOLIOS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditingPerson(null)}>Cancel</Button>
-              <Button onClick={savePersonEdit} disabled={saving || !editForm.role}>
-                {saving ? 'Saving...' : 'Save changes'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Input placeholder="Search members" aria-label="Search members" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
+      {groups.map(([title, list]) => list.length > 0 && (
+        <section key={title}>
+          <h2 className="mb-3 text-sm font-semibold text-[#343C6A]">{title} <span className="font-normal text-[#5B76A6]">{list.length}</span></h2>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">{list.map((m) => <MemberCard key={m.id} m={m} isMe={m.id === meId} canManage={canManage} />)}</div>
+        </section>
+      ))}
+      {!shown.length && <p className="text-sm text-[#5B76A6]">No members match.</p>}
     </div>
   )
 }
 
-function MemberGroup({ title, icon, members, isCore, onEdit, onDeactivate, currentId }: {
-  title: string; icon?: React.ReactNode; members: Profile[]
-  isCore: boolean; onEdit: (p: Profile) => void; onDeactivate: (p: Profile) => void; currentId: string
-}) {
+function PendingRow({ person: p }: { person: Profile }) {
+  const router = useRouter()
+  const [role, setRole] = useState<string>(p.requested_role ?? ''), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null)
+  async function decide(approve: boolean) {
+    setBusy(true)
+    const { error } = await send('POST', '/api/people/approve', { userId: p.id, approve, role })
+    setBusy(false); setError(error); router.refresh()
+  }
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-3">
-        {icon && <span className="text-[#718EBF]">{icon}</span>}
-        <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{title}</h2>
-        <span className="text-xs text-slate-300">{members.length}</span>
+    <li className="space-y-2 py-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="min-w-[180px] flex-1 text-sm font-semibold text-[#343C6A]">{p.full_name ?? p.email}
+          <span className="block text-xs font-normal text-[#5B76A6]">{p.email} · {p.requested_role ? `asked for ${ROLE_LABELS[p.requested_role]}` : 'no role picked yet'}</span></span>
+        <NativeSelect aria-label={`Role for ${p.full_name ?? p.email}`} value={role} onChange={(e) => setRole(e.target.value)}><option value="">Choose role</option>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect>
+        <Button size="sm" disabled={busy || !role} onClick={() => decide(true)}>Approve</Button>
+        <ConfirmButton label="Reject" onConfirm={() => decide(false)} />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {members.map((m) => (
-          <Card key={m.id} className="hover:shadow-md transition-shadow">
-            <CardContent className="p-4">
-              <div className="flex items-start gap-3">
-                <Avatar>
-                  <AvatarImage src={m.avatar_url ?? undefined} />
-                  <AvatarFallback>{getInitials(m.full_name)}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-semibold text-[#343C6A] text-sm truncate">{m.full_name}</span>
-                    {m.id === currentId && <span className="text-xs bg-[#E8F4FB] text-[#0070A2] px-1.5 py-0.5 rounded-full font-medium">You</span>}
-                  </div>
-                  <div className="text-xs text-[#718EBF] truncate">{m.email}</div>
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    <span className="text-xs bg-[#F5F7FA] text-[#718EBF] px-2 py-0.5 rounded-full font-medium">{getRoleLabel(m.role)}</span>
-                    {m.portfolio && <span className="text-xs bg-[#E8F4FB] text-[#0070A2] px-2 py-0.5 rounded-full font-medium">{getPortfolioLabel(m.portfolio)}</span>}
-                  </div>
-                </div>
-              </div>
-              {isCore && m.id !== currentId && (
-                <div className="flex gap-2 mt-3 pt-3 border-t border-slate-50">
-                  <Button size="sm" variant="ghost" className="text-xs flex-1 h-7" onClick={() => onEdit(m)}>Edit role</Button>
-                  <Button size="sm" variant="ghost" className="text-xs text-red-500 hover:text-red-600 hover:bg-red-50 h-7" onClick={() => onDeactivate(m)}>Remove</Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        ))}
+      <ErrorNote>{error}</ErrorNote>
+    </li>
+  )
+}
+
+function MemberCard({ m, isMe, canManage }: { m: Profile; isMe: boolean; canManage: boolean }) {
+  const router = useRouter()
+  const [editing, setEditing] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null)
+  const [form, setForm] = useState({ role: m.role ?? '', portfolio: m.portfolio ?? '', sponsors: !!m.extra_access?.includes('sponsorship') })
+  const fixed = ROLE_PORTFOLIO_MAP[form.role as UserRole]
+  const byRole = canSeeSponsors({ ...m, role: form.role as UserRole, portfolio: fixed ?? form.portfolio, extra_access: [] } as Person)
+
+  async function patch(changes: Record<string, unknown>) {
+    setBusy(true)
+    const { error } = await send('PATCH', '/api/people', { profileId: m.id, ...changes })
+    setBusy(false); setError(error)
+    if (!error) { setEditing(false); router.refresh() }
+  }
+  return (
+    <Card className="space-y-3 p-4">
+      <div className="flex items-start gap-3">
+        <Avatar><AvatarImage src={m.avatar_url ?? undefined} /><AvatarFallback>{getInitials(m.full_name)}</AvatarFallback></Avatar>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-[#343C6A]">{m.full_name}{isMe && <span className="ml-1.5 text-xs font-medium text-[#0070A2]">You</span>}</p>
+          <p className="truncate text-xs text-[#5B76A6]">{m.email}</p>
+          <p className="mt-1.5 flex flex-wrap gap-1 text-xs font-medium">
+            <span className="rounded-full bg-[#F5F7FA] px-2 py-0.5 text-[#5B76A6]">{getRoleLabel(m.role, m.email)}</span>
+            {m.portfolio && <span className="rounded-full bg-[#E8F4FB] px-2 py-0.5 text-[#0070A2]">{getPortfolioLabel(m.portfolio)}</span>}
+            {m.extra_access?.includes('sponsorship') && <span className="rounded-full bg-[#FFF5D9] px-2 py-0.5 text-[#9A6700]">Sponsor access</span>}
+          </p>
+        </div>
       </div>
-    </div>
+      {canManage && !isMe && !editing && (
+        <div className="flex gap-2 border-t border-[#EEF3F8] pt-2">
+          <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit role and access</Button>
+          <ConfirmButton label="Remove" className="ml-auto" onConfirm={() => patch({ status: 'inactive' })} />
+        </div>
+      )}
+      {editing && (
+        <div className="space-y-3 border-t border-[#EEF3F8] pt-3">
+          <label className="block"><span className={fieldLabel}>Role</span><NativeSelect className="w-full" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}><option value="" disabled>Choose role</option>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></label>
+          {form.role === 'subcommittee' && <label className="block"><span className={fieldLabel}>Portfolio</span><NativeSelect className="w-full" value={form.portfolio} onChange={(e) => setForm({ ...form, portfolio: e.target.value as typeof form.portfolio })}><option value="">None</option>{Object.entries(PORTFOLIO_LABELS).filter(([v]) => v !== 'core').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></label>}
+          {!byRole && <label className="flex items-center gap-2 text-sm text-[#343C6A]"><input type="checkbox" checked={form.sponsors} onChange={(e) => setForm({ ...form, sponsors: e.target.checked })} />Can see and edit sponsors</label>}
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy || !form.role} onClick={() => patch({ role: form.role, portfolio: fixed ?? form.portfolio, extra_access: form.sponsors && !byRole ? ['sponsorship'] : [] })}>Save</Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+          </div>
+        </div>
+      )}
+      <ErrorNote>{error}</ErrorNote>
+    </Card>
   )
 }

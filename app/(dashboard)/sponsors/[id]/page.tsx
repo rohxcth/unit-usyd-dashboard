@@ -1,35 +1,18 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect, notFound } from 'next/navigation'
-import { SponsorDetailClient } from './sponsor-detail-client'
-import type { Profile } from '@/types'
+import { notFound, redirect } from 'next/navigation'
+import { SponsorDetail } from './sponsor-detail-client'
+import { loadSession, loadTasks } from '@/lib/session'
+import { canSeeSponsors } from '@/lib/org'
+import type { Sponsor, SponsorLog } from '@/lib/sponsors'
 
 export default async function SponsorDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const [
-    { data: profile },
-    { data: sponsor },
-    { data: sponsorTasks },
-    { data: members },
-  ] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).single(),
-    supabase.from('sponsors').select('*, owner:profiles!sponsors_owner_id_fkey(id,full_name,avatar_url)').eq('id', id).single(),
-    supabase.from('sponsor_tasks').select('*, assignee:profiles!sponsor_tasks_assigned_to_fkey(id,full_name,avatar_url)').eq('sponsor_id', id).order('created_at', { ascending: true }),
-    supabase.from('profiles').select('id,full_name,avatar_url,email,role').eq('status', 'active').order('full_name'),
+  const session = await loadSession()
+  if (!canSeeSponsors(session.me)) redirect('/')
+  const [{ data: firm }, { data: logs }, tasks] = await Promise.all([
+    session.supabase.from('sponsors').select('*').eq('id', id).maybeSingle(),
+    session.supabase.from('sponsor_logs').select('*').eq('sponsor_id', id).order('created_at', { ascending: false }),
+    loadTasks(session),
   ])
-
-  if (!profile) redirect('/login')
-  if (!sponsor) notFound()
-
-  return (
-    <SponsorDetailClient
-      sponsor={sponsor as any}
-      initialTasks={(sponsorTasks ?? []) as any}
-      members={(members ?? []) as Profile[]}
-      currentProfile={profile as Profile}
-    />
-  )
+  if (!firm) notFound()
+  return <SponsorDetail firm={firm as Sponsor} logs={(logs ?? []) as SponsorLog[]} tasks={tasks.filter((t) => t.sponsor_id === id)} me={session.me} people={session.people} />
 }
