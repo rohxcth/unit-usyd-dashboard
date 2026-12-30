@@ -73,17 +73,17 @@ function Row({ firm: f, tasks }: { firm: Sponsor; tasks?: TaskInfo }) {
         {hasAction(f) && <CheckButton on={false} disabled={busy} label={`Mark done: ${f.next_action || 'follow-up'} (${f.name})`} onClick={done} />}
       </td>
       <td className="px-3 py-2.5">
-        <Link href={`/sponsors/${f.id}`} className="flex min-w-[150px] items-center lg:min-w-[220px] gap-2.5 font-semibold text-[#343C6A] hover:text-[#0070A2]">
+        <Link href={`/sponsors/${f.id}`} className="flex min-w-[150px] items-center lg:min-w-[190px] gap-2.5 font-semibold text-[#343C6A] hover:text-[#0070A2]">
           <FirmLogo firm={f} size="h-8 w-8" />{f.name}
         </Link>
         {error && <span role="alert" className="block text-xs text-[#C42B2A]">{error}</span>}
       </td>
       <td className="px-3 py-2.5"><span className={cn('whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', stage.badge, stage.text)}>{stage.label}</span></td>
       <td className="whitespace-nowrap px-3 py-2.5 text-[#343C6A]">{f.owner?.full_name ?? <span className="text-[#718EBF]">Unassigned</span>}</td>
-      <td className="hidden max-w-[160px] truncate px-3 py-2.5 text-[#343C6A] xl:table-cell" title={f.contact_name ?? undefined}>{f.contact_name}</td>
-      <td className="hidden max-w-[200px] truncate px-3 py-2.5 text-[#343C6A] lg:table-cell" title={f.next_action ?? undefined}>{f.next_action}</td>
+      <td className="hidden max-w-[130px] truncate px-3 py-2.5 text-[#343C6A] xl:table-cell" title={f.contact_name ?? undefined}>{f.contact_name}</td>
+      <td className="hidden max-w-[150px] truncate px-3 py-2.5 text-[#343C6A] lg:table-cell" title={f.next_action ?? undefined}>{f.next_action}</td>
       <td className="whitespace-nowrap px-3 py-2.5"><FollowChip firm={f} /></td>
-      <td className="hidden max-w-[180px] px-3 py-2.5 text-xs md:table-cell">
+      <td className="hidden max-w-[130px] px-3 py-2.5 text-xs md:table-cell">
         {tasks && <span title={tasks.who} className={cn('block truncate', tasks.late ? 'font-semibold text-[#C42B2A]' : 'text-[#5B76A6]')}>{tasks.count} · {tasks.who}</span>}
       </td>
     </tr>
