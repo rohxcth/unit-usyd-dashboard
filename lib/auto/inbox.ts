@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, daysBetween, fmtDay } from '@/lib/org'
 import type { SponsorStatus } from '@/lib/sponsors'
+import { env } from './env'
 import { openInbox, type Mail } from './gmail'
 import { isOurs, isShared, matchFirm, type Firm } from './match'
 import { readEmail, type Reading } from './read-email'
@@ -49,12 +50,13 @@ export function worthReading(mail: Mail, firm: Firm | null) {
 }
 
 const MAX_PER_RUN = 60
-export async function syncInbox(db: SupabaseClient, today: string) {
+export async function syncInbox(db: SupabaseClient, today: string, refreshToken: string) {
+  env('ANTHROPIC_API_KEY') // Without it no email can be read, so stop before any is marked as seen.
   const { data: state } = await db.from('auto_sync').select('data').eq('source', 'email').maybeSingle()
   const started = new Date()
   // The first check only marks the starting point, so months of old email are not replayed over current details.
   if (!state?.data?.since) return { since: started.toISOString(), applied: 0 }
-  const inbox = await openInbox()
+  const inbox = await openInbox(refreshToken)
   // Look back an extra hour in case an email arrived while the last check was running.
   const ids = await inbox.since(new Date(Date.parse(state.data.since) - 3600_000))
   let applied = 0, read = 0, since = started.toISOString()

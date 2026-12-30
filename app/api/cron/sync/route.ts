@@ -13,14 +13,17 @@ function allowed(request: Request) {
   return !!secret && given.length === want.length && timingSafeEqual(given, want)
 }
 
-/** Run by the timer. Each part switches on only once its own setting is filled in, and one failing never stops the others. */
+/** Run by the timer. Each part switches on only once the President connects it in Settings, and one failing never stops the others. */
 export async function GET(request: Request) {
   if (!allowed(request)) return NextResponse.json({ error: 'Not allowed' }, { status: 401 })
   const db = createServiceClient(), day = today(), report: Record<string, string> = {}
+  const { data: links, error } = await db.from('auto_connections').select('source,secret')
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  const inbox = links.find((l) => l.source === 'email')?.secret, sheet = links.find((l) => l.source === 'sheet')?.secret
   const jobs = [
-    { source: 'email', on: process.env.INBOX_REFRESH_TOKEN, run: () => syncInbox(db, day) },
-    { source: 'sheet', on: process.env.SPONSOR_LIST_URL, run: () => syncSheet(db, day) },
-    { source: 'weekly', on: process.env.INBOX_REFRESH_TOKEN || process.env.SPONSOR_LIST_URL, run: () => sendWeeklySummary(db, day) },
+    { source: 'email', on: inbox, run: () => syncInbox(db, day, inbox!) },
+    { source: 'sheet', on: sheet, run: () => syncSheet(db, day, sheet!) },
+    { source: 'weekly', on: inbox || sheet, run: () => sendWeeklySummary(db, day) },
   ]
   for (const { source, on, run } of jobs) {
     if (!on) { report[source] = 'off'; continue }

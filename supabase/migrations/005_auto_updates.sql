@@ -39,6 +39,17 @@ CREATE POLICY "read" ON auto_sync FOR SELECT USING (can_edit_sponsors());
 CREATE TABLE IF NOT EXISTS auto_seen (key TEXT PRIMARY KEY, seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
 ALTER TABLE auto_seen ENABLE ROW LEVEL SECURITY;
 
+-- The read-only inbox sign-in and the spreadsheet link. No access rules on purpose: only the server can read this table.
+CREATE TABLE IF NOT EXISTS auto_connections (
+  source TEXT PRIMARY KEY CHECK (source IN ('email', 'sheet')),
+  secret TEXT NOT NULL,
+  label TEXT NOT NULL,
+  connected_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  connected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE auto_connections ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON auto_connections, auto_seen FROM anon, authenticated;
+
 -- Sets only the fields automation may ever touch.
 CREATE OR REPLACE FUNCTION set_sponsor_fields(sid UUID, f JSONB) RETURNS VOID
   LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$

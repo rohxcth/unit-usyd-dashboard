@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import readXlsx from 'read-excel-file/node'
 import { CHAPTERS, HOME_CHAPTER, type Chapter } from '@/lib/sponsors'
-import { env } from './env'
 import { namesOf, type Firm } from './match'
 import type { AutoUpdate } from './inbox'
 
@@ -59,8 +58,8 @@ export function planSheet(now: SheetFirm[], before: Snapshot | null, firms: Firm
   return updates
 }
 
-export async function syncSheet(db: SupabaseClient, today: string) {
-  const res = await fetch(env('SPONSOR_LIST_URL'), { redirect: 'follow' })
+export async function syncSheet(db: SupabaseClient, today: string, link: string) {
+  const res = await fetch(link, { redirect: 'follow' })
   if (!res.ok) throw new Error(`The sponsor list could not be opened (${res.status}).`)
   const file = Buffer.from(await res.arrayBuffer())
   // Excel files start with "PK". A sign-in page does not.
