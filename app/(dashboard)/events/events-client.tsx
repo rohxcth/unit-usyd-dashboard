@@ -1,235 +1,134 @@
 'use client'
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { Plus, MapPin, Calendar, ArrowRight, Search } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { formatDate, getInitials, STATUS_CONFIG } from '@/lib/utils'
-import type { Event, EventTask, Profile } from '@/types'
 import Link from 'next/link'
-import { format, isPast } from 'date-fns'
+import { useRouter } from 'next/navigation'
+import { Calendar, MapPin, Plus, Search, Users } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { ErrorNote, NativeSelect, fieldLabel } from '@/components/ui/native'
+import { send } from '@/lib/api'
+import { EVENT_TYPES, SWITCHES, semesterStart, teachingWeek } from '@/lib/events'
+import { fmtDay, fmtTime, personName, today, type Person } from '@/lib/org'
+import type { Event, EventTask } from '@/types'
 
-export function EventsClient({ initialEvents, members, currentProfile, canManage }: {
-  initialEvents: Event[]; members: Profile[]; currentProfile: Profile; canManage: boolean
-}) {
-  const supabase = createClient()
-  const [events, setEvents] = useState<Event[]>(initialEvents)
-  const [search, setSearch] = useState('')
-  const [showCreate, setShowCreate] = useState(false)
-  const [creating, setCreating] = useState(false)
-  const [form, setForm] = useState({ name: '', event_date: '', event_time: '', location: '', description: '' })
+export type EventRow = Pick<Event, 'id' | 'name' | 'event_date' | 'event_time' | 'end_time' | 'location' | 'tbc' | 'event_type' | 'cohost' | 'lead_ids' | 'venue_status' | 'room_booking'>
+  & { event_tasks: Pick<EventTask, 'status' | 'deadline' | 'action_item'>[] }
 
-  const filtered = events.filter((e) =>
-    !search || e.name.toLowerCase().includes(search.toLowerCase()) ||
-    (e.location ?? '').toLowerCase().includes(search.toLowerCase())
-  )
-
-  const upcoming = filtered.filter((e) => !isPast(new Date(e.event_date)) || format(new Date(e.event_date), 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd'))
-  const past = filtered.filter((e) => isPast(new Date(e.event_date)) && format(new Date(e.event_date), 'yyyy-MM-dd') !== format(new Date(), 'yyyy-MM-dd'))
-
-  async function createEvent(e: React.FormEvent) {
-    e.preventDefault()
-    if (!form.name || !form.event_date) return
-    setCreating(true)
-    const { data, error } = await supabase.from('events').insert({
-      name: form.name,
-      event_date: form.event_date,
-      event_time: form.event_time || null,
-      location: form.location || null,
-      description: form.description || null,
-      created_by: currentProfile.id,
-    }).select('*, creator:profiles!events_created_by_fkey(id,full_name,avatar_url)').single()
-
-    if (!error && data) {
-      // Auto-populate template tasks
-      await fetch('/api/events/populate-template', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: data.id, eventDate: data.event_date }),
-      })
-      setEvents((prev) => [data as Event, ...prev].sort((a, b) => a.event_date.localeCompare(b.event_date)))
-      setForm({ name: '', event_date: '', event_time: '', location: '', description: '' })
-      setShowCreate(false)
-    }
-    setCreating(false)
-  }
-
+export function EventsClient({ events, people, canManage, past }: { events: EventRow[]; people: Person[]; canManage: boolean; past: boolean }) {
+  const [search, setSearch] = useState(''), [type, setType] = useState(''), [creating, setCreating] = useState(false)
+  const s = search.trim().toLowerCase()
+  const shown = events.filter((e) => (!type || e.event_type === type) && (!s || [e.name, e.location, e.cohost].some((x) => x?.toLowerCase().includes(s))))
+  const months = [...new Set(shown.map((e) => e.event_date.slice(0, 7)))]
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted">{events.length} total</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-52 flex-1 sm:max-w-xs">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          <Input aria-label="Search events" placeholder="Search events" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        {canManage && (
-          <Button onClick={() => setShowCreate(true)} className="gap-2">
-            <Plus className="h-4 w-4" /> New event
-          </Button>
-        )}
+        <NativeSelect aria-label="Type of event" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">All types</option>{EVENT_TYPES.map((t) => <option key={t}>{t}</option>)}
+        </NativeSelect>
+        <span className="text-sm text-muted">{shown.length} {past ? 'past' : 'upcoming'}</span>
+        {canManage && !past && <Button onClick={() => setCreating(true)} className="ml-auto gap-2"><Plus className="h-4 w-4" /> New event</Button>}
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
-        <Input placeholder="Search events..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
-      </div>
-
-      {/* Upcoming */}
-      {upcoming.length > 0 && (
-        <div>
-          <h2 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Upcoming</h2>
-          <div className="space-y-3">
-            {upcoming.map((event) => <EventCard key={event.id} event={event} />)}
-          </div>
-        </div>
+      {months.map((m) => (
+        <section key={m} aria-label={fmtDay(`${m}-01`, { month: 'long', year: 'numeric' })}>
+          <h2 className="mb-2 text-sm font-semibold text-ink">{fmtDay(`${m}-01`, { month: 'long', year: 'numeric' })}</h2>
+          <div className="grid gap-3 lg:grid-cols-2">{shown.filter((e) => e.event_date.startsWith(m)).map((e) => <EventCard key={e.id} event={e} people={people} past={past} />)}</div>
+        </section>
+      ))}
+      {!shown.length && (
+        <div className="py-16 text-center text-muted"><Calendar className="mx-auto mb-3 h-10 w-10 text-line-strong" />
+          <p className="font-medium">{events.length ? 'No events match' : past ? 'No past events' : 'No upcoming events'}</p></div>
       )}
-
-      {/* Past */}
-      {past.length > 0 && (
-        <div>
-          <h2 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Past</h2>
-          <div className="space-y-3">
-            {past.map((event) => <EventCard key={event.id} event={event} past />)}
-          </div>
-        </div>
-      )}
-
-      {filtered.length === 0 && (
-        <div className="text-center py-16 text-muted">
-          <Calendar className="h-10 w-10 mx-auto mb-3 text-line-strong" />
-          <p className="font-medium">No events yet</p>
-          {canManage && <p className="text-sm mt-1">Create your first event to get started</p>}
-        </div>
-      )}
-
-      {/* Create event dialog */}
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Create event</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={createEvent} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Event name *</label>
-              <Input placeholder="e.g. Careers at Bankwest" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} required />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Date *</label>
-                <Input type="date" value={form.event_date} onChange={(e) => setForm((p) => ({ ...p, event_date: e.target.value }))} required />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Time</label>
-                <Input type="time" value={form.event_time} onChange={(e) => setForm((p) => ({ ...p, event_time: e.target.value }))} />
-              </div>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Location</label>
-              <Input placeholder="e.g. USYD Business School" value={form.location} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Description</label>
-              <Input placeholder="Brief description..." value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
-            </div>
-            <p className="text-xs text-link bg-tint rounded-lg p-3">
-              🎯 Standard event tasks will be automatically created from the template and deadlines calculated from the event date.
-            </p>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
-              <Button type="submit" disabled={creating || !form.name || !form.event_date}>
-                {creating ? 'Creating...' : 'Create event'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <Link href={past ? '/events' : '/events?show=past'} className="inline-block text-xs text-muted hover:text-link hover:underline">{past ? 'Back to upcoming events' : 'Show past events'}</Link>
+      {creating && <NewEvent onClose={() => setCreating(false)} />}
     </div>
   )
 }
 
-function EventCard({ event, past }: { event: Event; past?: boolean }) {
-  const d = new Date(event.event_date)
-  const tasks = (event.event_tasks ?? []) as EventTask[]
-  const completed = tasks.filter((t) => t.status === 'completed').length
-  const outstanding = tasks.filter((t) => t.status !== 'completed')
-  const progress = tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0
-
+function EventCard({ event: e, people, past }: { event: EventRow; people: Person[]; past: boolean }) {
+  const t = today(), total = e.event_tasks.length, open = e.event_tasks.filter((x) => x.status !== 'completed'), done = total - open.length
+  const next = open.filter((x) => x.deadline).sort((a, b) => a.deadline!.localeCompare(b.deadline!))[0]
+  const late = !past && !!next && next.deadline! < t
+  const time = [fmtTime(e.event_time), fmtTime(e.end_time)].filter(Boolean).join(' to ')
+  const week = teachingWeek(e.event_date)
   return (
-    <Link href={`/events/${event.id}`}>
-      <Card className="hover:shadow-md transition-all cursor-pointer group">
-        <CardContent className="p-5">
-          <div className="flex gap-5">
-            {/* Date pill */}
-            <div className={`text-center px-4 py-3 rounded-xl flex-shrink-0 self-start ${past ? 'bg-page' : 'bg-tint'}`}>
-              <div className="text-xs font-semibold text-muted uppercase">{format(d, 'MMM')}</div>
-              <div className={`text-3xl font-bold leading-tight ${past ? 'text-muted' : 'text-link'}`}>{format(d, 'd')}</div>
-              <div className="text-xs text-muted">{format(d, 'yyyy')}</div>
+    <Link href={`/events/${e.id}`} className="block">
+      <Card className="flex h-full gap-4 p-4 transition-shadow hover:shadow-md">
+        <div className={`w-14 flex-none self-start rounded-xl py-2 text-center ${past ? 'bg-page' : 'bg-tint'}`}>
+          <div className="text-xs text-muted">{fmtDay(e.event_date, { weekday: 'short' })}</div>
+          <div className={`text-2xl font-bold leading-tight ${past ? 'text-muted' : 'text-link'}`}>{fmtDay(e.event_date, { day: 'numeric' })}</div>
+          <div className="text-xs text-muted">{fmtDay(e.event_date, { month: 'short' })}</div>
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold leading-snug text-ink">{e.name}</h3>
+          <p className="mt-0.5 text-xs text-muted">{[e.event_type, week, time].filter(Boolean).join(' · ')}{e.tbc && <span className="ml-2 rounded-full bg-warn-soft px-2 py-0.5 font-medium text-warn">Date TBC</span>}</p>
+          {(e.location || e.lead_ids.length > 0) && (
+            <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+              {e.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{e.location}</span>}
+              {e.lead_ids.length > 0 && <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{e.lead_ids.map((id) => personName(id, people)).join(', ')}</span>}
+            </p>
+          )}
+          {total > 0 && <>
+            <div className="mt-2.5 flex items-center gap-3">
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-page"><span className="block h-full rounded-full bg-good-fill" style={{ width: `${(done / total) * 100}%` }} /></span>
+              <span className="text-xs font-semibold text-ink">{done}/{total} done</span>
             </div>
-
-            {/* Main content */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-start justify-between gap-2 mb-1">
-                <h3 className="font-bold text-ink text-lg leading-tight">{event.name}</h3>
-                <ArrowRight className="h-4 w-4 text-line-strong group-hover:text-link transition-colors flex-shrink-0 mt-1" />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 mb-3">
-                {event.location && (
-                  <span className="flex items-center gap-1 text-sm text-muted">
-                    <MapPin className="h-3.5 w-3.5" />{event.location}
-                  </span>
-                )}
-                {event.event_time && (
-                  <span className="flex items-center gap-1 text-sm text-muted">
-                    <Calendar className="h-3.5 w-3.5" />{event.event_time}
-                  </span>
-                )}
-              </div>
-
-              {event.description && (
-                <p className="text-sm text-muted mb-3 line-clamp-2">{event.description}</p>
-              )}
-
-              {tasks.length > 0 && (
-                <div className="border-t border-rule pt-3">
-                  {/* Progress */}
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="flex-1 h-1.5 bg-page rounded-full overflow-hidden">
-                      <div className="h-full bg-good-fill rounded-full" style={{ width: `${progress}%` }} />
-                    </div>
-                    <span className="text-xs font-semibold text-ink flex-shrink-0">{completed}/{tasks.length} done</span>
-                  </div>
-
-                  {/* Outstanding tasks — show up to 6 */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {outstanding.slice(0, 6).map((task) => {
-                      const statusCfg = STATUS_CONFIG[task.status]
-                      return (
-                        <div key={task.id} className="flex items-center gap-2 min-w-0">
-                          <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 ${statusCfg.bg} ${statusCfg.text}`}>
-                            {statusCfg.label}
-                          </span>
-                          <span className="text-xs text-ink truncate flex-1">{task.action_item}</span>
-                          {task.assignee && (
-                            <Avatar className="h-5 w-5 flex-shrink-0">
-                              <AvatarImage src={task.assignee.avatar_url ?? undefined} />
-                              <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
-                            </Avatar>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                  {outstanding.length > 6 && (
-                    <p className="text-xs text-muted mt-1.5">+{outstanding.length - 6} more outstanding</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </CardContent>
+            {!past && next && <p className={`mt-1 truncate text-xs ${late ? 'text-bad' : 'text-muted'}`}>{late ? 'Overdue' : 'Next'}: {next.action_item}, {fmtDay(next.deadline!)}</p>}
+          </>}
+        </div>
       </Card>
     </Link>
+  )
+}
+
+function NewEvent({ onClose }: { onClose: () => void }) {
+  const router = useRouter()
+  const [f, setF] = useState({ name: '', event_type: EVENT_TYPES[0], event_date: '', event_time: '', end_time: '', location: '', tbc: false, tracker: true, screened: true, room_booking: true, catering: true, payment: false, has_sponsors: true })
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null)
+  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }))
+  async function save(ev: React.FormEvent) {
+    ev.preventDefault(); setBusy(true)
+    const { data, error } = await send('POST', '/api/events', { ...f, semester_start: semesterStart(f.event_date) })
+    if (error || !data) { setError(error ?? 'Not saved'); setBusy(false); return }
+    router.push(`/events/${data.id}`)
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+        <DialogHeader><DialogTitle>New event</DialogTitle></DialogHeader>
+        <form onSubmit={save} className="space-y-4">
+          <label className="block"><span className={fieldLabel}>Event name</span><Input value={f.name} onChange={(e) => set({ name: e.target.value })} required /></label>
+          <div className="grid grid-cols-2 gap-3">
+            <label><span className={fieldLabel}>Type</span><NativeSelect className="w-full" value={f.event_type} onChange={(e) => set({ event_type: e.target.value })}>{EVENT_TYPES.map((t) => <option key={t}>{t}</option>)}</NativeSelect></label>
+            <label><span className={fieldLabel}>Date</span><Input type="date" value={f.event_date} onChange={(e) => set({ event_date: e.target.value })} required /></label>
+            <label><span className={fieldLabel}>Starts</span><Input type="time" value={f.event_time} onChange={(e) => set({ event_time: e.target.value })} /></label>
+            <label><span className={fieldLabel}>Ends</span><Input type="time" value={f.end_time} onChange={(e) => set({ end_time: e.target.value })} /></label>
+          </div>
+          <label className="block"><span className={fieldLabel}>Venue</span><Input value={f.location} onChange={(e) => set({ location: e.target.value })} /></label>
+          <Check on={f.tbc} set={(tbc) => set({ tbc })} label="Date still to be confirmed" />
+          <fieldset className="space-y-2 rounded-xl bg-page p-3">
+            <Check on={f.tracker} set={(tracker) => set({ tracker })} label="Add the event tracker" hint="The full checklist, with deadlines worked out from the date" />
+            {f.tracker && <div className="grid gap-2 border-t border-line pt-2 sm:grid-cols-2">{SWITCHES.map((s) => <Check key={s.key} on={f[s.key]} set={(v) => set({ [s.key]: v })} label={s.label} />)}</div>}
+          </fieldset>
+          <ErrorNote>{error}</ErrorNote>
+          <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy || !f.name.trim() || !f.event_date}>{busy ? 'Creating…' : 'Create event'}</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function Check({ on, set, label, hint, disabled }: { on: boolean; set: (v: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
+  return (
+    <label className="flex items-start gap-2 text-sm text-ink">
+      <input type="checkbox" className="mt-0.5 h-4 w-4 flex-none accent-brand" checked={on} disabled={disabled} onChange={(e) => set(e.target.checked)} />
+      <span>{label}{hint && <span className="block text-xs text-muted">{hint}</span>}</span>
+    </label>
   )
 }

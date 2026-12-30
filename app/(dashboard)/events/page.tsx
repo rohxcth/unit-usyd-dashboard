@@ -1,31 +1,13 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
-import { EventsClient } from './events-client'
-import { canAssignTasks, type Profile } from '@/types'
+import { EventsClient, type EventRow } from './events-client'
+import { loadSession } from '@/lib/session'
+import { today } from '@/lib/org'
+import { canAssignTasks } from '@/types'
 
-export default async function EventsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const [
-    { data: profile },
-    { data: events },
-    { data: members },
-  ] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).single(),
-    supabase.from('events').select('*, creator:profiles!events_created_by_fkey(id,full_name,avatar_url), event_tasks(id, action_item, status, portfolio, assigned_to, assignee:profiles!event_tasks_assigned_to_fkey(id,full_name,avatar_url))').order('event_date', { ascending: true }),
-    supabase.from('profiles').select('id,full_name,avatar_url,email,role,portfolio').eq('status', 'active').order('full_name'),
-  ])
-
-  if (!profile) redirect('/login')
-
-  return (
-    <EventsClient
-      initialEvents={events ?? []}
-      members={members as Profile[] ?? []}
-      currentProfile={profile as Profile}
-      canManage={canAssignTasks((profile as Profile).role)}
-    />
-  )
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const past = (await searchParams).show === 'past'
+  const { supabase, me, people } = await loadSession(), t = today()
+  const q = supabase.from('events').select('id,name,event_date,event_time,end_time,location,tbc,event_type,cohost,lead_ids,venue_status,room_booking,event_tasks(status,deadline,action_item)')
+  const { data, error } = past ? await q.lt('event_date', t).order('event_date', { ascending: false }) : await q.gte('event_date', t).order('event_date').order('event_time')
+  if (error) throw new Error(`Could not load events: ${error.message}`)
+  return <EventsClient events={(data ?? []) as EventRow[]} people={people} canManage={canAssignTasks(me.role)} past={past} />
 }

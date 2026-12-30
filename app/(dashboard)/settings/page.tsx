@@ -21,7 +21,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     const { data } = await supabase
       .from('event_template_tasks')
       .select('*')
-      .order('bucket')
       .order('order_index')
     templateTasks = data
   }

@@ -11,6 +11,9 @@ import { Plus, Trash2, Save } from 'lucide-react'
 import { getInitials, getRoleLabel, getPortfolioLabel, PORTFOLIO_COLORS } from '@/lib/utils'
 import { PORTFOLIO_LABELS, BUCKET_LABELS, type Portfolio, type TemplateBucket } from '@/types'
 import type { Profile, EventTemplateTask } from '@/types'
+import { BUCKET_OFFSETS } from '@/types'
+import { NEEDS } from '@/lib/events'
+import { NativeSelect } from '@/components/ui/native'
 
 const PORTFOLIOS = Object.entries(PORTFOLIO_LABELS) as [Portfolio, string][]
 const BUCKETS = Object.entries(BUCKET_LABELS) as [TemplateBucket, string][]
@@ -22,7 +25,7 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
   const [templates, setTemplates] = useState<EventTemplateTask[]>(templateTasks)
   const [showAddTemplate, setShowAddTemplate] = useState(false)
   const [savingTemplate, setSavingTemplate] = useState(false)
-  const [newTask, setNewTask] = useState({ bucket: '', portfolio: '', action_item: '', action_details: '', offset_days: '' })
+  const [newTask, setNewTask] = useState({ bucket: '', portfolio: '', action_item: '', action_details: '', offset_days: '', needs: '' })
 
   const grouped = BUCKETS.reduce((acc, [bucket]) => {
     acc[bucket] = templates.filter((t) => t.bucket === bucket)
@@ -38,11 +41,14 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
       action_item: newTask.action_item,
       action_details: newTask.action_details || null,
       offset_days: parseInt(newTask.offset_days) || 0,
-      order_index: templates.filter((t) => t.bucket === newTask.bucket).length,
+      needs: newTask.needs ? [newTask.needs] : [],
+      due_rule: newTask.bucket === 'semester_week2' ? 'semester' : 'event',
+      // After the last task in the same section.
+      order_index: Math.max(0, ...templates.filter((t) => t.bucket === newTask.bucket).map((t) => t.order_index)),
     }).select().single()
     if (data) {
       setTemplates((prev) => [...prev, data as EventTemplateTask])
-      setNewTask({ bucket: '', portfolio: '', action_item: '', action_details: '', offset_days: '' })
+      setNewTask({ bucket: '', portfolio: '', action_item: '', action_details: '', offset_days: '', needs: '' })
       setShowAddTemplate(false)
     }
     setSavingTemplate(false)
@@ -102,7 +108,7 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
           </CardHeader>
           <CardContent className="pt-0">
             <p className="text-sm text-muted mb-4">
-              These tasks are automatically created for every new event. Deadlines are calculated relative to the event date.
+              Based on the 2027 UNIT Event Tracker. New events with a tracker get these tasks, with deadlines worked out from the event date. Changes here don&apos;t affect events that already exist.
             </p>
 
             {showAddTemplate && (
@@ -111,7 +117,7 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs text-muted mb-1 block">Time bucket *</label>
-                    <Select value={newTask.bucket} onValueChange={(v) => setNewTask((p) => ({ ...p, bucket: v }))}>
+                    <Select value={newTask.bucket} onValueChange={(v) => setNewTask((p) => ({ ...p, bucket: v, offset_days: v === 'semester_week2' ? '0' : String(BUCKET_OFFSETS[v as TemplateBucket]) }))}>
                       <SelectTrigger className="bg-white"><SelectValue placeholder="When..." /></SelectTrigger>
                       <SelectContent>
                         {BUCKETS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
@@ -140,6 +146,8 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
                   <label className="text-xs text-muted mb-1 block">Days offset from event (negative = before)</label>
                   <Input className="bg-white" type="number" placeholder="e.g. -7 for 1 week before" value={newTask.offset_days} onChange={(e) => setNewTask((p) => ({ ...p, offset_days: e.target.value }))} />
                 </div>
+                <label className="block"><span className="text-xs text-muted mb-1 block">Applies to</span>
+                  <NativeSelect value={newTask.needs} onChange={(e) => setNewTask((p) => ({ ...p, needs: e.target.value }))}>{NEEDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></label>
                 <div className="flex gap-2">
                   <Button type="submit" size="sm" disabled={savingTemplate || !newTask.bucket || !newTask.portfolio || !newTask.action_item}>
                     {savingTemplate ? 'Saving...' : 'Add task'}
@@ -169,7 +177,8 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
                                 <span className={`text-xs px-1.5 py-0.5 rounded-full ${portColors.bg} ${portColors.text}`}>
                                   {PORTFOLIO_LABELS[task.portfolio]}
                                 </span>
-                                <span className="text-xs text-muted">{task.offset_days > 0 ? `+${task.offset_days}` : task.offset_days} days</span>
+                                <span className="text-xs text-muted">{task.due_rule === 'semester' ? 'Semester start' : task.due_rule === 'rego' ? 'Rego close date' : `${task.offset_days > 0 ? '+' : ''}${task.offset_days} days`}</span>
+                                {task.needs.length > 0 && <span className="text-xs text-muted">Only if {task.needs.map((n) => ({ screened: 'screened', unscreened: 'not screened', room: 'room booking', catering: 'catering', payment: 'paid', no_payment: 'not paid', sponsors: 'sponsors attending' })[n]).join(' and ')}</span>}
                               </div>
                             </div>
                             <button

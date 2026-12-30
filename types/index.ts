@@ -30,7 +30,7 @@ export type TemplateBucket =
   | 'weeks_3_prior'
   | 'weeks_2_prior'
   | 'days_10_prior'
-  | 'week_1_prior'
+  | 'week_1_prior' | 'days_6_5_prior' | 'days_4_prior' | 'days_3_prior' | 'days_2_prior'
   | 'day_1_prior'
   | 'day_of'
   | 'day_1_post'
@@ -94,6 +94,26 @@ export interface Event {
   created_by: string | null
   created_at: string
   updated_at: string
+  tracker: boolean
+  screened: boolean
+  room_booking: boolean
+  catering: boolean
+  payment: boolean
+  has_sponsors: boolean
+  rego_close: string | null
+  semester_start: string | null
+  tbc: boolean
+  event_type: string | null
+  end_time: string | null
+  format: string | null
+  cohost: string | null
+  audience: string | null
+  capacity: number | null
+  venue_status: 'none' | 'enquired' | 'booked'
+  venue_notes: string | null
+  catering_notes: string | null
+  lead_ids: string[]
+  notes: string | null
   creator?: Profile
   event_tasks?: EventTask[]
 }
@@ -106,6 +126,8 @@ export interface EventTemplateTask {
   action_item: string
   action_details: string | null
   order_index: number
+  needs: string[]
+  due_rule: 'event' | 'rego' | 'semester'
   created_at: string
 }
 
@@ -113,6 +135,8 @@ export interface EventTask {
   id: string
   event_id: string
   template_task_id: string | null
+  bucket: TemplateBucket | null
+  due_rule: string | null
   portfolio: Portfolio
   action_item: string
   action_details: string | null
@@ -254,6 +278,10 @@ export const BUCKET_LABELS: Record<TemplateBucket, string> = {
   weeks_2_prior: '2 Weeks Prior',
   days_10_prior: '1.5 Weeks Prior (10 days)',
   week_1_prior: '1 Week Prior',
+  days_6_5_prior: '6 to 5 Days Prior',
+  days_4_prior: '4 Days Prior',
+  days_3_prior: '3 Days Prior',
+  days_2_prior: '2 Days Prior',
   day_1_prior: '1 Day Prior',
   day_of: 'Day of Event',
   day_1_post: '1 Day Post',
@@ -272,6 +300,10 @@ export const BUCKET_OFFSETS: Record<TemplateBucket, number> = {
   weeks_2_prior: -14,
   days_10_prior: -10,
   week_1_prior: -7,
+  days_6_5_prior: -5,
+  days_4_prior: -4,
+  days_3_prior: -3,
+  days_2_prior: -2,
   day_1_prior: -1,
   day_of: 0,
   day_1_post: 1,

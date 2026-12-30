@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { Card } from '@/components/ui/card'
 import { MeetingList, NewMeeting } from '@/components/meetings/meeting-list'
 import { loadSession, loadTasks } from '@/lib/session'
-import { UNIT, meetingGroupsFor, taskInUnit, visibleUnits, type UnitId } from '@/lib/org'
+import { UNIT, meetingGroupsFor, taskInUnit, visibleUnits, type UnitId, today, fmtDay } from '@/lib/org'
 import { cn } from '@/lib/utils'
 import { PortfolioTasks } from '../portfolio-tasks'
 import type { Meeting, MeetingGroup, Portfolio, TaskStatus } from '@/types'
@@ -26,17 +26,15 @@ export default async function PortfolioPage({ params, searchParams }: {
     loadTasks(session),
     showMeetings ? supabase.from('meetings').select('*').eq('group_key', portfolio) : Promise.resolve({ data: [] }),
     isCoreSpace || !UNIT[portfolio as UnitId].teams.length ? Promise.resolve({ data: [] })
-      : supabase.from('event_tasks').select('id,status,event:events(id,name,event_date)').in('portfolio', UNIT[portfolio as UnitId].teams as Portfolio[]),
+      : supabase.from('events').select('id,name,event_date,event_tasks(status,portfolio)').gte('event_date', today()).order('event_date'),
   ])
   const meetings = (meetingRows ?? []) as Meeting[]
 
-  const events = new Map<string, { id: string; name: string; done: number; total: number }>()
-  for (const row of (checklist ?? []) as unknown as { status: TaskStatus; event: { id: string; name: string } | null }[]) {
-    if (!row.event) continue
-    const e = events.get(row.event.id) ?? { ...row.event, done: 0, total: 0 }
-    e.total++; if (row.status === 'completed') e.done++
-    events.set(e.id, e)
-  }
+  // This team's share of each upcoming event's tracker.
+  const events = ((checklist ?? []) as { id: string; name: string; event_date: string; event_tasks: { status: TaskStatus; portfolio: Portfolio }[] }[]).map((e) => {
+    const own = e.event_tasks.filter((x) => UNIT[portfolio as UnitId].teams.includes(x.portfolio))
+    return { ...e, total: own.length, done: own.filter((x) => x.status === 'completed').length }
+  }).filter((e) => e.total > 0)
 
   const tabs = isCoreSpace ? [] : [
     { href: `/portfolios/${portfolio}`, label: 'People & tasks', on: !showMeetings },
@@ -57,12 +55,12 @@ export default async function PortfolioPage({ params, searchParams }: {
       </> : <>
         <PortfolioTasks key={team ?? ''} unit={portfolio as UnitId} team={team as Portfolio | undefined} me={me} people={people}
           tasks={tasks.filter((t) => taskInUnit(t, portfolio as UnitId, people))} />
-        {events.size > 0 && (
+        {events.length > 0 && (
           <Card className="p-5">
             <h2 className="mb-3 text-base font-semibold text-ink">Event checklists</h2>
-            <ul className="space-y-2">{[...events.values()].map((e) => (
-              <li key={e.id}><Link href={`/events/${e.id}`} className="flex items-center gap-3 text-sm text-ink hover:text-link">
-                <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span><span className="text-xs text-muted">{e.done}/{e.total} done</span>
+            <ul className="space-y-2">{events.map((e) => (
+              <li key={e.id}><Link href={`/events/${e.id}?tab=tracker`} className="flex items-center gap-3 text-sm text-ink hover:text-link">
+                <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span><span className="text-xs text-muted">{fmtDay(e.event_date)}</span><span className="w-20 text-right text-xs text-muted">{e.done}/{e.total} done</span>
               </Link></li>))}
             </ul>
           </Card>
