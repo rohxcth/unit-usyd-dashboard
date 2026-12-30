@@ -2,41 +2,34 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, Plus, Search, TrendingUp } from 'lucide-react'
+import { Plus, Search, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { ErrorNote, NativeSelect, Segmented, fieldLabel } from '@/components/ui/native'
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
-import { useStoredList } from '@/lib/use-stored'
 import { canSeeSponsors, isOverdue, personName, taskPeople, type Person } from '@/lib/org'
-import { CATEGORIES, LISTS, STAGE_CONFIG, followUpOverdue, isClosed, needsActionToday, needsAttention, type Sponsor, type SponsorList, type SponsorStatus } from '@/lib/sponsors'
-import { FirmRow } from './firm-row'
+import { CATEGORIES, LISTS, STAGE_CONFIG, STAGE_ORDER, followUpOverdue, isClosed, needsActionToday, needsAttention, type Sponsor, type SponsorList } from '@/lib/sponsors'
+import { SponsorTable, type TaskInfo } from './sponsor-table'
 import type { Task } from '@/types'
-
-const STAGE_ORDER: SponsorStatus[] = ['in_discussion', 'reviewing', 'sent_awaiting', 'send_out', 'find_contact', 'review_draft', 'first_draft', 'signed', 'declined']
 
 export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tasks: Task[]; people: Person[] }) {
   const [list, setList] = useState<SponsorList | 'all'>('all')
   const [search, setSearch] = useState(''), [owner, setOwner] = useState(''), [attention, setAttention] = useState(false)
-  const [collapsed, setCollapsed] = useStoredList('sponsor-collapsed', ['signed', 'declined'])
-  function toggle(stage: string) {
-    setCollapsed(collapsed.includes(stage) ? collapsed.filter((s) => s !== stage) : [...collapsed, stage])
-  }
+  const [stage, setStage] = useState(''), [todayOnly, setTodayOnly] = useState(false)
 
   const inList = firms.filter((f) => list === 'all' || f.list === list)
   const q = search.trim().toLowerCase()
   const shown = inList.filter((f) => (!owner || (owner === 'none' ? !f.owner_id : f.owner_id === owner))
-    && (!attention || needsAttention(f))
+    && (!attention || needsAttention(f)) && (!stage || f.status === stage) && (!todayOnly || needsActionToday(f))
     && (!q || [f.name, f.contact_name, f.contact_email, f.next_action, f.notes, f.contact_notes, f.industry, f.last_activity].some((v) => v?.toLowerCase().includes(q))))
-  const byUrgency = (a: Sponsor, b: Sponsor) => Number(followUpOverdue(b)) - Number(followUpOverdue(a))
-    || (a.follow_up_date ?? '9').localeCompare(b.follow_up_date ?? '9') || (a.priority ?? 9) - (b.priority ?? 9) || a.name.localeCompare(b.name)
-  const urgent = shown.filter(needsActionToday).sort((a, b) => Number(b.flag === 'replyneeded') - Number(a.flag === 'replyneeded') || byUrgency(a, b))
+  const urgent = inList.filter(needsActionToday).length
 
-  const taskInfo = (f: Sponsor) => {
+  const taskInfo = new Map<string, TaskInfo>()
+  for (const f of shown) {
     const own = tasks.filter((t) => t.sponsor_id === f.id)
-    return own.length ? { count: own.length, late: own.some(isOverdue), who: [...new Set(own.flatMap((t) => taskPeople(t, people)))].map((id) => personName(id, people)).join(', ') } : undefined
+    if (own.length) taskInfo.set(f.id, { count: own.length, late: own.some(isOverdue), who: [...new Set(own.flatMap((t) => taskPeople(t, people)))].map((id) => personName(id, people)).join(', ') })
   }
   const stats: [string, number, boolean?][] = [
     ['Firms', inList.length],
@@ -65,6 +58,12 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
           {people.filter((p) => firms.some((f) => f.owner_id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
           <option value="none">Unassigned</option>
         </NativeSelect>
+        <NativeSelect aria-label="Stage" value={stage} onChange={(e) => setStage(e.target.value)}>
+          <option value="">All stages</option>
+          {STAGE_ORDER.map((s) => <option key={s} value={s}>{STAGE_CONFIG[s].label}</option>)}
+        </NativeSelect>
+        <button type="button" aria-pressed={todayOnly} onClick={() => setTodayOnly(!todayOnly)}
+          className={cn('h-9 rounded-lg border px-3 text-sm font-medium', todayOnly ? 'border-[#0070A2] bg-[#E8F4FB] text-[#0070A2]' : 'border-slate-200 bg-white text-[#5B76A6]')}>Needs action today {urgent}</button>
         <button type="button" aria-pressed={attention} onClick={() => setAttention(!attention)}
           className={cn('h-9 rounded-lg border px-3 text-sm font-medium', attention ? 'border-[#C42B2A] bg-[#FFE0EB] text-[#C42B2A]' : 'border-slate-200 bg-white text-[#5B76A6]')}>Needs attention</button>
       </div>
@@ -72,29 +71,7 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
         {stats.filter(([, n], i) => n > 0 || i < 3).map(([l, n, warn]) => <span key={l} className={cn(warn && 'text-[#C42B2A]')}>{l} <b className={cn(!warn && 'text-[#343C6A]')}>{n}</b></span>)}
       </p>
 
-      <Card className="p-5">
-        <h2 className="text-base font-semibold text-[#343C6A]">Needs action today <span className="text-xs font-normal text-[#5B76A6]">{urgent.length}</span></h2>
-        {urgent.length ? <div className="mt-1 divide-y divide-[#EEF3F8]">{urgent.map((f) => <FirmRow key={f.id} firm={f} showStage showAction tasks={taskInfo(f)} />)}</div>
-          : <p className="mt-1 text-sm text-[#5B76A6]">Nothing overdue or due today.</p>}
-      </Card>
-
-      {STAGE_ORDER.map((stage) => {
-        const items = shown.filter((f) => f.status === stage).sort(byUrgency)
-        if (!items.length) return null
-        // Searching or filtering opens every group so matches are never hidden.
-        const open = !!q || !!owner || attention || !collapsed.includes(stage), late = items.filter(followUpOverdue).length
-        return (
-          <Card key={stage} className="overflow-hidden">
-            <button type="button" aria-expanded={open} onClick={() => toggle(stage)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-[#F9FBFD]">
-              <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', STAGE_CONFIG[stage].badge, STAGE_CONFIG[stage].text)}>{STAGE_CONFIG[stage].label}</span>
-              <span className="text-xs text-[#5B76A6]">{items.length}</span>
-              {late > 0 && <span className="text-xs font-semibold text-[#C42B2A]">{late} overdue</span>}
-              <ChevronDown className={cn('ml-auto h-4 w-4 text-[#718EBF] transition-transform', open && 'rotate-180')} />
-            </button>
-            {open && <div className="divide-y divide-[#EEF3F8] px-4 pb-2">{items.map((f) => <FirmRow key={f.id} firm={f} tasks={taskInfo(f)} />)}</div>}
-          </Card>
-        )
-      })}
+      {shown.length > 0 && <SponsorTable firms={shown} tasks={taskInfo} />}
       {!shown.length && <Card className="p-8 text-center text-sm text-[#5B76A6]">{firms.length ? 'No firms match.' : 'No firms yet. Add the first one above.'}</Card>}
     </div>
   )

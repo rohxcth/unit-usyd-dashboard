@@ -29,6 +29,7 @@ export const STAGE_CONFIG: Record<SponsorStatus, { label: string; badge: string;
   declined: { label: 'Declined', badge: 'bg-[#FFE0EB]', text: 'text-[#C42B2A]' },
 }
 export const PIPELINE_STAGES: SponsorStatus[] = ['first_draft', 'review_draft', 'find_contact', 'send_out', 'sent_awaiting', 'reviewing', 'in_discussion']
+export const STAGE_ORDER: SponsorStatus[] = [...PIPELINE_STAGES, 'signed', 'declined']
 /** The first four steps create a task automatically for new and national firms. */
 export const NEXT_STAGE: Partial<Record<SponsorStatus, SponsorStatus>> = {
   first_draft: 'review_draft', review_draft: 'find_contact', find_contact: 'send_out', send_out: 'sent_awaiting',

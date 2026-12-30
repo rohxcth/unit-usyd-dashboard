@@ -1,0 +1,91 @@
+'use client'
+import { useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ArrowDown, ArrowUp } from 'lucide-react'
+import { CheckButton } from '@/components/tasks/task-list'
+import { cn } from '@/lib/utils'
+import { send } from '@/lib/api'
+import { STAGE_CONFIG, STAGE_ORDER, hasAction, isClosed, type Sponsor } from '@/lib/sponsors'
+import { FirmLogo, FollowChip } from './firm-row'
+
+export interface TaskInfo { count: number; who: string; late: boolean }
+type Key = 'name' | 'stage' | 'owner' | 'contact' | 'next' | 'follow' | 'tasks'
+
+const COLUMNS: [Key, string, string][] = [
+  ['name', 'Firm', ''], ['stage', 'Stage', ''], ['owner', 'Owner', ''], ['contact', 'Contact', 'hidden xl:table-cell'],
+  ['next', 'Next step', 'hidden lg:table-cell'], ['follow', 'Follow up', ''], ['tasks', 'Open tasks', 'hidden md:table-cell'],
+]
+
+/** Blank values always sort to the bottom, whichever way the column is sorted. */
+function compare(a: string | number | null | undefined, b: string | number | null | undefined, dir: number) {
+  const noA = a === null || a === undefined || a === '', noB = b === null || b === undefined || b === ''
+  if (noA || noB) return Number(noA) - Number(noB)
+  return dir * (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)))
+}
+
+export function SponsorTable({ firms, tasks }: { firms: Sponsor[]; tasks: Map<string, TaskInfo> }) {
+  const [sort, setSort] = useState<{ key: Key; dir: 1 | -1 }>({ key: 'follow', dir: 1 })
+  const value = (f: Sponsor) => ({
+    name: f.name, stage: STAGE_ORDER.indexOf(f.status), owner: f.owner?.full_name, contact: f.contact_name, next: f.next_action,
+    // Signed and declined firms need no follow-up, so they sit at the bottom.
+    follow: isClosed(f) ? null : f.flag === 'replyneeded' ? '0' : f.follow_up_date, tasks: tasks.get(f.id)?.count,
+  })[sort.key]
+  const rows = [...firms].sort((a, b) => compare(value(a), value(b), sort.dir) || Number(isClosed(a)) - Number(isClosed(b)) || a.name.localeCompare(b.name))
+
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-[#E2EBF4] bg-white shadow-sm">
+      <table className="w-full min-w-[620px] border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-[#E2EBF4] bg-[#F5F7FA]">
+            <th className="w-10 py-2.5 pl-4"><span className="sr-only">Mark next step done</span></th>
+            {COLUMNS.map(([key, label, hide]) => {
+              const on = sort.key === key, Arrow = sort.dir === 1 ? ArrowUp : ArrowDown
+              return (
+                <th key={key} scope="col" aria-sort={on ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'} className={cn('px-3 py-2.5', hide)}>
+                  <button type="button" onClick={() => setSort({ key, dir: on && sort.dir === 1 ? -1 : 1 })}
+                    className={cn('inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold', on ? 'text-[#0070A2]' : 'text-[#5B76A6] hover:text-[#343C6A]')}>
+                    {label}{on && <Arrow className="h-3 w-3" />}
+                  </button>
+                </th>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[#EEF3F8]">{rows.map((f) => <Row key={f.id} firm={f} tasks={tasks.get(f.id)} />)}</tbody>
+      </table>
+    </div>
+  )
+}
+
+function Row({ firm: f, tasks }: { firm: Sponsor; tasks?: TaskInfo }) {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null)
+  const stage = STAGE_CONFIG[f.status]
+  async function done() {
+    setBusy(true)
+    const { error } = await send('POST', '/api/sponsors/done', { sponsorId: f.id })
+    setBusy(false); setError(error); router.refresh()
+  }
+  return (
+    <tr className={cn('hover:bg-[#F9FBFD]', busy && 'opacity-60', isClosed(f) && 'text-[#718EBF]')}>
+      <td className="py-2.5 pl-4 align-middle">
+        {hasAction(f) && <CheckButton on={false} disabled={busy} label={`Mark done: ${f.next_action || 'follow-up'} (${f.name})`} onClick={done} />}
+      </td>
+      <td className="px-3 py-2.5">
+        <Link href={`/sponsors/${f.id}`} className="flex min-w-[150px] items-center lg:min-w-[220px] gap-2.5 font-semibold text-[#343C6A] hover:text-[#0070A2]">
+          <FirmLogo firm={f} size="h-8 w-8" />{f.name}
+        </Link>
+        {error && <span role="alert" className="block text-xs text-[#C42B2A]">{error}</span>}
+      </td>
+      <td className="px-3 py-2.5"><span className={cn('whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', stage.badge, stage.text)}>{stage.label}</span></td>
+      <td className="whitespace-nowrap px-3 py-2.5 text-[#343C6A]">{f.owner?.full_name ?? <span className="text-[#718EBF]">Unassigned</span>}</td>
+      <td className="hidden max-w-[160px] truncate px-3 py-2.5 text-[#343C6A] xl:table-cell" title={f.contact_name ?? undefined}>{f.contact_name}</td>
+      <td className="hidden max-w-[200px] truncate px-3 py-2.5 text-[#343C6A] lg:table-cell" title={f.next_action ?? undefined}>{f.next_action}</td>
+      <td className="whitespace-nowrap px-3 py-2.5"><FollowChip firm={f} /></td>
+      <td className="hidden max-w-[180px] px-3 py-2.5 text-xs md:table-cell">
+        {tasks && <span title={tasks.who} className={cn('block truncate', tasks.late ? 'font-semibold text-[#C42B2A]' : 'text-[#5B76A6]')}>{tasks.count} · {tasks.who}</span>}
+      </td>
+    </tr>
+  )
+}

@@ -17,7 +17,7 @@ export function FirmLogo({ firm, size = 'h-9 w-9' }: { firm: Pick<Sponsor, 'name
   return <span aria-hidden className={cn(size, 'flex flex-shrink-0 items-center justify-center rounded-lg text-xs font-bold', getFirmColor(firm.name))}>{getFirmInitials(firm.name)}</span>
 }
 
-function FollowChip({ firm: f }: { firm: Sponsor }) {
+export function FollowChip({ firm: f }: { firm: Sponsor }) {
   const [text, tone] = isClosed(f) ? [f.date_sent ? `sent ${fmtDay(f.date_sent)}` : '', 'plain']
     : f.flag === 'replyneeded' ? ['reply needed', 'late']
     : followUpOverdue(f) ? [`overdue ${fmtDay(f.follow_up_date!)}`, 'late']
@@ -27,9 +27,7 @@ function FollowChip({ firm: f }: { firm: Sponsor }) {
   return <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', tone === 'late' ? 'bg-[#FFE0EB] text-[#C42B2A]' : tone === 'soon' ? 'bg-[#FFF5D9] text-[#9A6700]' : 'bg-[#F5F7FA] text-[#5B76A6]')}>{text}</span>
 }
 
-export function FirmRow({ firm: f, showStage, showAction, tasks }: {
-  firm: Sponsor; showStage?: boolean; showAction?: boolean; tasks?: { count: number; who: string; late: boolean }
-}) {
+export function FirmRow({ firm: f }: { firm: Sponsor }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null)
   async function done() {
@@ -48,16 +46,11 @@ export function FirmRow({ firm: f, showStage, showAction, tasks }: {
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold text-[#343C6A]">{f.name}</span>
             <span className="block text-xs text-[#5B76A6]">
-              {[showStage && STAGE_CONFIG[f.status].label, showAction && f.next_action && `Next: ${f.next_action}`].filter(Boolean).join(' · ')}
-              {tasks && <span className={cn(tasks.late && 'font-semibold text-[#C42B2A]')}>{showStage && ' · '}{tasks.count} task{tasks.count > 1 && 's'}: {tasks.who}</span>}
+              {[STAGE_CONFIG[f.status].label, f.next_action && `Next: ${f.next_action}`].filter(Boolean).join(' · ')}
             </span>
             {error && <span role="alert" className="block text-xs text-[#C42B2A]">{error}</span>}
           </span>
         </span>
-        {!showAction && <>
-          <span className="w-32 truncate text-xs text-[#5B76A6]">{f.owner?.full_name ?? 'Unassigned'}</span>
-          <span className="hidden w-36 truncate text-xs text-[#5B76A6] md:block">{f.contact_name || 'No contact'}</span>
-        </>}
         <span className="text-right sm:min-w-[120px]"><FollowChip firm={f} /></span>
       </Link>
     </div>
