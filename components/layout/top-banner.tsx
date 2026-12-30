@@ -17,6 +17,7 @@ const SECTION_LABELS: Record<string, string> = {
   '/portfolios/secretary': 'Secretary',
   '/portfolios/core': 'Core exec meetings',
   '/portfolios': 'All portfolios',
+  '/finances': 'Finances',
   '/settings': 'Settings',
 }
 

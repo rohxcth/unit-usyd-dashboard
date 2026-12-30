@@ -2,12 +2,13 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, CheckSquare, Calendar, Users, CalendarDays, BookOpen, LogOut, Briefcase, Building2, Settings, Menu } from 'lucide-react'
+import { LayoutDashboard, CheckSquare, Calendar, Users, CalendarDays, BookOpen, LogOut, Briefcase, Building2, Settings, Menu, Wallet } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { UNIT, canSeeSponsors, isCorePerson, isPresident, visibleUnits, type Person } from '@/lib/org'
+import { canSeeFinances } from '@/lib/finance'
 import type { Profile } from '@/types'
 
 const NAV = [
@@ -18,6 +19,7 @@ const NAV = [
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/people', label: 'People', icon: Users },
   { href: '/sponsors', label: 'Sponsors', icon: Building2 },
+  { href: '/finances', label: 'Finances', icon: Wallet },
 ]
 
 const BOTTOM_NAV = [
@@ -34,7 +36,7 @@ export function Sidebar({ profile }: { profile: Profile }) {
   const supabase = createClient()
   const me = profile as Person
   const [more, setMore] = useState(false)
-  const nav = NAV.filter((n) => n.href !== '/sponsors' || canSeeSponsors(me))
+  const nav = NAV.filter((n) => (n.href !== '/sponsors' || canSeeSponsors(me)) && (n.href !== '/finances' || canSeeFinances(me)))
   const portfolios = [
     ...(isPresident(me) ? [{ href: '/portfolios', label: 'All portfolios', color: '#FFFFFF' }] : []),
     ...visibleUnits(me).map((u) => ({ href: `/portfolios/${u}`, label: UNIT[u].name, color: UNIT[u].color })),

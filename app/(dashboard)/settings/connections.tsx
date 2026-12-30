@@ -54,7 +54,7 @@ export function Connections({ links, result }: { links: Connection[]; result?: s
     <Card className="max-w-3xl space-y-4 p-6">
       <div>
         <h2 className="text-base font-bold text-ink">Automatic sponsor updates</h2>
-        <p className="mt-1 text-sm text-muted">Checks once a day, at about 7am. The inbox is read only, so nothing can be sent, changed or deleted.</p>
+        <p className="mt-1 text-sm text-muted">Checks once a day, at about 6pm. The inbox is read only, so nothing can be sent, changed or deleted.</p>
       </div>
       <ErrorNote>{error}</ErrorNote>
       <ol className="space-y-4">
