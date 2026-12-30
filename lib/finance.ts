@@ -10,7 +10,7 @@ export const isCategory = (v: unknown): v is Category => typeof v === 'string' &
 
 export interface Entry { id: string; happened_on: string; description: string; amount: number; category: Category; event_id: string | null; note: string | null; receipt_url: string | null; cost_type: CostType | null; for_year: number | null }
 export type CostType = 'fixed' | 'variable'
-export interface PlanLine { id: string; year: number; section: 'fixed' | 'event' | 'other' | 'reserve' | 'income'; name: string; amount: number; note: string | null; position: number }
+export interface PlanLine { id: string; year: number; section: 'fixed' | 'event' | 'other' | 'reserve' | 'income' | 'grant'; name: string; amount: number; note: string | null; position: number }
 export interface Prospect { id: string; name: string; status: string; package: string | null; payment_status: string | null }
 export interface Start { balance: number; on_date: string }
 export interface SponsorMoney { id: string; name: string; package: string | null; invoice_status: string | null; payment_status: string | null }
@@ -70,7 +70,7 @@ export function readAmount(v: string | undefined): number | null {
 
 /** Services paid for again and again, with the shortened names that turn up in bank descriptions. */
 const SERVICES: [string, RegExp][] = [
-  ['Mailchimp', /mail ?ch?i?mp/i], ['Calendly', /calendly/i], ['Canva', /canva/i], ['Issuu', /issuu/i], ['Doodle', /doodle/i], ['Google', /\bgoogle\b/i], ['Zoom', /\bzoom\b/i], ['Notion', /\bnotion\b/i],
+  ['Mailchimp', /mail ?ch?i?mp/i], ['Sender', /\bsender\b(?! (name|ref|id|bsb)\b)/i], ['Calendly', /calendly/i], ['Canva', /canva/i], ['Issuu', /issuu/i], ['Doodle', /doodle/i], ['Google', /\bgoogle\b/i], ['Zoom', /\bzoom\b/i], ['Notion', /\bnotion\b/i],
   ['Microsoft', /\bmicrosoft\b/i], ['Adobe', /\badobe\b/i], ['Jotform', /jotform/i], ['Squarespace', /squarespace/i], ['Vercel', /\bvercel\b/i], ['Anthropic', /\banthropic\b/i], ['OpenAI', /\bopenai\b/i], ['GoDaddy', /godaddy/i], ['Slack', /\bslack\b/i],
 ]
 /** The service an entry paid for. One payment can cover two, such as "Doodle Calendly". */
