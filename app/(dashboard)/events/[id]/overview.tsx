@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ConfirmButton, NativeSelect, fieldLabel } from '@/components/ui/native'
-import { EVENT_TYPES, FIRM_STATUS, VENUE_STATUS, money, semesterStart, type BudgetLine, type EventFirm } from '@/lib/events'
+import { CATEGORIES, CATEGORY_KEYS, EVENT_TYPES, FIRM_STATUS, VENUE_STATUS, money, semesterStart, type BudgetLine, type EventFirm } from '@/lib/events'
 import { fmtTime, personName, type Person } from '@/lib/org'
 import type { Event } from '@/types'
 import { Check } from '../events-client'
@@ -27,6 +27,7 @@ export function Overview({ event, firms, budget, treasury, sponsors, people, can
     <div className="grid items-start gap-5 lg:grid-cols-2">
       <Section title="Event details" action={canManage && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditing(true)}><Pencil className="h-3.5 w-3.5" /> Edit</Button>}>
         <dl className="space-y-3">
+          <Row label="Group">{event.category && CATEGORIES[event.category].label}</Row>
           <Row label="Type">{event.event_type}</Row>
           <Row label="Format">{event.format}</Row>
           <Row label="About">{event.description}</Row>
@@ -60,7 +61,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 function DetailsForm({ event, people, saveEvent, onClose }: { event: Event; people: Person[]; saveEvent: (body: Partial<Event>) => Promise<boolean>; onClose: () => void }) {
   const text = (v: string | null) => v ?? ''
   const [f, setF] = useState({
-    name: event.name, event_type: text(event.event_type), event_date: event.event_date, tbc: event.tbc, event_time: fmtTime(event.event_time), end_time: fmtTime(event.end_time),
+    name: event.name, category: text(event.category), event_type: text(event.event_type), event_date: event.event_date, tbc: event.tbc, event_time: fmtTime(event.event_time), end_time: fmtTime(event.end_time),
     format: text(event.format), description: text(event.description), cohost: text(event.cohost), audience: text(event.audience), capacity: event.capacity == null ? '' : String(event.capacity),
     lead_ids: event.lead_ids, notes: text(event.notes), location: text(event.location), venue_status: event.venue_status, venue_notes: text(event.venue_notes), catering_notes: text(event.catering_notes),
   })
@@ -82,7 +83,8 @@ function DetailsForm({ event, people, saveEvent, onClose }: { event: Event; peop
   return (
     <Card className="p-5"><form onSubmit={submit} className="space-y-4">
       {field('name', 'Event name')}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <label className="block"><span className={fieldLabel}>Group</span><NativeSelect className="w-full" value={f.category} onChange={(e) => set({ category: e.target.value })}><option value="">Not set</option>{CATEGORY_KEYS.map((k) => <option key={k} value={k}>{CATEGORIES[k].label}</option>)}</NativeSelect></label>
         <label className="block"><span className={fieldLabel}>Type</span><NativeSelect className="w-full" value={f.event_type} onChange={(e) => set({ event_type: e.target.value })}><option value="">Not set</option>{EVENT_TYPES.map((t) => <option key={t}>{t}</option>)}</NativeSelect></label>
         {field('event_date', 'Date', 'date')}{field('event_time', 'Starts', 'time')}{field('end_time', 'Ends', 'time')}
       </div>

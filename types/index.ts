@@ -103,6 +103,7 @@ export interface Event {
   rego_close: string | null
   semester_start: string | null
   tbc: boolean
+  category: 'recruiting' | 'social' | 'professional' | null
   event_type: string | null
   end_time: string | null
   format: string | null

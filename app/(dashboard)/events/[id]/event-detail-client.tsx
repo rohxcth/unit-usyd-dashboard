@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, Calendar, MapPin } from 'lucide-react'
 import { ConfirmButton, ErrorNote, Segmented } from '@/components/ui/native'
 import { send } from '@/lib/api'
-import { teachingWeek, type BudgetLine, type EventFirm } from '@/lib/events'
+import { CATEGORIES, teachingWeek, type BudgetLine, type EventFirm } from '@/lib/events'
+import { cn } from '@/lib/utils'
 import { fmtDay, fmtTime, type Person } from '@/lib/org'
 import type { Event, EventTask } from '@/types'
 import { Overview } from './overview'
@@ -20,6 +21,7 @@ export function EventDetailClient({ event, tasks, firms, budget, treasury, spons
   const router = useRouter()
   const [tab, setTab] = useState(startTab), [error, setError] = useState<string | null>(null)
   const done = tasks.filter((t) => t.status === 'completed').length
+  const c = event.category && CATEGORIES[event.category]
   const time = [fmtTime(event.event_time), fmtTime(event.end_time)].filter(Boolean).join(' to ')
 
   /** Saves, then reloads the page data (dates and switches change the checklist too). */
@@ -45,8 +47,8 @@ export function EventDetailClient({ event, tasks, firms, budget, treasury, spons
         <Link href="/events" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" /> All events</Link>
         {canManage && <ConfirmButton label="Delete event" onConfirm={remove} />}
       </div>
-      <div className="rounded-2xl bg-navy p-6 text-white">
-        <h1 className="text-2xl font-bold">{event.name}</h1>
+      <div className={cn('rounded-2xl bg-navy p-6 text-white', c && `border-l-[12px] ${c.edge}`)}>
+        <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">{event.name}</h1>{c && <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', c.fill)}>{c.label}</span>}</div>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/90">
           <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" />{[fmtDay(event.event_date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), teachingWeek(event.event_date), time].filter(Boolean).join(' · ')}</span>
           {event.tbc && <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium">Date TBC</span>}

@@ -1,6 +1,6 @@
 import { fail, pick, result, withUser } from '@/lib/route'
 
-const FIELDS = ['name', 'event_date', 'event_time', 'end_time', 'location', 'description', 'tbc', 'event_type', 'format', 'cohost', 'audience', 'capacity',
+const FIELDS = ['name', 'event_date', 'event_time', 'end_time', 'location', 'description', 'tbc', 'category', 'event_type', 'format', 'cohost', 'audience', 'capacity',
   'venue_status', 'venue_notes', 'catering_notes', 'lead_ids', 'notes', 'tracker', 'screened', 'room_booking', 'catering', 'payment', 'has_sponsors', 'rego_close', 'semester_start']
 
 const TASK_FIELDS = ['status', 'assigned_to', 'action_item', 'action_details', 'deadline', 'portfolio']

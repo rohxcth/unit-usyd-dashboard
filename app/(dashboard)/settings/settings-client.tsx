@@ -12,7 +12,7 @@ import { getInitials, getRoleLabel, getPortfolioLabel, PORTFOLIO_COLORS } from '
 import { PORTFOLIO_LABELS, BUCKET_LABELS, type Portfolio, type TemplateBucket } from '@/types'
 import type { Profile, EventTemplateTask } from '@/types'
 import { BUCKET_OFFSETS } from '@/types'
-import { NEEDS } from '@/lib/events'
+import { NEEDS, TEAM_FILL } from '@/lib/events'
 import { NativeSelect } from '@/components/ui/native'
 
 const PORTFOLIOS = Object.entries(PORTFOLIO_LABELS) as [Portfolio, string][]
@@ -166,15 +166,13 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
                     <h3 className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">{label}</h3>
                     <div className="space-y-2">
                       {tasks.map((task) => {
-                        const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
                         return (
                           <div key={task.id} className="flex items-start gap-3 p-3 rounded-xl border border-line bg-white hover:border-line-strong transition-colors">
-                            <span className={`mt-1 h-2 w-2 rounded-full flex-shrink-0 ${portColors.dot}`} />
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-medium text-ink">{task.action_item}</div>
                               {task.action_details && <div className="text-xs text-muted mt-0.5 line-clamp-2">{task.action_details}</div>}
                               <div className="flex items-center gap-2 mt-1">
-                                <span className={`text-xs px-1.5 py-0.5 rounded-full ${portColors.bg} ${portColors.text}`}>
+                                <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${TEAM_FILL[task.portfolio]}`}>
                                   {PORTFOLIO_LABELS[task.portfolio]}
                                 </span>
                                 <span className="text-xs text-muted">{task.due_rule === 'semester' ? 'Semester start' : task.due_rule === 'rego' ? 'Rego close date' : `${task.offset_days > 0 ? '+' : ''}${task.offset_days} days`}</span>

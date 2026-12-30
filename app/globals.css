@@ -28,6 +28,9 @@
   --color-bad: #B01B1B;
   --color-bad-dark: #8A1212;
   --color-bad-soft: #FFD0D0;
+  --color-violet: #4A3C8C;
+  --color-violet-soft: #DDD7F5;
+  --color-violet-fill: #7360BC;
 }
 
 :root {

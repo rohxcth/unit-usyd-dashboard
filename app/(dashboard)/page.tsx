@@ -8,6 +8,7 @@ import { FollowUps } from './follow-ups'
 import { loadMyEventTasks, loadSession, loadTasks } from '@/lib/session'
 import { canSeeSponsors, fmtDay, fmtTime, isOverdue, isPresident, meetingMembers, taskPeople, today } from '@/lib/org'
 import { hasAction, type Sponsor } from '@/lib/sponsors'
+import { CATEGORIES, type Category } from '@/lib/events'
 import { getRoleLabel } from '@/lib/utils'
 import type { Meeting, TaskStatus } from '@/types'
 
@@ -16,7 +17,7 @@ export default async function DashboardPage() {
   const t = today()
   const [tasks, eventTasks, { data: events }, { data: meetingRows }, { data: firms }] = await Promise.all([
     loadTasks(session), loadMyEventTasks(session),
-    supabase.from('events').select('id,name,event_date,location,tbc,event_tasks(status)').gte('event_date', t).order('event_date'),
+    supabase.from('events').select('id,name,event_date,location,tbc,category,event_tasks(status)').gte('event_date', t).order('event_date'),
     supabase.from('meetings').select('*').gte('meeting_date', t).order('meeting_date'),
     canSeeSponsors(me) ? supabase.from('sponsors').select('*').eq('owner_id', me.id) : Promise.resolve({ data: [] }),
   ])
@@ -81,9 +82,9 @@ export default async function DashboardPage() {
               {!events?.length ? <p className="py-3 text-center text-sm text-muted">No upcoming events</p> : events.slice(0, 3).map((e) => {
                 const list = e.event_tasks as { status: TaskStatus }[], done = list.filter((x) => x.status === 'completed').length
                 return (
-                  <Link key={e.id} href={`/events/${e.id}`} className="block rounded-xl bg-page p-3 hover:bg-tint">
+                  <Link key={e.id} href={`/events/${e.id}`} className={`block rounded-xl border-l-4 bg-page p-3 hover:bg-tint ${CATEGORIES[e.category as Category]?.edge ?? 'border-l-line-strong'}`}>
                     <span className="block truncate text-sm font-semibold text-ink">{e.name}</span>
-                    <span className="block text-xs text-muted">{[fmtDay(e.event_date), e.tbc && 'date TBC', e.location, list.length > 0 && `${done}/${list.length} tasks done`].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-xs text-muted">{[CATEGORIES[e.category as Category]?.label, fmtDay(e.event_date), e.tbc && 'date TBC', e.location, list.length > 0 && `${done}/${list.length} tasks done`].filter(Boolean).join(' · ')}</span>
                     {list.length > 0 && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white"><span className="block h-full rounded-full bg-brand" style={{ width: `${(done / list.length) * 100}%` }} /></span>}
                   </Link>
                 )
