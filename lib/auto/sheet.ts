@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import readXlsx from 'read-excel-file/node'
 import { CHAPTERS, HOME_CHAPTER, type Chapter } from '@/lib/sponsors'
 import { download } from './download'
-import { namesOf, type Firm } from './match'
+import { FIRM_COLUMNS, namesOf, type Firm } from './match'
 import type { AutoUpdate } from './inbox'
 
 type Cell = string | number | boolean | Date | null
@@ -70,7 +70,7 @@ export async function syncSheet(db: SupabaseClient, today: string, link: string)
   const before = (state?.data?.rows ?? null) as Snapshot | null
   const had = Object.keys(before ?? {}).length
   if (had >= 4 && now.length < had / 2) throw new Error(`The sponsor list dropped from ${had} firms to ${now.length}, so nothing was copied. Check the spreadsheet.`)
-  const { data: firms, error } = await db.from('sponsors').select('id,name,status,chapter,contact_name,contact_email,follow_up_date,package,chapter_director')
+  const { data: firms, error } = await db.from('sponsors').select(FIRM_COLUMNS)
   if (error) throw new Error(error.message)
   let applied = 0
   for (const update of planSheet(now, before, firms as Firm[], today)) {

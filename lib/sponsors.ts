@@ -1,4 +1,4 @@
-import { addDays, today } from './org'
+import { addDays, daysBetween, fmtDay, today } from './org'
 
 export type SponsorStatus =
   | 'first_draft' | 'review_draft' | 'find_contact' | 'send_out'
@@ -19,6 +19,8 @@ export interface Sponsor {
   /** The chapter that holds the partnership. The director is a name, as other chapters have no profiles here. */
   chapter: Chapter; chapter_director: string | null
   contract_status: string | null; invoice_status: string | null; payment_status: string | null
+  /** First email to the current contact, their first unanswered follow-up, and any sign they are the wrong person. */
+  emailed_on: string | null; chased_on: string | null; new_contact_reason: string | null
   last_activity: string | null; notes: string | null; created_at: string; updated_at: string
 }
 export interface SponsorLog { id: string; sponsor_id: string; author_id: string | null; author_label: string | null; body: string; created_at: string }
@@ -82,4 +84,17 @@ export const followUpOverdue = (s: Follow) => !isClosed(s) && !!s.follow_up_date
 export const followUpSoon = (s: Follow) => !isClosed(s) && !!s.follow_up_date && !followUpOverdue(s) && s.follow_up_date <= addDays(today(), 3)
 export const needsActionToday = (s: Follow) => !isClosed(s) && ((!!s.follow_up_date && s.follow_up_date <= today()) || s.flag === 'replyneeded')
 export const needsAttention = (s: Follow) => followUpOverdue(s) || (!!s.flag && !isClosed(s))
+/** Days of silence after a follow-up before trying someone else. Firms that have replied before get longer. */
+const QUIET_DAYS: Partial<Record<SponsorStatus, number>> = { sent_awaiting: 10, reviewing: 28 }
+/** Why we should look for a new contact at this firm, or null if the current one is fine. */
+export function newContactReason(s: Sponsor): string | null {
+  if (isClosed(s) || s.chapter !== HOME_CHAPTER) return null
+  if (s.new_contact_reason) return s.new_contact_reason
+  if (s.flag === 'newcontact') return 'Flagged by the team.'
+  if ((s.status === 'find_contact' || s.status === 'send_out') && !s.contact_name && !s.contact_email) return 'No contact recorded yet.'
+  const quiet = QUIET_DAYS[s.status]
+  // "Waiting on them" is how someone says the current contact is still the right one.
+  if (quiet && s.flag !== 'waiting' && s.chased_on && daysBetween(today(), s.chased_on) >= quiet) return `No reply since our follow-up on ${fmtDay(s.chased_on)}.`
+  return null
+}
 export const hasAction = (s: Follow) => !isClosed(s) && !!(s.next_action || s.follow_up_date || s.flag === 'replyneeded')

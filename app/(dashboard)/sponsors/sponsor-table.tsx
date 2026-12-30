@@ -7,7 +7,7 @@ import { CheckButton } from '@/components/tasks/task-list'
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
 import { SIGNED_FIELDS, STAGE_CONFIG, STAGE_ORDER, TONES, hasAction, type SignedKey, type Sponsor, type SponsorTab } from '@/lib/sponsors'
-import { FirmLogo, FollowChip } from './firm-row'
+import { FirmLogo, FollowChip, NewContactNote } from './firm-row'
 
 export interface TaskInfo { count: number; who: string; late: boolean }
 type Key = 'name' | 'stage' | 'owner' | 'contact' | 'next' | 'follow' | 'tasks' | 'package' | 'notes' | 'director' | SignedKey
@@ -101,7 +101,8 @@ function Row({ firm: f, tasks, columns }: { firm: Sponsor; tasks?: TaskInfo; col
       case 'name': return (
         <>
           <Link href={`/sponsors/${f.id}`} className="flex min-w-[150px] items-center gap-2.5 font-semibold hover:text-link lg:min-w-[190px]">
-            <FirmLogo firm={f} size="h-8 w-8" />{f.name}
+            <FirmLogo firm={f} size="h-8 w-8" />
+            <span className="min-w-0 max-w-[280px]">{f.name}<NewContactNote firm={f} /></span>
           </Link>
           {error && <span role="alert" className="block text-xs text-bad">{error}</span>}
         </>

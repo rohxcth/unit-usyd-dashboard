@@ -6,7 +6,7 @@ import { CheckButton } from '@/components/tasks/task-list'
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
 import { fmtDay, today } from '@/lib/org'
-import { FLAGS, STAGE_CONFIG, followUpOverdue, followUpSoon, getFirmColor, getFirmInitials, hasAction, isClosed, type Sponsor } from '@/lib/sponsors'
+import { FLAGS, STAGE_CONFIG, followUpOverdue, followUpSoon, getFirmColor, getFirmInitials, hasAction, isClosed, newContactReason, type Sponsor } from '@/lib/sponsors'
 
 export function FirmLogo({ firm, size = 'h-9 w-9' }: { firm: Pick<Sponsor, 'name' | 'logo_url'>; size?: string }) {
   const [broken, setBroken] = useState(false)
@@ -25,6 +25,11 @@ export function FollowChip({ firm: f }: { firm: Sponsor }) {
     : [FLAGS.find(([k]) => k === f.flag)?.[1].toLowerCase() ?? '', 'soon']
   if (!text) return null
   return <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', tone === 'late' ? 'bg-bad-soft text-bad' : tone === 'soon' ? 'bg-warn-soft text-warn' : 'bg-page text-muted')}>{text}</span>
+}
+
+export function NewContactNote({ firm }: { firm: Sponsor }) {
+  const reason = newContactReason(firm)
+  return reason && <span className="block text-xs font-normal text-warn"><b className="font-semibold">Find a new contact.</b> {reason}</span>
 }
 
 export function FirmRow({ firm: f }: { firm: Sponsor }) {
@@ -48,6 +53,7 @@ export function FirmRow({ firm: f }: { firm: Sponsor }) {
             <span className="block text-xs text-muted">
               {[STAGE_CONFIG[f.status].label, f.next_action && `Next: ${f.next_action}`].filter(Boolean).join(' · ')}
             </span>
+            <NewContactNote firm={f} />
             {error && <span role="alert" className="block text-xs text-bad">{error}</span>}
           </span>
         </span>

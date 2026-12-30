@@ -18,8 +18,8 @@ export interface AutoRow {
 }
 export interface SyncRow { source: string; checked_at: string | null; error: string | null }
 
-const FIELD: Record<string, string> = { status: 'Stage', follow_up_date: 'Follow up', package: 'Package', contact_name: 'Contact', contact_email: 'Contact email', chapter_director: 'Director' }
-const show = (key: string, v: string | null) => !v ? 'blank' : key === 'status' ? STAGE_CONFIG[v as SponsorStatus]?.label ?? v : key === 'follow_up_date' ? fmtDay(v) : v
+const FIELD: Record<string, string> = { status: 'Stage', follow_up_date: 'Follow up', package: 'Package', contact_name: 'Contact', contact_email: 'Contact email', chapter_director: 'Director', emailed_on: 'First emailed', chased_on: 'Followed up', new_contact_reason: 'New contact needed' }
+const show = (key: string, v: string | null) => !v ? 'blank' : key === 'status' ? STAGE_CONFIG[v as SponsorStatus]?.label ?? v : ['follow_up_date', 'emailed_on', 'chased_on'].includes(key) ? fmtDay(v) : v
 const STATE: Partial<Record<AutoRow['state'], string>> = { undone: 'Undone', ignored: 'Ignored', accepted: 'Accepted' }
 
 function question(p: Record<string, string>) {

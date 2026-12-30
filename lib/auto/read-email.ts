@@ -10,6 +10,7 @@ const Reading = z.object({
   automatic_reply: z.boolean().describe('True for out-of-office replies, delivery failures and ticket acknowledgements no person wrote.'),
   summary: z.string().describe('What the sender said, in one plain sentence of at most 25 words. No phone numbers, bank details, passwords or personal matters.'),
   outcome: z.enum(['none', 'agreed', 'declined', 'contract_signed', 'invoice_paid']).describe("Only what the email clearly states. 'agreed' means the firm says yes to partnering. 'declined' means it says no for this year. Otherwise 'none'."),
+  wrong_contact: z.boolean().describe('True only if someone at the firm says they are not the right person, are leaving, or that we should contact someone else instead. Being introduced to an extra person who joins the conversation is false.'),
   next_contact_date: z.string().nullable().describe('YYYY-MM-DD if the email names a date to talk, meet, reply or check back. Otherwise null.'),
 })
 export type Reading = z.infer<typeof Reading>

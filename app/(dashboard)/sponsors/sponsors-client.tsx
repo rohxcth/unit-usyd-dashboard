@@ -10,7 +10,7 @@ import { ErrorNote, NativeSelect, Segmented, fieldLabel } from '@/components/ui/
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
 import { canSeeSponsors, isOverdue, personName, taskPeople, type Person } from '@/lib/org'
-import { CATEGORIES, CHAPTERS, HOME_CHAPTER, LISTS, SPONSOR_TABS, STAGE_CONFIG, followUpOverdue, needsActionToday, needsAttention, tabOf, type Chapter, type Sponsor, type SponsorList, type SponsorStatus, type SponsorTab } from '@/lib/sponsors'
+import { CATEGORIES, CHAPTERS, HOME_CHAPTER, LISTS, SPONSOR_TABS, STAGE_CONFIG, followUpOverdue, needsActionToday, needsAttention, newContactReason, tabOf, type Chapter, type Sponsor, type SponsorList, type SponsorStatus, type SponsorTab } from '@/lib/sponsors'
 import { SponsorTable, type TaskInfo } from './sponsor-table'
 import type { Task } from '@/types'
 
@@ -21,7 +21,7 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
   const open = tab.key !== 'rejected'
   const [list, setList] = useState('')
   const [search, setSearch] = useState(''), [owner, setOwner] = useState(''), [attention, setAttention] = useState(false)
-  const [stage, setStage] = useState(''), [todayOnly, setTodayOnly] = useState(false)
+  const [stage, setStage] = useState(''), [todayOnly, setTodayOnly] = useState(false), [newContact, setNewContact] = useState(false)
 
   function changeTab(key: SponsorTab) {
     setStage('')
@@ -30,8 +30,11 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
 
   const q = search.trim().toLowerCase()
   // Search, list and owner apply to every tab, so each tab's number shows where the matches are.
-  const matches = firms.filter((f) => (!list || f.list === list) && (!owner || (owner === 'none' ? !f.owner_id : f.owner_id === owner))
+  const found = firms.filter((f) => (!list || f.list === list) && (!owner || (owner === 'none' ? !f.owner_id : f.owner_id === owner))
     && (!q || [f.name, f.contact_name, f.contact_email, f.next_action, f.notes, f.contact_notes, f.industry, f.last_activity, f.chapter, f.chapter_director].some((v) => v?.toLowerCase().includes(q))))
+  const needContact = found.filter(newContactReason).length
+  // This one spans every tab too, because these firms sit in both Pipeline and Outreach.
+  const matches = newContact ? found.filter(newContactReason) : found
   const inTab = matches.filter((f) => tabOf(f) === tab.key)
   const shown = inTab.filter((f) => !open || ((!attention || needsAttention(f)) && (!stage || f.status === stage) && (!todayOnly || needsActionToday(f))))
   const urgent = inTab.filter(needsActionToday).length
@@ -86,6 +89,9 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
           <button type="button" aria-pressed={attention} onClick={() => setAttention(!attention)}
             className={cn('h-9 rounded-lg border px-3 text-sm font-medium', attention ? 'border-bad bg-bad text-white' : 'border-line-strong bg-white text-muted')}>Needs attention</button>
         </>}
+        {(needContact > 0 || newContact) && <button type="button" aria-pressed={newContact} onClick={() => setNewContact(!newContact)}
+          title="Counts every tab. The tab numbers show where they are."
+          className={cn('h-9 rounded-lg border px-3 text-sm font-medium', newContact ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white text-muted')}>Find a new contact {needContact}</button>}
       </div>
       <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
         <span>{tab.hint}</span>

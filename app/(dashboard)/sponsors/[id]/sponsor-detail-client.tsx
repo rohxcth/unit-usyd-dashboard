@@ -13,7 +13,7 @@ import { TaskList } from '@/components/tasks/task-list'
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
 import { assignable, canSeeSponsors, fmtStamp, personName, type Person } from '@/lib/org'
-import { CATEGORIES, CHAPTERS, FLAGS, HOME_CHAPTER, LISTS, NEXT_STAGE, PIPELINE_STAGES, SIGNED_FIELDS, STAGE_CONFIG, STAGE_ORDER, hasAction, isClosed, tabOf, type Sponsor, type SponsorLog } from '@/lib/sponsors'
+import { CATEGORIES, CHAPTERS, FLAGS, HOME_CHAPTER, LISTS, NEXT_STAGE, PIPELINE_STAGES, SIGNED_FIELDS, STAGE_CONFIG, STAGE_ORDER, hasAction, isClosed, newContactReason, tabOf, type Sponsor, type SponsorLog } from '@/lib/sponsors'
 import { FirmLogo } from '../firm-row'
 import type { Task } from '@/types'
 
@@ -52,6 +52,7 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
   const save: Save = async (changes) => { await run(send('PATCH', '/api/sponsors', { sponsorId: f.id, ...changes })) }
   const stage = PIPELINE_STAGES.indexOf(f.status), next = NEXT_STAGE[f.status]
   const owner = people.find((p) => p.id === f.owner_id)
+  const contactReason = newContactReason(f)
   const hasStepTask = tasks.some((t) => t.from_action && t.from_action === f.next_action && t.status !== 'completed')
   const canTaskOwner = !!owner && assignable(me, people, true).some((p) => p.id === owner.id)
 
@@ -59,6 +60,14 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
     <div className="space-y-5">
       <Link href={`/sponsors?tab=${tabOf(f)}`} className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />All sponsors</Link>
       <ErrorNote>{error}</ErrorNote>
+
+      {contactReason && (
+        <Card className="flex flex-wrap items-center gap-3 border-warn p-4 text-sm text-ink">
+          <p className="min-w-[220px] flex-1"><b className="text-warn">Find a new contact.</b> {contactReason} This clears when you change the contact under Details{f.chased_on && ', or when they reply'}.</p>
+          {(f.new_contact_reason || f.chased_on || f.flag === 'newcontact') && <Button type="button" variant="outline" size="sm" disabled={busy}
+            onClick={() => save({ new_contact_reason: null, chased_on: null, ...(f.flag === 'newcontact' ? { flag: null } : {}) })}>Keep this contact</Button>}
+        </Card>
+      )}
 
       <Card className="space-y-5 p-5">
         <div className="flex flex-wrap items-end gap-3">
