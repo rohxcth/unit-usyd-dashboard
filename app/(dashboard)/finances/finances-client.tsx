@@ -65,7 +65,7 @@ export function FinancesClient({ entries, plan, prospects, view, start, sponsors
       {view === 'overview' && <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Tile label="In the bank" value={balance === null ? 'Not set' : money(balance)} note={balance === null ? 'Needs a starting balance' : entries.length ? `Up to ${fmtDay(entries[0].happened_on, { day: 'numeric', month: 'short', year: 'numeric' })}` : 'No entries yet'} />
-        <Tile label={`Money in, ${fy}`} value={money(s.in)} note={s.income[0] ? `Mostly ${CATEGORIES[s.income[0].category].toLowerCase()}` : 'Nothing recorded'} />
+        <Tile label={`Money in, ${fy}`} value={money(s.in)} note={s.prizes ? `Leaves out ${money(s.prizes)} of prize money passed on to winners` : s.income[0] ? `Mostly ${CATEGORIES[s.income[0].category].toLowerCase()}` : 'Nothing recorded'} />
         <Tile label={`Money out, ${fy}`} value={money(s.out)} note={s.in || s.out ? `${s.in >= s.out ? 'Ahead' : 'Behind'} by ${money(Math.abs(s.in - s.out))}` : 'Nothing recorded'} />
         <Tile label="Sponsors still to pay" value={money(due)} note={maybe ? `Plus ${money(maybe)} proposed, not final` : 'From confirmed sponsors'} />
       </div>

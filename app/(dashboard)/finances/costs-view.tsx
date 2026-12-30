@@ -15,7 +15,7 @@ const change = (n: number) => (n ? `${n > 0 ? '+' : '-'}${money(Math.abs(n))}` :
 
 export function CostsView({ now, before, year, events }: { now: Summary; before: Summary; year: number; events: { id: string; name: string; event_date: string }[] }) {
   const [by, setBy] = useState<'type' | 'category' | 'event' | 'month'>('type'), fy = fyName(year), last = fyName(year - 1)
-  const n = now.events.length, spent = sum(now.events.map((e) => e.total)), prizes = sum(now.events.map((e) => e.prizes))
+  const n = now.events.filter((e) => e.total).length, spent = sum(now.events.map((e) => e.total))
   const of = (s: Summary, c: Category) => s.spending.find((x) => x.category === c)?.amount ?? 0
   const rows = (Object.keys(CATEGORIES) as Category[]).map((c) => ({ c, now: of(now, c), before: of(before, c) })).filter((x) => x.now || x.before).map((x) => ({ ...x, diff: sum([x.now, -x.before]) })).sort((a, b) => b.diff - a.diff)
   const share = (x: number) => (now.out > 0 ? `${Math.round((x / now.out) * 100)}% of spending` : 'Nothing recorded')
@@ -26,7 +26,7 @@ export function CostsView({ now, before, year, events }: { now: Summary; before:
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Tile label="Fixed costs" value={money(now.fixed.total)} note={share(now.fixed.total)} />
         <Tile label="Variable costs" value={money(now.variable.total)} note={share(now.variable.total)} />
-        <Tile label="Average per event" value={n ? money(spent / n) : 'Not matched'} note={n ? `${n} events with a cost${prizes ? `. ${money((spent - prizes) / n)} without prizes` : ''}` : 'No costs are linked to events'} />
+        <Tile label="Average per event" value={n ? money(spent / n) : 'Not matched'} note={n ? `${n} events with a cost, prizes left out` : 'No costs are linked to events'} />
         <Tile label={`Biggest rise on ${last}`} value={before.out && rise ? CATEGORIES[rise.c] : 'None'} note={before.out && rise ? `Up ${money(rise.diff)} to ${money(rise.now)}` : `Compared with ${last}`} />
       </div>
       <Card className="p-5">
@@ -42,12 +42,12 @@ export function CostsView({ now, before, year, events }: { now: Summary; before:
           <tbody>{rows.map((x) => <tr key={x.c} className="border-b border-rule text-ink"><td className={td}>{CATEGORIES[x.c]}</td><td className={cn(td, 'text-muted')}>{money(x.before)}</td><td className={td}>{money(x.now)}</td><td className={cn(td, 'font-semibold')}>{change(x.diff)}</td></tr>)}
             <tr className="font-bold text-ink"><td className={td}>Total</td><td className={td}>{money(before.out)}</td><td className={td}>{money(now.out)}</td><td className={td}>{change(sum([now.out, -before.out]))}</td></tr></tbody></table></div>}
 
-        {by === 'event' && (n ? <><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="border-b border-line text-xs text-muted">{['Event', 'Food and drinks', 'Gifts', 'Prizes', 'Other', 'Total'].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+        {by === 'event' && (now.events.length ? <><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="border-b border-line text-xs text-muted">{['Event', 'Food and drinks', 'Gifts', 'Other', 'Total cost', 'Prizes passed on'].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
           <tbody>{now.events.map((e) => { const ev = events.find((x) => x.id === e.id); return (
             <tr key={e.id} className="border-b border-rule text-ink"><td className={td}><Link href={`/events/${e.id}`} className="text-link hover:underline">{ev?.name ?? 'Deleted event'}</Link>{ev && <span className="block text-xs text-muted">{fmtDay(ev.event_date)}</span>}</td>
-              {[e.food, e.gifts, e.prizes, e.other].map((x, i) => <td key={i} className={cn(td, 'text-muted')}>{x ? money(x) : ''}</td>)}<td className={cn(td, 'font-semibold')}>{money(e.total)}</td></tr>) })}
-            <tr className="font-bold text-ink"><td className={td}>All events</td>{(['food', 'gifts', 'prizes', 'other', 'total'] as const).map((k) => <td key={k} className={td}>{money(sum(now.events.map((e) => e[k])))}</td>)}</tr></tbody></table></div>
-          <p className="mt-3 text-xs text-muted">{now.variable.noEvent ? `${money(now.variable.noEvent)} of variable costs is not tied to an event. ` : ''}Events that cost nothing are left out. To move a cost, open its entry in Overview and choose the event.</p></>
+              {[e.food, e.gifts, e.other].map((x, i) => <td key={i} className={cn(td, 'text-muted')}>{x ? money(x) : ''}</td>)}<td className={cn(td, 'font-semibold')}>{money(e.total)}</td><td className={cn(td, 'text-muted')}>{e.prizes ? money(e.prizes) : ''}</td></tr>) })}
+            <tr className="font-bold text-ink"><td className={td}>All events</td>{(['food', 'gifts', 'other', 'total', 'prizes'] as const).map((k) => <td key={k} className={td}>{money(sum(now.events.map((e) => e[k])))}</td>)}</tr></tbody></table></div>
+          <p className="mt-3 text-xs text-muted">{now.variable.noEvent ? `${money(now.variable.noEvent)} of variable costs is not tied to an event. ` : ''}Prizes are paid for by sponsors and go to the winners, so they are not a cost. Events that cost nothing are left out. To move a cost, open its entry in Overview and choose the event.</p></>
           : <p className="py-10 text-center text-sm text-muted">No {fy} costs are linked to events yet. Open an entry in Overview and choose its event.</p>)}
 
         {by === 'month' && <>

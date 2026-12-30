@@ -162,22 +162,25 @@ const isIncome = (e: Entry) => (e.category === 'uncategorised' ? e.amount > 0 : 
 /** Fixed costs come up every year however many events are run. Anything tied to an event is variable. */
 export const costTypeOf = (e: Entry): CostType => e.cost_type ?? (!e.event_id && ['software', 'marketing', 'fees'].includes(e.category) ? 'fixed' : 'variable')
 
+/** Sponsors pay prize money on top of their fee and winners get all of it, so it is neither income nor a cost. */
+const isPrize = (e: Entry) => e.category === 'prizes'
+
 export function summarise(entries: Entry[], year: number) {
   const list = entries.filter((e) => yearOf(e) === year)
   const total = (l: Entry[], sign: 1 | -1) => sum(l.map((e) => e.amount * sign))
-  const into = list.filter(isIncome), out = list.filter((e) => !isIncome(e))
+  const into = list.filter((e) => isIncome(e) || isPrize(e)), prizes = list.filter(isPrize), out = list.filter((e) => !isIncome(e) && !isPrize(e))
   const fixed = out.filter((e) => costTypeOf(e) === 'fixed'), variable = out.filter((e) => costTypeOf(e) === 'variable')
   const months = FY_MONTHS.map((m, i) => { const at = (l: Entry[], s: 1 | -1) => total(l.filter((e) => slotOf(e) === i), s); return { month: MONTHS[m][0].toUpperCase() + MONTHS[m].slice(1), in: at(into, 1), out: at(out, -1), fixed: at(fixed, -1), variable: at(variable, -1) } })
   const by = (l: Entry[], sign: 1 | -1) => (Object.keys(CATEGORIES) as Category[]).map((c) => ({ category: c, amount: total(l.filter((e) => e.category === c), sign) })).filter((x) => x.amount).sort((a, b) => b.amount - a.amount)
   const subs = out.filter((e) => e.category === 'software').map((e) => ({ name: serviceOf(e.description) ?? 'Other software', e }))
   const subscriptions = [...new Set(subs.map((x) => x.name))].map((name) => { const l = subs.filter((x) => x.name === name).map((x) => x.e); return { name, count: l.length, amount: total(l, -1) } }).sort((a, b) => b.amount - a.amount)
-  const events = [...new Set(out.map((e) => e.event_id).filter((x): x is string => !!x))].map((id) => {
+  const events = [...new Set([...out, ...prizes].map((e) => e.event_id).filter((x): x is string => !!x))].map((id) => {
     const l = out.filter((e) => e.event_id === id), of = (...c: Category[]) => total(l.filter((e) => c.includes(e.category)), -1)
-    const food = of('food', 'socials'), gifts = of('gifts'), prizes = of('prizes'), all = total(l, -1)
-    return { id, food, gifts, prizes, other: sum([all, -food, -gifts, -prizes]), total: all }
+    const food = of('food', 'socials'), gifts = of('gifts'), won = total(prizes.filter((e) => e.event_id === id), -1), all = total(l, -1)
+    return { id, food, gifts, prizes: won, other: sum([all, -food, -gifts]), total: all }
   }).sort((a, b) => b.total - a.total)
   return {
-    list, in: total(into, 1), out: total(out, -1), months, spending: by(out, -1), income: by(into, 1), events, subscriptions, unsorted: list.filter((e) => e.category === 'uncategorised').length,
+    list, in: total(into, 1), out: total(out, -1), prizes: total(prizes, -1), months, spending: by(out, -1), income: by(into.filter(isIncome), 1), events, subscriptions, unsorted: list.filter((e) => e.category === 'uncategorised').length,
     fixed: { total: total(fixed, -1), by: by(fixed, -1) }, variable: { total: total(variable, -1), by: by(variable, -1), noEvent: total(variable.filter((e) => !e.event_id), -1) },
   }
 }

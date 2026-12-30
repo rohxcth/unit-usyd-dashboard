@@ -55,7 +55,7 @@ export function BudgetView({ entries, plan, prospects, start, now, year, thisYea
           <p className={cn(step, 'border-0 font-bold')}><span>Left to play with</span><span className="tabular-nums">{money(left(income))}</span></p>
           {plan.filter((p) => p.section === 'reserve').length > 0 && <ul className="mt-2">{plan.filter((p) => p.section === 'reserve').map(line)}</ul>}
         </Card>
-        <Card className="p-5"><h2 className="text-base font-bold text-ink">Sponsor income</h2><p className="mb-3 text-xs text-muted">Fees and stages come from the Sponsors page, so this updates by itself. {money(now.in)} has reached the bank so far.</p>
+        <Card className="p-5"><h2 className="text-base font-bold text-ink">Sponsor income</h2><p className="mb-3 text-xs text-muted">Fees and stages come from the Sponsors page, so this updates by itself. {money(now.in)} has reached the bank so far. Prize money is left out here and in the costs, because sponsors pay it on top and it goes to the winners.</p>
           {([['confirmed', 'Confirmed', o.confirmed], ['likely', 'Likely: agreed in principle or in discussion', sum([o.likely, -o.confirmed])], ['possible', 'Possible: still reviewing', sum([o.possible, -o.likely])]] as const).map(([k, l, n]) => (
             <section key={k} className="mb-4"><h3 className="flex justify-between gap-3 border-b border-line pb-1 text-sm font-bold text-ink"><span>{l}</span><span className="tabular-nums">{money(n)}</span></h3>
               <ul>{o.groups[k].map((p) => <li key={p.id} className="flex justify-between gap-3 py-1 text-sm text-ink"><span>{p.name}</span><span className="tabular-nums">{money(p.fee!.amount)}</span></li>)}</ul></section>))}
