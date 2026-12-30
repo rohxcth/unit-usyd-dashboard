@@ -156,3 +156,28 @@ export async function sendMeetingCreatedEmail(to: string[], creatorName: string,
     `,
   })
 }
+
+const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+export async function sendAutoSummaryEmail(to: string[], changed: { title: string; summary: string }[], waiting: { title: string; summary: string }[], problems: string[]) {
+  const resend = getResend()
+  if (!resend) return
+  const list = (title: string, items: { title: string; summary: string }[]) => !items.length ? '' : `
+    <h2 style="font-size: 16px; font-weight: 700; color: #004D6F; margin: 24px 0 8px;">${title}</h2>
+    ${items.map((i) => `<div style="border-top: 1px solid #d5e0e7; padding: 10px 0; font-size: 14px; line-height: 1.5; color: #0f2a38;"><strong>${safe(i.title)}</strong><br>${safe(i.summary)}</div>`).join('')}`
+  return resend.emails.send({
+    from: FROM,
+    to,
+    subject: `Sponsor updates this week: ${changed.length} made, ${waiting.length} for you`,
+    html: `
+      <div style="font-family: Inter, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px; background: #fff;">
+        <span style="font-size: 13px; font-weight: 600; color: #004D6F;">UNIT USYD Portal</span>
+        <h1 style="font-size: 22px; font-weight: 700; color: #0d1f2a; margin: 16px 0 0;">Automatic sponsor updates</h1>
+        ${list('Not working', problems.map((p) => ({ title: 'Problem', summary: p })))}
+        ${list('Waiting for you', waiting)}
+        ${list('Changed this week', changed)}
+        <a href="${APP_URL}/sponsors" style="display: inline-block; margin-top: 24px; background: #004D6F; color: #fff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px;">Open sponsors</a>
+      </div>
+    `,
+  })
+}
