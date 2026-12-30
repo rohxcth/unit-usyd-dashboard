@@ -6,7 +6,7 @@ import { TaskList } from '@/components/tasks/task-list'
 import { StatusChartCard } from './dashboard-charts'
 import { FollowUps } from './follow-ups'
 import { loadMyEventTasks, loadSession, loadTasks } from '@/lib/session'
-import { canSeeSponsors, fmtDay, fmtTime, isOverdue, meetingMembers, taskPeople, today } from '@/lib/org'
+import { canSeeSponsors, fmtDay, fmtTime, isOverdue, isPresident, meetingMembers, taskPeople, today } from '@/lib/org'
 import { hasAction, type Sponsor } from '@/lib/sponsors'
 import { getRoleLabel } from '@/lib/utils'
 import type { Meeting, TaskStatus } from '@/types'
@@ -22,6 +22,8 @@ export default async function DashboardPage() {
   ])
   const mine = [...tasks.filter((x) => taskPeople(x, people).includes(me.id)), ...eventTasks]
   const open = mine.filter((x) => x.status !== 'completed'), doneCount = mine.length - open.length
+  // The President follows urgent work across every portfolio, not only their own.
+  const urgent = isPresident(me) ? tasks.filter((x) => x.priority === 'high' && x.status !== 'completed' && !taskPeople(x, people).includes(me.id)) : []
   const overdue = open.filter(isOverdue).length, dueToday = open.filter((x) => x.due_date === t).length
   const meetings = ((meetingRows ?? []) as Meeting[]).filter((m) => m.attendee_ids.length ? m.attendee_ids.includes(me.id) : meetingMembers(m.group_key, people).some((p) => p.id === me.id))
   const followUps = ((firms ?? []) as Sponsor[]).filter(hasAction).sort((a, b) => (a.follow_up_date ?? '9').localeCompare(b.follow_up_date ?? '9'))
@@ -53,6 +55,12 @@ export default async function DashboardPage() {
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {urgent.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3"><CardTitle className="text-base">High priority, other people&apos;s tasks <span className="text-xs font-normal text-muted">{urgent.length} open</span></CardTitle></CardHeader>
+              <CardContent><TaskList tasks={urgent} me={me} people={people} empty="" /></CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader className="flex-row items-center justify-between pb-3">
               <CardTitle className="text-base">My tasks {doneCount > 0 && <span className="text-xs font-normal text-muted">{doneCount} done</span>}</CardTitle>
