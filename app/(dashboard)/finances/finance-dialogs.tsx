@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { ConfirmButton, ErrorNote, NativeSelect, Segmented, fieldLabel } from '@/components/ui/native'
 import { send } from '@/lib/api'
-import { CATEGORIES, money, readBankFile, sum, type BankFile, type Category, type Entry, type Start } from '@/lib/finance'
+import { CATEGORIES, fiscalYear, fyName, fySpan, money, readBankFile, sum, type BankFile, type Entry, type Start } from '@/lib/finance'
 import { fmtDay, today } from '@/lib/org'
 
 const Options = () => Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)
@@ -36,6 +36,10 @@ export function EntryDialog({ entry, events, onClose, onDone }: { entry: Entry |
           <label><span className={fieldLabel}>Category</span><NativeSelect name="category" aria-label="Category" className="w-full" defaultValue={entry?.category ?? 'uncategorised'}><Options /></NativeSelect></label>
           <label><span className={fieldLabel}>Event</span><NativeSelect name="event_id" aria-label="Event" className="w-full" defaultValue={entry?.event_id ?? ''}><option value="">None</option>{events.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</NativeSelect></label>
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          <label><span className={fieldLabel}>Cost type</span><NativeSelect name="cost_type" aria-label="Cost type" className="w-full" defaultValue={entry?.cost_type ?? ''}><option value="">Work it out</option><option value="fixed">Fixed</option><option value="variable">Variable</option></NativeSelect></label>
+          <label><span className={fieldLabel}>Counts towards</span><NativeSelect name="for_year" aria-label="Counts towards" className="w-full" defaultValue={entry?.for_year ?? ''}><option value="">Go by the date</option>{[-1, 0, 1].map((n) => fiscalYear(entry?.happened_on ?? today()) + n).map((y) => <option key={y} value={y}>{fyName(y)}, {fySpan(y)}</option>)}</NativeSelect></label>
+        </div>
         <label className="block"><span className={fieldLabel}>Receipt link</span><Input name="receipt_url" type="url" placeholder="https://" defaultValue={entry?.receipt_url ?? ''} /></label>
         <label className="block"><span className={fieldLabel}>Note</span><Input name="note" defaultValue={entry?.note ?? ''} /></label>
         <ErrorNote>{error}</ErrorNote>
@@ -62,9 +66,9 @@ export function ImportDialog({ sponsors, hasStart, onClose, onDone }: { sponsors
     let start = ''
     if (!hasStart && file!.opening) {
       const r = await send('POST', '/api/finances/setup', { kind: 'start', amount: file!.opening.balance, on_date: file!.opening.on_date })
-      start = r.error ? ' The starting balance was not saved, so set it under Balance and budgets.' : ' The starting balance was set from the file.'
+      start = r.error ? ' The starting balance was not saved, so set it under Starting balance.' : ' The starting balance was set from the file.'
     }
-    onDone(`Added ${data!.added} ${data!.added === 1 ? 'entry' : 'entries'}.${data!.repeated ? ` ${data!.repeated} were already here.` : ''}${start}`, Number(days[days.length - 1].slice(0, 4)))
+    onDone(`Added ${data!.added} ${data!.added === 1 ? 'entry' : 'entries'}.${data!.repeated ? ` ${data!.repeated} were already here.` : ''}${start}`, fiscalYear(days[days.length - 1]))
   }
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent className={`${wide} max-w-2xl`}>
@@ -89,28 +93,24 @@ export function ImportDialog({ sponsors, hasStart, onClose, onDone }: { sponsors
   )
 }
 
-export function SetupDialog({ start, plan, year, onClose }: { start: Start | null; plan: Partial<Record<Category, number>>; year: number; onClose: () => void }) {
+export function SetupDialog({ start, onClose }: { start: Start | null; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false)
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>, calls: unknown[] = []
-    if (f.balance !== '' && (Number(f.balance) !== start?.balance || f.on_date !== start?.on_date)) calls.push({ kind: 'start', amount: f.balance, on_date: f.on_date })
-    for (const c of Object.keys(CATEGORIES)) if (f[c] !== undefined && f[c] !== '' && Number(f[c]) !== plan[c as Category]) calls.push({ kind: 'budget', year, category: c, amount: f[c] })
+    const f = Object.fromEntries(new FormData(e.currentTarget))
     setBusy(true)
-    for (const body of calls) { const { error } = await send('POST', '/api/finances/setup', body); if (error) { setBusy(false); return setError(error) } }
+    const { error } = await send('POST', '/api/finances/setup', { amount: f.balance, on_date: f.on_date })
+    if (error) { setBusy(false); return setError(error) }
     onClose()
   }
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent className={wide}>
-      <DialogHeader><DialogTitle>Balance and budgets</DialogTitle><DialogDescription>The balance is what was in the bank at the start of that day, before any of its transactions.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>Starting balance</DialogTitle><DialogDescription>What was in the bank at the start of that day, before any of its transactions.</DialogDescription></DialogHeader>
       <form onSubmit={save} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <label><span className={fieldLabel}>Starting balance ($)</span><Input name="balance" type="number" step="0.01" defaultValue={start?.balance ?? ''} /></label>
-          <label><span className={fieldLabel}>At the start of</span><Input name="on_date" type="date" required defaultValue={start?.on_date ?? `${year}-01-01`} /></label>
+          <label><span className={fieldLabel}>Starting balance ($)</span><Input name="balance" type="number" step="0.01" required defaultValue={start?.balance ?? ''} /></label>
+          <label><span className={fieldLabel}>At the start of</span><Input name="on_date" type="date" required defaultValue={start?.on_date ?? today()} /></label>
         </div>
-        <fieldset><legend className="mb-2 text-sm font-bold text-ink">Spending budgets for {year}</legend>
-          <div className="grid grid-cols-2 gap-3">{Object.entries(CATEGORIES).filter(([k]) => !['uncategorised', 'sponsorship', 'membership', 'grants'].includes(k)).map(([k, l]) => (
-            <label key={k}><span className={fieldLabel}>{l} ($)</span><Input name={k} type="number" step="1" min="0" defaultValue={plan[k as Category] ?? ''} /></label>))}</div></fieldset>
         <ErrorNote>{error}</ErrorNote>
         <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={busy}>Save</Button></div>
       </form>

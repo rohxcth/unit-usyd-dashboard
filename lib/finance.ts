@@ -8,8 +8,10 @@ export const CATEGORIES = {
 export type Category = keyof typeof CATEGORIES
 export const isCategory = (v: unknown): v is Category => typeof v === 'string' && Object.hasOwn(CATEGORIES, v)
 
-export interface Entry { id: string; happened_on: string; description: string; amount: number; category: Category; event_id: string | null; note: string | null; receipt_url: string | null }
-export interface Budget { year: number; category: Category; amount: number }
+export interface Entry { id: string; happened_on: string; description: string; amount: number; category: Category; event_id: string | null; note: string | null; receipt_url: string | null; cost_type: CostType | null; for_year: number | null }
+export type CostType = 'fixed' | 'variable'
+export interface PlanLine { id: string; year: number; section: 'fixed' | 'event' | 'other' | 'reserve'; name: string; amount: number; note: string | null; position: number }
+export interface Prospect { id: string; name: string; status: string; package: string | null; payment_status: string | null }
 export interface Start { balance: number; on_date: string }
 export interface SponsorMoney { id: string; name: string; package: string | null; invoice_status: string | null; payment_status: string | null }
 
@@ -145,14 +147,53 @@ function openingOf(lines: BankLine[], balances: (number | null)[]): Start | null
 export function balanceOf(start: Start | null, entries: Entry[]) {
   return start && sum([start.balance, ...entries.filter((e) => e.happened_on >= start.on_date).map((e) => e.amount)])
 }
+/** The fiscal year starts on 1 November: the last event is over and money for the next year starts to arrive. FY26 ended on 31 October 2026. */
+export const fiscalYear = (day: string) => Number(day.slice(0, 4)) + (Number(day.slice(5, 7)) >= 11 ? 1 : 0)
+export const yearOf = (e: Pick<Entry, 'happened_on' | 'for_year'>) => e.for_year ?? fiscalYear(e.happened_on)
+export const fyName = (year: number) => `FY${String(year).slice(2)}`
+export const fySpan = (year: number) => `Nov ${year - 1} to Oct ${year}`
+const FY_MONTHS = [10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+/** Which bar an entry belongs in. Something paid back after the year ended counts in its last month. */
+const slotOf = (e: Entry) => { const y = fiscalYear(e.happened_on), at = yearOf(e); return y > at ? 11 : y < at ? 0 : FY_MONTHS.indexOf(Number(e.happened_on.slice(5, 7)) - 1) }
+
+const INCOME: Category[] = ['sponsorship', 'membership', 'grants']
+/** Refunds come off the category they belong to, so a sponsor paying twice does not look like extra income and spending. */
+const isIncome = (e: Entry) => (e.category === 'uncategorised' ? e.amount > 0 : INCOME.includes(e.category))
+/** Fixed costs come up every year however many events are run. Anything tied to an event is variable. */
+export const costTypeOf = (e: Entry): CostType => e.cost_type ?? (!e.event_id && ['software', 'marketing', 'fees'].includes(e.category) ? 'fixed' : 'variable')
+
 export function summarise(entries: Entry[], year: number) {
-  const list = entries.filter((e) => e.happened_on.startsWith(String(year)))
-  const total = (l: Entry[]) => Math.abs(sum(l.map((e) => e.amount)))
-  const into = list.filter((e) => e.amount > 0), out = list.filter((e) => e.amount < 0)
-  const months = MONTHS.map((m, i) => { const l = (x: Entry[]) => total(x.filter((e) => +e.happened_on.slice(5, 7) === i + 1)); return { month: m[0].toUpperCase() + m.slice(1), in: l(into), out: l(out) } })
-  const by = (l: Entry[]) => (Object.keys(CATEGORIES) as Category[]).map((c) => ({ category: c, amount: total(l.filter((e) => e.category === c)) })).filter((x) => x.amount).sort((a, b) => b.amount - a.amount)
+  const list = entries.filter((e) => yearOf(e) === year)
+  const total = (l: Entry[], sign: 1 | -1) => sum(l.map((e) => e.amount * sign))
+  const into = list.filter(isIncome), out = list.filter((e) => !isIncome(e))
+  const fixed = out.filter((e) => costTypeOf(e) === 'fixed'), variable = out.filter((e) => costTypeOf(e) === 'variable')
+  const months = FY_MONTHS.map((m, i) => { const at = (l: Entry[], s: 1 | -1) => total(l.filter((e) => slotOf(e) === i), s); return { month: MONTHS[m][0].toUpperCase() + MONTHS[m].slice(1), in: at(into, 1), out: at(out, -1), fixed: at(fixed, -1), variable: at(variable, -1) } })
+  const by = (l: Entry[], sign: 1 | -1) => (Object.keys(CATEGORIES) as Category[]).map((c) => ({ category: c, amount: total(l.filter((e) => e.category === c), sign) })).filter((x) => x.amount).sort((a, b) => b.amount - a.amount)
   const subs = out.filter((e) => e.category === 'software').map((e) => ({ name: serviceOf(e.description) ?? 'Other software', e }))
-  const subscriptions = [...new Set(subs.map((x) => x.name))].map((name) => { const l = subs.filter((x) => x.name === name).map((x) => x.e); return { name, count: l.length, amount: total(l) } }).sort((a, b) => b.amount - a.amount)
-  const events = [...new Set(list.map((e) => e.event_id).filter((x): x is string => !!x))].map((id) => ({ id, in: total(into.filter((e) => e.event_id === id)), out: total(out.filter((e) => e.event_id === id)) })).sort((a, b) => b.out - a.out)
-  return { list, in: total(into), out: total(out), months, spending: by(out), income: by(into), events, subscriptions, unsorted: list.filter((e) => e.category === 'uncategorised').length }
+  const subscriptions = [...new Set(subs.map((x) => x.name))].map((name) => { const l = subs.filter((x) => x.name === name).map((x) => x.e); return { name, count: l.length, amount: total(l, -1) } }).sort((a, b) => b.amount - a.amount)
+  const events = [...new Set(out.map((e) => e.event_id).filter((x): x is string => !!x))].map((id) => {
+    const l = out.filter((e) => e.event_id === id), of = (...c: Category[]) => total(l.filter((e) => c.includes(e.category)), -1)
+    const food = of('food', 'socials'), gifts = of('gifts'), prizes = of('prizes'), all = total(l, -1)
+    return { id, food, gifts, prizes, other: sum([all, -food, -gifts, -prizes]), total: all }
+  }).sort((a, b) => b.total - a.total)
+  return {
+    list, in: total(into, 1), out: total(out, -1), months, spending: by(out, -1), income: by(into, 1), events, subscriptions, unsorted: list.filter((e) => e.category === 'uncategorised').length,
+    fixed: { total: total(fixed, -1), by: by(fixed, -1) }, variable: { total: total(variable, -1), by: by(variable, -1), noEvent: total(variable.filter((e) => !e.event_id), -1) },
+  }
+}
+export type Summary = ReturnType<typeof summarise>
+
+/** Sponsor income to expect. Each step adds deals that are less certain, and deals without a price are only listed. */
+export function outlook(list: Prospect[]) {
+  const priced = list.map((p) => ({ ...p, fee: feeOf(p.package) }))
+  const signed = (p: { status: string }) => p.status === 'signed'
+  const groups = {
+    confirmed: priced.filter((p) => signed(p) && p.fee?.firm),
+    likely: priced.filter((p) => p.fee && ((signed(p) && !p.fee.firm) || p.status === 'in_discussion')),
+    possible: priced.filter((p) => p.fee && !signed(p) && p.status !== 'in_discussion'),
+    unpriced: priced.filter((p) => !p.fee),
+  }
+  const add = (l: { fee: { amount: number } | null }[]) => sum(l.map((p) => p.fee?.amount ?? 0))
+  const confirmed = add(groups.confirmed), likely = sum([confirmed, add(groups.likely)])
+  return { groups, confirmed, likely, possible: sum([likely, add(groups.possible)]) }
 }

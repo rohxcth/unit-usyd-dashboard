@@ -13,6 +13,8 @@ function clean(body: Row, partial = false): Row | string {
   if ('event_id' in body) out.event_id = body.event_id || null
   if ('note' in body) out.note = String(body.note ?? '').trim().slice(0, 1000) || null
   if ('receipt_url' in body) { const u = String(body.receipt_url ?? '').trim(); if (u && !/^https:\/\/\S+$/.test(u)) return 'A receipt link starts with https://'; out.receipt_url = u || null }
+  if ('cost_type' in body) { if (body.cost_type && !['fixed', 'variable'].includes(String(body.cost_type))) return 'Choose fixed or variable'; out.cost_type = body.cost_type || null }
+  if ('for_year' in body) { const y = body.for_year ? Number(body.for_year) : null; if (y !== null && (!Number.isInteger(y) || y < 2020 || y > 2100)) return 'Choose a year'; out.for_year = y }
   return out
 }
 
