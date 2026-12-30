@@ -26,13 +26,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     templateTasks = data
   }
 
-  // Asks for the label only. The sign-in itself never leaves the server.
+  // Asks for the labels only. The keys and sign-in never leave the server.
   const president = profile.role === 'president' && profile.status === 'active'
-  const { data: links } = president ? await createServiceClient().from('auto_connections').select('source,label,connected_at') : { data: null }
+  const { data: links } = president ? await createServiceClient().from('auto_connections').select('source,label,connected_at').neq('source', 'timer') : { data: null }
 
   return (
     <div className="space-y-8">
-    {president && <Connections links={(links ?? []) as Connection[]} aiReady={!!process.env.ANTHROPIC_API_KEY} timerReady={!!process.env.CRON_SECRET} result={(await searchParams).inbox} />}
+    {president && <Connections links={(links ?? []) as Connection[]} result={(await searchParams).inbox} />}
     <SettingsClient
       profile={profile as Profile}
       templateTasks={templateTasks ?? []}

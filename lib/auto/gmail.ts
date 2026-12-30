@@ -1,3 +1,4 @@
+import type { GoogleApp } from './connect'
 import { env } from './env'
 
 export interface Mail {
@@ -9,20 +10,20 @@ interface Part { mimeType?: string; filename?: string; body?: { data?: string };
 interface Raw { id: string; internalDate: string; labelIds?: string[]; payload: Part & { headers: { name: string; value: string }[] } }
 
 /** The sign-in this uses can only read (gmail.readonly), so nothing here could send, delete or label an email. */
-async function accessToken(refreshToken: string) {
+async function accessToken(refreshToken: string, app: GoogleApp) {
   const res = await fetch(`${env('GOOGLE_TOKEN_URL', 'https://oauth2.googleapis.com')}/token`, {
     method: 'POST',
     body: new URLSearchParams({
       grant_type: 'refresh_token', refresh_token: refreshToken,
-      client_id: env('GOOGLE_CLIENT_ID'), client_secret: env('GOOGLE_CLIENT_SECRET'),
+      client_id: app.id, client_secret: app.secret,
     }),
   })
   if (!res.ok) throw new Error(`The inbox sign-in was refused (${res.status}). It may need to be connected again.`)
   return (await res.json()).access_token as string
 }
 
-export async function openInbox(refreshToken: string) {
-  const token = await accessToken(refreshToken)
+export async function openInbox(refreshToken: string, app: GoogleApp) {
+  const token = await accessToken(refreshToken, app)
   const get = async <T,>(path: string): Promise<T> => {
     const res = await fetch(`${env('GMAIL_URL', 'https://gmail.googleapis.com')}/gmail/v1/users/me/${path}`, { headers: { Authorization: `Bearer ${token}` } })
     if (!res.ok) throw new Error(`The inbox could not be read (${res.status}).`)

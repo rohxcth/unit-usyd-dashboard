@@ -1,48 +1,85 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { ConfirmButton, ErrorNote } from '@/components/ui/native'
+import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
 import { fmtStamp } from '@/lib/org'
 
-export interface Connection { source: 'email' | 'sheet'; label: string; connected_at: string }
+type Source = 'ai' | 'google' | 'email' | 'sheet'
+export interface Connection { source: Source; label: string; connected_at: string }
 const RESULT: Record<string, string> = {
-  cancelled: 'The inbox was not connected. Try again when you are ready.', failed: 'Google did not complete the sign-in. Try again.',
+  cancelled: 'The inbox was not connected. Try again when you are ready.', failed: 'Google did not complete the sign-in. Check the Client secret, then try again.',
   scope: 'Google gave a different permission from read-only, so the inbox was not connected.', account: 'That was a different account. Choose usyd@unit.org.au when Google asks.',
 }
+const REDIRECT = 'https://unit-usyd-dashboard.vercel.app/api/connections/inbox/callback'
 
-/** Where the President switches automatic sponsor updates on and off. */
-export function Connections({ links, aiReady, timerReady, result }: { links: Connection[]; aiReady: boolean; timerReady: boolean; result?: string }) {
+/** Where the President sets up automatic sponsor updates, one step at a time. */
+export function Connections({ links, result }: { links: Connection[]; result?: string }) {
   const router = useRouter()
-  const [link, setLink] = useState(''), [error, setError] = useState<string | null>(result ? RESULT[result] ?? null : null)
-  const email = links.find((l) => l.source === 'email'), sheet = links.find((l) => l.source === 'sheet'), ready = aiReady && timerReady
-  async function run(call: ReturnType<typeof send>) { const { error } = await call; setError(error); setLink(''); router.refresh() }
-  const off = (source: string) => <ConfirmButton label="Disconnect" onConfirm={() => run(send('DELETE', '/api/connections', { source }))} />
+  const [error, setError] = useState<string | null>(result ? RESULT[result] ?? null : null), [busy, setBusy] = useState(false), [note, setNote] = useState('')
+  const has = (s: Source) => links.find((l) => l.source === s)
+  async function run(call: ReturnType<typeof send>, done = '') {
+    setBusy(true); setNote('')
+    const { error } = await call
+    setBusy(false); setError(error); if (!error) setNote(done)
+    router.refresh()
+  }
+  function save(e: React.FormEvent<HTMLFormElement>, source: Source) {
+    e.preventDefault()
+    run(send('POST', '/api/connections', { source, ...Object.fromEntries(new FormData(e.currentTarget)) }), 'Saved.')
+  }
+  const step = (n: number, source: Source, title: string, help: React.ReactNode, form: React.ReactNode) => {
+    const on = has(source)
+    return (
+      <li className="flex gap-3 border-t border-rule pt-4">
+        <span className={cn('flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold text-white', on ? 'bg-good-fill' : 'bg-navy')}>{on ? <Check className="h-4 w-4" aria-label="Done" /> : n}</span>
+        <div className="min-w-0 flex-1 space-y-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="flex-1 font-semibold text-ink">{title}</h3>
+            {on && <ConfirmButton label="Remove" onConfirm={() => run(send('DELETE', '/api/connections', { source }))} />}
+          </div>
+          {on ? <p className="text-muted">{on.label}, saved {fmtStamp(on.connected_at)}</p> : <><div className="text-muted">{help}</div>{form}</>}
+        </div>
+      </li>
+    )
+  }
+  const secret = { type: 'password', required: true, autoComplete: 'off' }
 
   return (
     <Card className="max-w-3xl space-y-4 p-6">
       <div>
         <h2 className="text-base font-bold text-ink">Automatic sponsor updates</h2>
-        <p className="mt-1 text-sm text-muted">Checked once a day. The inbox is read only, so nothing can be sent, changed or deleted.</p>
+        <p className="mt-1 text-sm text-muted">Checks once a day, at about 7am. The inbox is read only, so nothing can be sent, changed or deleted.</p>
       </div>
-      {!ready && <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Still to add in the website settings: {[!aiReady && 'the AI account key (ANTHROPIC_API_KEY)', !timerReady && 'the timer password (CRON_SECRET)'].filter(Boolean).join(' and ')}.</p>}
       <ErrorNote>{error}</ErrorNote>
-      <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4">
-        <div className="min-w-[200px] flex-1 text-sm"><b className="block text-ink">Inbox</b><span className="text-muted">{email ? `${email.label}, connected ${fmtStamp(email.connected_at)}` : 'Not connected'}</span></div>
-        {email ? off('email') : <Button type="button" disabled={!ready} onClick={() => window.location.assign('/api/connections/inbox')}>Connect inbox</Button>}
-      </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4">
-        <div className="min-w-[200px] flex-1 text-sm"><b className="block text-ink">National sponsor list</b><span className="text-muted">{sheet ? `Connected ${fmtStamp(sheet.connected_at)}` : 'Paste a view-only sharing link to the spreadsheet'}</span></div>
-        {sheet ? off('sheet') : (
-          <form className="flex flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); run(send('POST', '/api/connections', { link })) }}>
-            <Input aria-label="Sharing link" type="url" required placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />
-            <Button type="submit" disabled={!timerReady}>Connect</Button>
+      <ol className="space-y-4">
+        {step(1, 'ai', 'Anthropic key', 'Reads each sponsor email. Saving it sends one tiny test message.', (
+          <form className="flex gap-2" onSubmit={(e) => save(e, 'ai')}><Input {...secret} name="key" aria-label="Anthropic key" placeholder="sk-ant-…" /><Button disabled={busy}>Save key</Button></form>
+        ))}
+        {step(2, 'google', 'Google details', <>Use this address as the redirect URI in Google: <code className="mt-1 block select-all break-all rounded-lg bg-page px-3 py-2 text-xs text-ink">{REDIRECT}</code></>, (
+          <form className="space-y-2" onSubmit={(e) => save(e, 'google')}>
+            <Input name="id" required autoComplete="off" aria-label="Client ID" placeholder="Client ID, ends with .apps.googleusercontent.com" />
+            <div className="flex gap-2"><Input {...secret} name="secret" aria-label="Client secret" placeholder="Client secret" /><Button disabled={busy}>Save details</Button></div>
           </form>
-        )}
-      </div>
+        ))}
+        {step(3, 'email', 'Inbox', 'Choose usyd@unit.org.au when Google asks. Finish steps 1 and 2 first.', (
+          <form action="/api/connections/inbox"><Button disabled={!has('ai') || !has('google')}>Connect inbox</Button></form>
+        ))}
+        {step(4, 'sheet', 'National sponsor list', 'Paste a view-only sharing link to the spreadsheet.', (
+          <form className="flex gap-2" onSubmit={(e) => save(e, 'sheet')}><Input name="link" type="url" required aria-label="Sharing link" placeholder="https://…" /><Button disabled={busy}>Save link</Button></form>
+        ))}
+      </ol>
+      {(has('email') || has('sheet')) && (
+        <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4">
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => run(send('POST', '/api/connections/check', {}), 'Checked. Everything connected is working.')}>{busy ? 'Working…' : 'Check now'}</Button>
+          <span role="status" className="text-sm text-good">{note}</span>
+        </div>
+      )}
     </Card>
   )
 }

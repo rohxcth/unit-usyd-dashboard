@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { env } from '@/lib/auto/env'
-import { INBOX, SCOPE, withPresident } from '@/lib/auto/connect'
+import { INBOX, SCOPE, loadLinks, withPresident } from '@/lib/auto/connect'
 
 export const GET = (request: NextRequest) => withPresident(async ({ db, userId }) => {
   const back = (inbox: string) => {
@@ -10,10 +10,12 @@ export const GET = (request: NextRequest) => withPresident(async ({ db, userId }
   }
   const q = request.nextUrl.searchParams, state = request.cookies.get('inbox_state')?.value
   if (!q.get('code') || !state || q.get('state') !== state) return back('cancelled')
+  const { google } = await loadLinks(db)
+  if (!google) return back('failed')
   const res = await fetch(`${env('GOOGLE_TOKEN_URL', 'https://oauth2.googleapis.com')}/token`, {
     method: 'POST',
     body: new URLSearchParams({
-      grant_type: 'authorization_code', code: q.get('code')!, client_id: env('GOOGLE_CLIENT_ID'), client_secret: env('GOOGLE_CLIENT_SECRET'),
+      grant_type: 'authorization_code', code: q.get('code')!, client_id: google.id, client_secret: google.secret,
       redirect_uri: new URL('/api/connections/inbox/callback', request.url).toString(),
     }),
   })
