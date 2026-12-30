@@ -61,7 +61,7 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-[#718EBF]">{events.length} total</p>
+          <p className="text-sm text-muted">{events.length} total</p>
         </div>
         {canManage && (
           <Button onClick={() => setShowCreate(true)} className="gap-2">
@@ -71,14 +71,14 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
       </div>
 
       <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
         <Input placeholder="Search events..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       {/* Upcoming */}
       {upcoming.length > 0 && (
         <div>
-          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Upcoming</h2>
+          <h2 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Upcoming</h2>
           <div className="space-y-3">
             {upcoming.map((event) => <EventCard key={event.id} event={event} />)}
           </div>
@@ -88,7 +88,7 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
       {/* Past */}
       {past.length > 0 && (
         <div>
-          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Past</h2>
+          <h2 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Past</h2>
           <div className="space-y-3">
             {past.map((event) => <EventCard key={event.id} event={event} past />)}
           </div>
@@ -96,8 +96,8 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
       )}
 
       {filtered.length === 0 && (
-        <div className="text-center py-16 text-[#718EBF]">
-          <Calendar className="h-10 w-10 mx-auto mb-3 text-slate-200" />
+        <div className="text-center py-16 text-muted">
+          <Calendar className="h-10 w-10 mx-auto mb-3 text-line-strong" />
           <p className="font-medium">No events yet</p>
           {canManage && <p className="text-sm mt-1">Create your first event to get started</p>}
         </div>
@@ -111,28 +111,28 @@ export function EventsClient({ initialEvents, members, currentProfile, canManage
           </DialogHeader>
           <form onSubmit={createEvent} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Event name *</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Event name *</label>
               <Input placeholder="e.g. Careers at Bankwest" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Date *</label>
+                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Date *</label>
                 <Input type="date" value={form.event_date} onChange={(e) => setForm((p) => ({ ...p, event_date: e.target.value }))} required />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Time</label>
+                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Time</label>
                 <Input type="time" value={form.event_time} onChange={(e) => setForm((p) => ({ ...p, event_time: e.target.value }))} />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Location</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Location</label>
               <Input placeholder="e.g. USYD Business School" value={form.location} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Description</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Description</label>
               <Input placeholder="Brief description..." value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
             </div>
-            <p className="text-xs text-[#0070A2] bg-[#E8F4FB] rounded-lg p-3">
+            <p className="text-xs text-link bg-tint rounded-lg p-3">
               🎯 Standard event tasks will be automatically created from the template and deadlines calculated from the event date.
             </p>
             <DialogFooter>
@@ -157,48 +157,48 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
 
   return (
     <Link href={`/events/${event.id}`}>
-      <Card className={`hover:shadow-md transition-all cursor-pointer group ${past ? 'opacity-70' : ''}`}>
+      <Card className="hover:shadow-md transition-all cursor-pointer group">
         <CardContent className="p-5">
           <div className="flex gap-5">
             {/* Date pill */}
-            <div className={`text-center px-4 py-3 rounded-xl flex-shrink-0 self-start ${past ? 'bg-[#F5F7FA]' : 'bg-[#E8F4FB]'}`}>
-              <div className="text-xs font-semibold text-[#718EBF] uppercase">{format(d, 'MMM')}</div>
-              <div className={`text-3xl font-bold leading-tight ${past ? 'text-slate-400' : 'text-[#0070A2]'}`}>{format(d, 'd')}</div>
-              <div className="text-xs text-[#718EBF]">{format(d, 'yyyy')}</div>
+            <div className={`text-center px-4 py-3 rounded-xl flex-shrink-0 self-start ${past ? 'bg-page' : 'bg-tint'}`}>
+              <div className="text-xs font-semibold text-muted uppercase">{format(d, 'MMM')}</div>
+              <div className={`text-3xl font-bold leading-tight ${past ? 'text-muted' : 'text-link'}`}>{format(d, 'd')}</div>
+              <div className="text-xs text-muted">{format(d, 'yyyy')}</div>
             </div>
 
             {/* Main content */}
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2 mb-1">
-                <h3 className="font-bold text-[#343C6A] text-lg leading-tight">{event.name}</h3>
-                <ArrowRight className="h-4 w-4 text-slate-200 group-hover:text-[#0070A2] transition-colors flex-shrink-0 mt-1" />
+                <h3 className="font-bold text-ink text-lg leading-tight">{event.name}</h3>
+                <ArrowRight className="h-4 w-4 text-line-strong group-hover:text-link transition-colors flex-shrink-0 mt-1" />
               </div>
 
               <div className="flex flex-wrap items-center gap-3 mb-3">
                 {event.location && (
-                  <span className="flex items-center gap-1 text-sm text-[#718EBF]">
+                  <span className="flex items-center gap-1 text-sm text-muted">
                     <MapPin className="h-3.5 w-3.5" />{event.location}
                   </span>
                 )}
                 {event.event_time && (
-                  <span className="flex items-center gap-1 text-sm text-[#718EBF]">
+                  <span className="flex items-center gap-1 text-sm text-muted">
                     <Calendar className="h-3.5 w-3.5" />{event.event_time}
                   </span>
                 )}
               </div>
 
               {event.description && (
-                <p className="text-sm text-[#718EBF] mb-3 line-clamp-2">{event.description}</p>
+                <p className="text-sm text-muted mb-3 line-clamp-2">{event.description}</p>
               )}
 
               {tasks.length > 0 && (
-                <div className="border-t border-slate-50 pt-3">
+                <div className="border-t border-rule pt-3">
                   {/* Progress */}
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="flex-1 h-1.5 bg-[#F5F7FA] rounded-full overflow-hidden">
-                      <div className="h-full bg-[#16DBAA] rounded-full" style={{ width: `${progress}%` }} />
+                    <div className="flex-1 h-1.5 bg-page rounded-full overflow-hidden">
+                      <div className="h-full bg-good-fill rounded-full" style={{ width: `${progress}%` }} />
                     </div>
-                    <span className="text-xs font-semibold text-[#343C6A] flex-shrink-0">{completed}/{tasks.length} done</span>
+                    <span className="text-xs font-semibold text-ink flex-shrink-0">{completed}/{tasks.length} done</span>
                   </div>
 
                   {/* Outstanding tasks — show up to 6 */}
@@ -210,7 +210,7 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
                           <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 ${statusCfg.bg} ${statusCfg.text}`}>
                             {statusCfg.label}
                           </span>
-                          <span className="text-xs text-[#343C6A] truncate flex-1">{task.action_item}</span>
+                          <span className="text-xs text-ink truncate flex-1">{task.action_item}</span>
                           {task.assignee && (
                             <Avatar className="h-5 w-5 flex-shrink-0">
                               <AvatarImage src={task.assignee.avatar_url ?? undefined} />
@@ -222,7 +222,7 @@ function EventCard({ event, past }: { event: Event; past?: boolean }) {
                     })}
                   </div>
                   {outstanding.length > 6 && (
-                    <p className="text-xs text-slate-400 mt-1.5">+{outstanding.length - 6} more outstanding</p>
+                    <p className="text-xs text-muted mt-1.5">+{outstanding.length - 6} more outstanding</p>
                   )}
                 </div>
               )}

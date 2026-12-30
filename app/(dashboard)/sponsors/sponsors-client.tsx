@@ -57,12 +57,12 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
       <div className="flex flex-wrap items-center gap-3">
         <Segmented label="Sponsor tabs" value={tab.key} onChange={changeTab} size="lg"
           options={SPONSOR_TABS.map((t) => [t.key, `${t.label} ${matches.filter((f) => tabOf(f) === t.key).length}`])} />
-        <Link href="/sponsors/tracker" className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#0070A2] hover:underline"><TrendingUp className="h-4 w-4" />Progress tracker</Link>
+        <Link href="/sponsors/tracker" className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-link hover:underline"><TrendingUp className="h-4 w-4" />Progress tracker</Link>
       </div>
       <AddFirm people={people} />
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[200px] max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <Input className="pl-9" placeholder="Search firm, contact, next step or notes" aria-label="Search sponsors" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <NativeSelect aria-label="Owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
@@ -82,26 +82,26 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
         )}
         {open && <>
           <button type="button" aria-pressed={todayOnly} onClick={() => setTodayOnly(!todayOnly)}
-            className={cn('h-9 rounded-lg border px-3 text-sm font-medium', todayOnly ? 'border-[#0070A2] bg-[#E8F4FB] text-[#0070A2]' : 'border-slate-200 bg-white text-[#5B76A6]')}>Needs action today {urgent}</button>
+            className={cn('h-9 rounded-lg border px-3 text-sm font-medium', todayOnly ? 'border-brand bg-brand text-white' : 'border-line-strong bg-white text-muted')}>Needs action today {urgent}</button>
           <button type="button" aria-pressed={attention} onClick={() => setAttention(!attention)}
-            className={cn('h-9 rounded-lg border px-3 text-sm font-medium', attention ? 'border-[#C42B2A] bg-[#FFE0EB] text-[#C42B2A]' : 'border-slate-200 bg-white text-[#5B76A6]')}>Needs attention</button>
+            className={cn('h-9 rounded-lg border px-3 text-sm font-medium', attention ? 'border-bad bg-bad text-white' : 'border-line-strong bg-white text-muted')}>Needs attention</button>
         </>}
       </div>
-      <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#5B76A6]">
+      <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
         <span>{tab.hint}</span>
-        {stats.filter(([, n]) => n > 0).map(([l, n, warn]) => <span key={l} className={cn(warn && 'text-[#C42B2A]')}>{l} <b className={cn(!warn && 'text-[#343C6A]')}>{n}</b></span>)}
+        {stats.filter(([, n]) => n > 0).map(([l, n, warn]) => <span key={l} className={cn(warn && 'text-bad')}>{l} <b className={cn(!warn && 'text-ink')}>{n}</b></span>)}
       </p>
 
       {sections.map((s) => (
         <section key={`${tab.key}-${s.chapter}`} aria-label={`UNIT ${s.chapter}`} className="space-y-2">
-          <h2 className="text-base font-semibold text-[#343C6A]">UNIT {s.chapter} <span className="font-normal text-[#5B76A6]">{s.firms.length}</span></h2>
+          <h2 className="flex items-center gap-2 text-base font-bold text-navy"><span aria-hidden className="h-4 w-1 bg-aqua" />UNIT {s.chapter} <span className="font-normal text-muted">{s.firms.length}</span></h2>
           {s.firms.length > 0
             ? <SponsorTable tab={tab.key} firms={s.firms} tasks={taskInfo} otherChapter={s.chapter !== HOME_CHAPTER} />
-            : <Card className="p-4 text-sm text-[#5B76A6]">No confirmed sponsors added yet.</Card>}
+            : <Card className="p-4 text-sm text-muted">No confirmed sponsors added yet.</Card>}
         </section>
       ))}
       {!split && shown.length > 0 && <SponsorTable key={tab.key} tab={tab.key} firms={shown} tasks={taskInfo} />}
-      {!split && !shown.length && <Card className="p-8 text-center text-sm text-[#5B76A6]">{firms.some((f) => tabOf(f) === tab.key) ? 'No firms match in this tab.' : `No firms in ${tab.label} yet. Firms move here when their stage changes.`}</Card>}
+      {!split && !shown.length && <Card className="p-8 text-center text-sm text-muted">{firms.some((f) => tabOf(f) === tab.key) ? 'No firms match in this tab.' : `No firms in ${tab.label} yet. Firms move here when their stage changes.`}</Card>}
     </div>
   )
 }
@@ -122,7 +122,7 @@ function AddFirm({ people }: { people: Person[] }) {
     if (data) router.push(`/sponsors/${data.id}`)
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-[#D0DDE8] bg-[#F9FBFD] p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line-strong bg-wash p-4">
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-[200px] flex-1"><span className={fieldLabel}>Firm</span><Input autoFocus required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
         <label><span className={fieldLabel}>Add to</span><NativeSelect value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as SponsorStatus })}>{ADD_TO.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect></label>

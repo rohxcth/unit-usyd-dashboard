@@ -24,16 +24,16 @@ export interface Sponsor {
 export interface SponsorLog { id: string; sponsor_id: string; author_id: string | null; author_label: string | null; body: string; created_at: string }
 
 export const STAGE_CONFIG: Record<SponsorStatus, { label: string; badge: string; text: string }> = {
-  first_draft: { label: '1 · First draft', badge: 'bg-slate-100', text: 'text-slate-600' },
-  review_draft: { label: '2 · Review draft', badge: 'bg-[#FFF5D9]', text: 'text-[#9A6700]' },
-  find_contact: { label: '3 · Find contact', badge: 'bg-orange-50', text: 'text-orange-700' },
-  send_out: { label: '4 · Send out', badge: 'bg-[#E8F4FB]', text: 'text-[#0070A2]' },
-  sent_awaiting: { label: 'Sent, awaiting reply', badge: 'bg-purple-50', text: 'text-purple-700' },
-  reviewing: { label: 'Reviewing', badge: 'bg-[#FFF5D9]', text: 'text-[#9A6700]' },
-  in_discussion: { label: 'In discussion', badge: 'bg-[#DCF5F1]', text: 'text-[#0B8468]' },
-  signed: { label: 'Confirmed', badge: 'bg-[#DCF5F1]', text: 'text-[#0B8468]' },
-  invite: { label: 'Invite to events', badge: 'bg-orange-50', text: 'text-orange-700' },
-  declined: { label: 'Rejected', badge: 'bg-[#FFE0EB]', text: 'text-[#C42B2A]' },
+  first_draft: { label: '1 · First draft', badge: 'bg-rule', text: 'text-ink' },
+  review_draft: { label: '2 · Review draft', badge: 'bg-warn-soft', text: 'text-warn' },
+  find_contact: { label: '3 · Find contact', badge: 'bg-orange-200', text: 'text-orange-950' },
+  send_out: { label: '4 · Send out', badge: 'bg-brand', text: 'text-white' },
+  sent_awaiting: { label: 'Sent, awaiting reply', badge: 'bg-tint', text: 'text-navy' },
+  reviewing: { label: 'Reviewing', badge: 'bg-warn-soft', text: 'text-warn' },
+  in_discussion: { label: 'In discussion', badge: 'bg-good-soft', text: 'text-good' },
+  signed: { label: 'Confirmed', badge: 'bg-good-soft', text: 'text-good' },
+  invite: { label: 'Invite to events', badge: 'bg-navy', text: 'text-white' },
+  declined: { label: 'Rejected', badge: 'bg-bad-soft', text: 'text-bad' },
 }
 export const PIPELINE_STAGES: SponsorStatus[] = ['first_draft', 'review_draft', 'find_contact', 'send_out', 'sent_awaiting', 'reviewing', 'in_discussion']
 export const STAGE_ORDER: SponsorStatus[] = [...PIPELINE_STAGES, 'signed', 'invite', 'declined']
@@ -63,11 +63,11 @@ export const SIGNED_FIELDS: { key: SignedKey; label: string; options: [string, s
   { key: 'invoice_status', label: 'Invoice', options: [['to_confirm', 'To confirm', 'wait'], ['not_sent', 'Not sent', 'bad'], ['sent', 'Sent', 'good']] },
   { key: 'payment_status', label: 'Paid', options: [['to_confirm', 'To confirm', 'wait'], ['unpaid', 'Not yet', 'bad'], ['paid', 'Paid', 'good']] },
 ]
-export const TONES: Record<Tone, string> = { good: 'bg-[#DCF5F1] text-[#0B8468]', wait: 'bg-[#FFF5D9] text-[#9A6700]', bad: 'bg-[#FFE0EB] text-[#C42B2A]' }
+export const TONES: Record<Tone, string> = { good: 'bg-good-soft text-good', wait: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad' }
 
 const FIRM_COLORS = [
-  'bg-[#E8F4FB] text-[#0070A2]', 'bg-[#FFF5D9] text-[#9A6700]', 'bg-[#DCF5F1] text-[#0B8468]',
-  'bg-[#FFE0EB] text-[#C42B2A]', 'bg-orange-50 text-orange-700', 'bg-purple-50 text-purple-700',
+  'bg-navy text-white', 'bg-brand text-white', 'bg-tint text-navy',
+  'bg-aqua text-ink', 'bg-muted text-white', 'bg-rule text-ink',
 ]
 export const getFirmColor = (name: string) => FIRM_COLORS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % FIRM_COLORS.length]
 export function getFirmInitials(name: string) {

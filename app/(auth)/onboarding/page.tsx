@@ -22,16 +22,16 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F5F7FA] p-4">
+    <div className="min-h-screen flex items-center justify-center bg-page p-4">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-3xl border border-[#E6EFF5] shadow-sm p-8">
+        <div className="bg-white rounded-3xl border border-line shadow-sm p-8">
           <div className="mb-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/unit-logo-black.png" alt="UNIT USYD" className="w-36 object-contain" />
           </div>
 
-          <h1 className="text-xl font-bold text-[#343C6A] mb-1">Welcome! What&apos;s your role?</h1>
-          <p className="text-sm text-[#718EBF] mb-6">Pick the role you hold. The President will confirm it before you get access.</p>
+          <h1 className="text-xl font-bold text-ink mb-1">Welcome! What&apos;s your role?</h1>
+          <p className="text-sm text-muted mb-6">Pick the role you hold. The President will confirm it before you get access.</p>
 
           <div className="grid grid-cols-1 gap-2 mb-6">
             {ROLES.map(([value, label]) => (
@@ -40,8 +40,8 @@ export default function OnboardingPage() {
                 onClick={() => setSelected(value)}
                 className={`text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
                   selected === value
-                    ? 'border-[#0070A2] bg-[#E8F4FB] text-[#0070A2]'
-                    : 'border-[#E6EFF5] text-[#343C6A] hover:border-[#0070A2]/30 hover:bg-[#F5F7FA]'
+                    ? 'border-brand bg-tint text-link'
+                    : 'border-line text-ink hover:border-brand/30 hover:bg-page'
                 }`}
               >
                 {label}

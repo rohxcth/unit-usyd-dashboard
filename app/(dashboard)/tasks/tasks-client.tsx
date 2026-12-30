@@ -27,7 +27,7 @@ export function TasksClient({ tasks, me, people }: { tasks: Task[]; me: Person; 
         {tasks.length > mine.length && <Segmented label="Whose tasks" value={whose} onChange={setWhose} options={[['mine', 'My tasks'], ['all', 'All I can see']]} />}
         <Segmented label="Show" value={show} onChange={setShow} options={[['open', 'To do'], ['done', 'Done']]} />
         <div className="relative min-w-[180px] max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <Input className="pl-9" placeholder="Search tasks" aria-label="Search tasks" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <NativeSelect aria-label="Portfolio" value={unit} onChange={(e) => setUnit(e.target.value)}>

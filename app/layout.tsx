@@ -19,8 +19,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="h-full antialiased"
         style={{
           fontFamily: 'var(--font-inter), system-ui, sans-serif',
-          background: 'var(--bg-page)',
-          color: 'var(--text)',
+          background: 'var(--color-page)',
+          color: 'var(--color-ink)',
         }}
       >{children}</body>
     </html>

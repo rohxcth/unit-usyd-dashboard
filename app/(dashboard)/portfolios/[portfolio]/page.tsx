@@ -46,9 +46,9 @@ export default async function PortfolioPage({ params, searchParams }: {
   return (
     <div className="space-y-5">
       {tabs.length > 1 && (
-        <nav aria-label="Portfolio sections" className="inline-flex rounded-lg bg-[#EEF3F8] p-0.5">
+        <nav aria-label="Portfolio sections" className="inline-flex rounded-lg bg-page p-0.5">
           {tabs.map((t) => <Link key={t.label} href={t.href} aria-current={t.on ? 'page' : undefined}
-            className={cn('rounded-md px-3 py-1.5 text-sm font-semibold', t.on ? 'bg-white text-[#0070A2] shadow-sm' : 'text-[#5B76A6] hover:text-[#343C6A]')}>{t.label}</Link>)}
+            className={cn('rounded-md px-3 py-1.5 text-sm font-semibold', t.on ? 'bg-white text-link shadow-sm' : 'text-muted hover:text-ink')}>{t.label}</Link>)}
         </nav>
       )}
       {showMeetings ? <>
@@ -59,10 +59,10 @@ export default async function PortfolioPage({ params, searchParams }: {
           tasks={tasks.filter((t) => taskInUnit(t, portfolio as UnitId, people))} />
         {events.size > 0 && (
           <Card className="p-5">
-            <h2 className="mb-3 text-base font-semibold text-[#343C6A]">Event checklists</h2>
+            <h2 className="mb-3 text-base font-semibold text-ink">Event checklists</h2>
             <ul className="space-y-2">{[...events.values()].map((e) => (
-              <li key={e.id}><Link href={`/events/${e.id}`} className="flex items-center gap-3 text-sm text-[#343C6A] hover:text-[#0070A2]">
-                <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span><span className="text-xs text-[#5B76A6]">{e.done}/{e.total} done</span>
+              <li key={e.id}><Link href={`/events/${e.id}`} className="flex items-center gap-3 text-sm text-ink hover:text-link">
+                <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span><span className="text-xs text-muted">{e.done}/{e.total} done</span>
               </Link></li>))}
             </ul>
           </Card>

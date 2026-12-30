@@ -18,12 +18,12 @@ export interface CalItem {
   href?: string; late?: boolean; entry?: CalendarEvent; editable?: boolean
 }
 const KINDS: Record<Kind, { filter: string; label: string; color: string }> = {
-  meeting: { filter: 'My meetings', label: 'Meeting', color: '#9B8FD4' },
-  task: { filter: 'My tasks due', label: 'Task', color: '#343C6A' },
-  sponsor: { filter: 'Sponsor follow-ups', label: 'Sponsor', color: '#E09600' },
-  usyd: { filter: 'USYD events', label: 'USYD event', color: '#0070A2' },
-  key: { filter: 'Key dates', label: 'Key date', color: '#0B8468' },
-  national: { filter: 'Other chapters', label: 'Other chapter', color: '#C4588A' },
+  meeting: { filter: 'My meetings', label: 'Meeting', color: '#6B5BB5' },
+  task: { filter: 'My tasks due', label: 'Task', color: '#404040' },
+  sponsor: { filter: 'Sponsor follow-ups', label: 'Sponsor', color: '#A66300' },
+  usyd: { filter: 'USYD events', label: 'USYD event', color: '#0073A6' },
+  key: { filter: 'Key dates', label: 'Key date', color: '#0A7D50' },
+  national: { filter: 'Other chapters', label: 'Other chapter', color: '#B03A74' },
 }
 const DEFAULT_ON: Kind[] = ['meeting', 'task', 'sponsor', 'usyd', 'key']
 const BLANK = { id: '', title: '', event_date: '', event_time: '', kind: 'key', description: '' }
@@ -51,7 +51,7 @@ export function CalendarClient({ items, showSponsors }: { items: CalItem[]; show
     return Array.from({ length: Math.ceil((lead + count) / 7) * 7 }, (_, i) => addDays(first, i - lead))
   }, [month])
   const on_day = (d: string) => visible.filter((i) => i.date === d)
-  const color = (i: CalItem) => i.late || (i.kind === 'task' && i.date < today()) ? '#C42B2A' : KINDS[i.kind].color
+  const color = (i: CalItem) => i.late || (i.kind === 'task' && i.date < today()) ? '#B01B1B' : KINDS[i.kind].color
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -67,12 +67,12 @@ export function CalendarClient({ items, showSponsors }: { items: CalItem[]; show
   }
   const row = (i: CalItem) => (
     <button key={i.kind + i.id} type="button" onClick={() => open(i)} disabled={!i.href && !i.editable}
-      className="flex w-full items-start gap-3 rounded-xl p-2.5 text-left hover:bg-[#F5F7FA] disabled:cursor-default disabled:hover:bg-transparent">
+      className="flex w-full items-start gap-3 rounded-xl p-2.5 text-left hover:bg-page disabled:cursor-default disabled:hover:bg-transparent">
       <span className="mt-1 h-8 w-1 flex-shrink-0 rounded-full" style={{ background: color(i) }} />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-[#343C6A]">{i.title}</span>
-        <span className="block text-xs text-[#5B76A6]">{[KINDS[i.kind].label, i.date !== selected && fmtDay(i.date), fmtTime(i.time)].filter(Boolean).join(' · ')}</span>
-        {i.sub && <span className="block text-xs text-[#5B76A6]">{i.sub}</span>}
+        <span className="block text-sm font-medium text-ink">{i.title}</span>
+        <span className="block text-xs text-muted">{[KINDS[i.kind].label, i.date !== selected && fmtDay(i.date), fmtTime(i.time)].filter(Boolean).join(' · ')}</span>
+        {i.sub && <span className="block text-xs text-muted">{i.sub}</span>}
       </span>
     </button>
   )
@@ -85,8 +85,8 @@ export function CalendarClient({ items, showSponsors }: { items: CalItem[]; show
           const n = items.filter((i) => i.kind === k && i.date >= today()).length
           return (
             <button key={k} type="button" aria-pressed={on.includes(k)} onClick={() => toggle(k)}
-              className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium', on.includes(k) ? 'border-[#B8C9DA] bg-white text-[#343C6A]' : 'border-transparent bg-[#EEF3F8] text-[#718EBF]')}>
-              <span className="h-2 w-2 rounded-full" style={{ background: on.includes(k) ? KINDS[k].color : '#B8C9DA' }} />{KINDS[k].filter}{n > 0 && <span className="text-[#5B76A6]">{n}</span>}
+              className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium', on.includes(k) ? 'border-line-strong bg-white text-ink' : 'border-transparent bg-page text-muted')}>
+              <span className="h-2 w-2 rounded-full" style={{ background: on.includes(k) ? KINDS[k].color : '#8299A7' }} />{KINDS[k].filter}{n > 0 && <span className="text-muted">{n}</span>}
             </button>
           )
         })}
@@ -94,7 +94,7 @@ export function CalendarClient({ items, showSponsors }: { items: CalItem[]; show
       </div>
 
       {form && (
-        <form onSubmit={save} className="space-y-3 rounded-2xl border border-[#D0DDE8] bg-[#F9FBFD] p-4">
+        <form onSubmit={save} className="space-y-3 rounded-2xl border border-line-strong bg-wash p-4">
           <div className="flex flex-wrap items-end gap-3">
             <label className="min-w-[200px] flex-1"><span className={fieldLabel}>Title</span><Input autoFocus required placeholder="e.g. AGM or USU grant deadline" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
             <label><span className={fieldLabel}>Date</span><Input type="date" required className="w-40" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></label>
@@ -118,22 +118,22 @@ export function CalendarClient({ items, showSponsors }: { items: CalItem[]; show
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="p-4 lg:col-span-2">
           <div className="mb-3 flex items-center gap-1">
-            <h2 className="mr-auto font-semibold text-[#343C6A]">{fmtDay(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
+            <h2 className="mr-auto font-semibold text-ink">{fmtDay(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
             <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Button>
             <Button variant="ghost" size="sm" onClick={() => { setSelected(today()); setMonth(today().slice(0, 7)) }}>Today</Button>
             <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Button>
           </div>
-          <div className="grid grid-cols-7">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d} className="py-1 text-center text-xs font-semibold text-[#5B76A6]">{d}</div>)}</div>
-          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl bg-[#E2EBF4]">
+          <div className="grid grid-cols-7">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d} className="py-1 text-center text-xs font-semibold text-muted">{d}</div>)}</div>
+          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl bg-line">
             {days.map((d) => {
               const list = on_day(d)
               return (
                 <button key={d} type="button" onClick={() => setSelected(d)} aria-label={`${fmtDay(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${list.length} items`}
-                  className={cn('flex min-h-[48px] min-w-0 flex-col p-1 text-left sm:min-h-[88px] sm:p-1.5', d === selected ? 'bg-[#E8F4FB]' : 'bg-white hover:bg-[#F5F7FA]', !d.startsWith(month) && 'opacity-40')}>
-                  <span className={cn('mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium', d === today() ? 'bg-[#0070A2] text-white' : 'text-[#5B76A6]')}>{Number(d.slice(8))}</span>
+                  className={cn('flex min-h-[48px] min-w-0 flex-col p-1 text-left sm:min-h-[88px] sm:p-1.5', d === selected ? 'bg-tint' : d.startsWith(month) ? 'bg-white hover:bg-wash' : 'bg-page hover:bg-wash')}>
+                  <span className={cn('mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium', d === today() ? 'bg-brand text-white' : 'text-muted')}>{Number(d.slice(8))}</span>
                   <span className="hidden flex-col gap-0.5 sm:flex">
                     {list.slice(0, 3).map((i) => <span key={i.kind + i.id} className="truncate rounded px-1 text-[11px] leading-4 text-white" style={{ background: color(i) }}>{i.title}</span>)}
-                    {list.length > 3 && <span className="text-[11px] text-[#5B76A6]">+{list.length - 3} more</span>}
+                    {list.length > 3 && <span className="text-[11px] text-muted">+{list.length - 3} more</span>}
                   </span>
                   <span className="flex gap-0.5 sm:hidden">{list.slice(0, 4).map((i) => <span key={i.kind + i.id} className="h-1.5 w-1.5 rounded-full" style={{ background: color(i) }} />)}</span>
                 </button>
@@ -142,9 +142,9 @@ export function CalendarClient({ items, showSponsors }: { items: CalItem[]; show
           </div>
         </Card>
         <Card className="self-start p-4">
-          <h3 className="mb-2 font-semibold text-[#343C6A]">{fmtDay(selected, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-          {dayItems.length ? dayItems.map(row) : <p className="py-3 text-sm text-[#5B76A6]">Nothing on this day.</p>}
-          {coming.length > 0 && <><h3 className="mb-2 mt-4 font-semibold text-[#343C6A]">Coming up</h3>{coming.map(row)}</>}
+          <h3 className="mb-2 font-semibold text-ink">{fmtDay(selected, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+          {dayItems.length ? dayItems.map(row) : <p className="py-3 text-sm text-muted">Nothing on this day.</p>}
+          {coming.length > 0 && <><h3 className="mb-2 mt-4 font-semibold text-ink">Coming up</h3>{coming.map(row)}</>}
         </Card>
       </div>
     </div>

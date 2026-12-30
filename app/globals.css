@@ -1,36 +1,36 @@
 @import "tailwindcss";
 
+/* Every colour in the app. The blues come from the UNIT sponsorship prospectus.
+   Use them as classes, for example bg-navy, text-muted or border-line. */
+@theme static {
+  --color-navy: #004D6F;
+  --color-brand: #0073A6;
+  --color-link: #005F8A;
+  --color-aqua: #49BDE2;
+  --color-tint: #C3E6F5;
+
+  --color-ink: #0F2A38;
+  --color-muted: #405A68;
+
+  --color-page: #E9F0F4;
+  --color-wash: #EEF7FB;
+  --color-rule: #D5E0E7;
+  --color-line: #B9CAD5;
+  --color-line-strong: #78909E;
+
+  /* -soft is a chip background. Pair it with the plain name as text. */
+  --color-good: #075A3E;
+  --color-good-soft: #B4E5CD;
+  --color-good-fill: #0A7D50;
+  --color-warn: #6B4300;
+  --color-warn-soft: #FFDD8A;
+  --color-amber: #F0A000;
+  --color-bad: #B01B1B;
+  --color-bad-dark: #8A1212;
+  --color-bad-soft: #FFD0D0;
+}
+
 :root {
-  /* Backgrounds */
-  --bg-page: #F5F7FA;
-  --bg-card: #FFFFFF;
-  --bg-raised: #EEF3F8;
-  --border: #E2EBF4;
-
-  /* Brand */
-  --brand-900: #004E71;
-  --brand-700: #0070A2;
-  --brand-400: #4BBADE;
-  --brand-300: #5ABADC;
-  --brand-gradient: linear-gradient(115deg, #004E71 0%, #0070A2 55%, #4BBADE 100%);
-
-  /* Accents */
-  --accent: #0070A2;
-  --accent-light: #E8F4FB;
-  --accent-soft: rgba(0, 112, 162, 0.1);
-  --danger: #FF4B4A;
-  --danger-soft: #FFE0EB;
-  --success: #16DBAA;
-  --success-soft: #DCF5F1;
-  --warning: #FFBB38;
-  --warning-soft: #FFF5D9;
-  --logo-green: #89D254;
-
-  /* Text */
-  --text-strong: #1A2B3C;
-  --text: #343C6A;
-  --text-muted: #718EBF;
-
   /* Type */
   --font-heading: var(--font-inter), 'Inter', system-ui, sans-serif;
   --font-body: var(--font-inter), 'Inter', system-ui, sans-serif;
@@ -43,17 +43,16 @@
   --radius-pill: 999px;
 
   /* Depth */
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-card: 0 1px 2px rgba(0,45,65,0.10), 0 3px 10px rgba(0,45,65,0.08);
   --shadow-card-hover: 0 4px 6px rgba(0,0,0,0.05), 0 10px 24px rgba(0,0,0,0.1);
-  --glow-accent: 0 0 0 1px rgba(0,112,162,0.4), 0 0 16px rgba(0,112,162,0.2);
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 150ms;
   --dur-med: 220ms;
 
-  --background: var(--bg-page);
-  --foreground: var(--text);
+  --background: var(--color-page);
+  --foreground: var(--color-ink);
 }
 
 @theme inline {
@@ -84,22 +83,22 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--color-line-strong);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--color-muted);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
   border-radius: 4px;
 }

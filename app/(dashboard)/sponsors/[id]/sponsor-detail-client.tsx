@@ -57,7 +57,7 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
 
   return (
     <div className="space-y-5">
-      <Link href={`/sponsors?tab=${tabOf(f)}`} className="inline-flex items-center gap-2 text-sm text-[#5B76A6] hover:text-[#343C6A]"><ArrowLeft className="h-4 w-4" />All sponsors</Link>
+      <Link href={`/sponsors?tab=${tabOf(f)}`} className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />All sponsors</Link>
       <ErrorNote>{error}</ErrorNote>
 
       <Card className="space-y-5 p-5">
@@ -84,13 +84,13 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
               return (
                 <button key={key} type="button" aria-pressed={on} onClick={() => { if (!on) save({ status: key }) }}
                   className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-                    on ? cn('border-current', STAGE_CONFIG[key].badge, STAGE_CONFIG[key].text) : passed ? 'border-transparent bg-[#EEF3F8] text-[#5B76A6]' : 'border-[#D0DDE8] bg-white text-[#5B76A6] hover:border-[#0070A2]')}>
+                    on ? cn('border-current', STAGE_CONFIG[key].badge, STAGE_CONFIG[key].text) : passed ? 'border-transparent bg-page text-muted' : 'border-line-strong bg-white text-muted hover:border-brand')}>
                   {passed && <Check className="h-3 w-3" />}{STAGE_CONFIG[key].label}
                 </button>
               )
             })}
           </div>
-          {f.list !== 'existing' && <p className="mt-2 text-xs text-[#5B76A6]">{next
+          {f.list !== 'existing' && <p className="mt-2 text-xs text-muted">{next
             ? `Finishing the task for this stage moves the firm to "${STAGE_CONFIG[next].label}" and gives the next person their task.`
             : f.status === 'sent_awaiting' ? 'A follow-up is set for 7 days after sending.' : 'Pick the next stage when things move.'}</p>}
         </div>
@@ -99,7 +99,7 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card className="space-y-3 p-5">
-            <h2 className="text-base font-semibold text-[#343C6A]">Next step</h2>
+            <h2 className="text-base font-semibold text-ink">Next step</h2>
             <Field firm={f} name="next_action" label="What happens next" save={save} placeholder="e.g. Call to confirm package" />
             <div className="flex flex-wrap items-end gap-3">
               <Field firm={f} name="follow_up_date" label="Follow up on" type="date" save={save} />
@@ -114,7 +114,7 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
           </Card>
           {f.status === 'signed' && (
             <Card className="grid gap-4 p-5 sm:grid-cols-3">
-              <h2 className="text-base font-semibold text-[#343C6A] sm:col-span-3">Contract and payment</h2>
+              <h2 className="text-base font-semibold text-ink sm:col-span-3">Contract and payment</h2>
               {SIGNED_FIELDS.map(({ key, label, options }) => (
                 <label key={key}><span className={fieldLabel}>{label}</span>
                   <NativeSelect aria-label={label} className="w-full" disabled={busy} value={f[key] ?? ''} onChange={(e) => save({ [key]: e.target.value })}>
@@ -124,12 +124,12 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
             </Card>
           )}
           <Card className="space-y-4 p-5">
-            <h2 className="text-base font-semibold text-[#343C6A]">Tasks</h2>
+            <h2 className="text-base font-semibold text-ink">Tasks</h2>
             <TaskList tasks={tasks} me={me} people={people} by="none" hideSponsor empty="No tasks for this firm." />
             <TaskForm me={me} people={people} sponsorId={f.id} label="Add task" />
           </Card>
           <Card className="grid gap-4 p-5 sm:grid-cols-2">
-            <h2 className="text-base font-semibold text-[#343C6A] sm:col-span-2">Details</h2>
+            <h2 className="text-base font-semibold text-ink sm:col-span-2">Details</h2>
             <Field firm={f} name="contact_name" label="Contact" save={save} />
             <Field firm={f} name="contact_email" label="Contact email" type="email" save={save} />
             <Area firm={f} name="contact_notes" label="Contact notes" save={save} />
@@ -152,19 +152,19 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
         </div>
 
         <Card className="space-y-3 p-5">
-          <h2 className="text-base font-semibold text-[#343C6A]">Activity</h2>
+          <h2 className="text-base font-semibold text-ink">Activity</h2>
           <Textarea rows={3} aria-label="Log activity" placeholder="Log a call, email or meeting" value={log} onChange={(e) => setLog(e.target.value)} />
           <Button type="button" size="sm" disabled={!log.trim() || busy} onClick={async () => { if (await run(send('POST', '/api/sponsors/log', { sponsorId: f.id, body: log }))) setLog('') }}>Add to log</Button>
-          {!logs.length && <p className="text-sm text-[#5B76A6]">No activity yet.</p>}
+          {!logs.length && <p className="text-sm text-muted">No activity yet.</p>}
           <ul className="space-y-3">
             {(allLogs ? logs : logs.slice(0, 10)).map((l) => (
-              <li key={l.id} className="border-l-2 border-[#D0DDE8] pl-3 text-sm text-[#343C6A]">
+              <li key={l.id} className="border-l-2 border-line-strong pl-3 text-sm text-ink">
                 <span className="block whitespace-pre-wrap break-words">{l.body}</span>
-                <span className="text-xs text-[#5B76A6]">{l.author_label ?? personName(l.author_id, people)} · {fmtStamp(l.created_at)}</span>
+                <span className="text-xs text-muted">{l.author_label ?? personName(l.author_id, people)} · {fmtStamp(l.created_at)}</span>
               </li>
             ))}
           </ul>
-          {logs.length > 10 && !allLogs && <button type="button" onClick={() => setAllLogs(true)} className="text-xs font-semibold text-[#0070A2] hover:underline">Show all {logs.length}</button>}
+          {logs.length > 10 && !allLogs && <button type="button" onClick={() => setAllLogs(true)} className="text-xs font-semibold text-link hover:underline">Show all {logs.length}</button>}
         </Card>
       </div>
       <div className="text-right"><ConfirmButton label="Delete firm" onConfirm={async () => {

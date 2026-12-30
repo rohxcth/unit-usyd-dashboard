@@ -62,16 +62,16 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
           <CardTitle className="text-base">Your profile</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="flex items-center gap-4 p-4 bg-[#F5F7FA] rounded-xl">
+          <div className="flex items-center gap-4 p-4 bg-page rounded-xl">
             <Avatar className="h-14 w-14">
               <AvatarImage src={profile.avatar_url ?? undefined} />
               <AvatarFallback className="text-lg">{getInitials(profile.full_name)}</AvatarFallback>
             </Avatar>
             <div>
-              <div className="font-semibold text-[#343C6A] text-lg">{profile.full_name ?? 'No name'}</div>
-              <div className="text-sm text-[#718EBF]">{profile.email}</div>
+              <div className="font-semibold text-ink text-lg">{profile.full_name ?? 'No name'}</div>
+              <div className="text-sm text-muted">{profile.email}</div>
               <div className="flex items-center gap-2 mt-2">
-                <span className="text-xs bg-[#E8F4FB] text-[#0070A2] px-2 py-0.5 rounded-full font-medium">
+                <span className="text-xs bg-tint text-link px-2 py-0.5 rounded-full font-medium">
                   {getRoleLabel(profile.role)}
                 </span>
                 {profile.portfolio && (
@@ -82,7 +82,7 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
               </div>
             </div>
           </div>
-          <p className="text-xs text-[#718EBF] mt-3">
+          <p className="text-xs text-muted mt-3">
             Profile information is synced from your Google account. To change your name or photo, update your Google account.
             Role and portfolio changes must be made by a core team member via the People page.
           </p>
@@ -101,16 +101,16 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
             </div>
           </CardHeader>
           <CardContent className="pt-0">
-            <p className="text-sm text-[#718EBF] mb-4">
+            <p className="text-sm text-muted mb-4">
               These tasks are automatically created for every new event. Deadlines are calculated relative to the event date.
             </p>
 
             {showAddTemplate && (
-              <form onSubmit={addTemplateTask} className="mb-6 p-4 bg-[#E8F4FB] rounded-xl space-y-3">
-                <div className="font-semibold text-sm text-[#343C6A]">Add template task</div>
+              <form onSubmit={addTemplateTask} className="mb-6 p-4 bg-tint rounded-xl space-y-3">
+                <div className="font-semibold text-sm text-ink">Add template task</div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs text-slate-500 mb-1 block">Time bucket *</label>
+                    <label className="text-xs text-muted mb-1 block">Time bucket *</label>
                     <Select value={newTask.bucket} onValueChange={(v) => setNewTask((p) => ({ ...p, bucket: v }))}>
                       <SelectTrigger className="bg-white"><SelectValue placeholder="When..." /></SelectTrigger>
                       <SelectContent>
@@ -119,7 +119,7 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
                     </Select>
                   </div>
                   <div>
-                    <label className="text-xs text-slate-500 mb-1 block">Portfolio *</label>
+                    <label className="text-xs text-muted mb-1 block">Portfolio *</label>
                     <Select value={newTask.portfolio} onValueChange={(v) => setNewTask((p) => ({ ...p, portfolio: v }))}>
                       <SelectTrigger className="bg-white"><SelectValue placeholder="Portfolio..." /></SelectTrigger>
                       <SelectContent>
@@ -129,15 +129,15 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500 mb-1 block">Task name *</label>
+                  <label className="text-xs text-muted mb-1 block">Task name *</label>
                   <Input className="bg-white" placeholder="e.g. Send event confirmation email" value={newTask.action_item} onChange={(e) => setNewTask((p) => ({ ...p, action_item: e.target.value }))} required />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500 mb-1 block">Details</label>
+                  <label className="text-xs text-muted mb-1 block">Details</label>
                   <Textarea className="bg-white" placeholder="Action details..." value={newTask.action_details} onChange={(e) => setNewTask((p) => ({ ...p, action_details: e.target.value }))} rows={2} />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500 mb-1 block">Days offset from event (negative = before)</label>
+                  <label className="text-xs text-muted mb-1 block">Days offset from event (negative = before)</label>
                   <Input className="bg-white" type="number" placeholder="e.g. -7 for 1 week before" value={newTask.offset_days} onChange={(e) => setNewTask((p) => ({ ...p, offset_days: e.target.value }))} />
                 </div>
                 <div className="flex gap-2">
@@ -155,26 +155,26 @@ export function SettingsClient({ profile, templateTasks, canManageTemplate }: {
                 if (tasks.length === 0) return null
                 return (
                   <div key={bucket}>
-                    <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">{label}</h3>
+                    <h3 className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">{label}</h3>
                     <div className="space-y-2">
                       {tasks.map((task) => {
                         const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
                         return (
-                          <div key={task.id} className="flex items-start gap-3 p-3 rounded-xl border border-slate-100 bg-white hover:border-slate-200 transition-colors">
+                          <div key={task.id} className="flex items-start gap-3 p-3 rounded-xl border border-line bg-white hover:border-line-strong transition-colors">
                             <span className={`mt-1 h-2 w-2 rounded-full flex-shrink-0 ${portColors.dot}`} />
                             <div className="flex-1 min-w-0">
-                              <div className="text-sm font-medium text-[#343C6A]">{task.action_item}</div>
-                              {task.action_details && <div className="text-xs text-[#718EBF] mt-0.5 line-clamp-2">{task.action_details}</div>}
+                              <div className="text-sm font-medium text-ink">{task.action_item}</div>
+                              {task.action_details && <div className="text-xs text-muted mt-0.5 line-clamp-2">{task.action_details}</div>}
                               <div className="flex items-center gap-2 mt-1">
                                 <span className={`text-xs px-1.5 py-0.5 rounded-full ${portColors.bg} ${portColors.text}`}>
                                   {PORTFOLIO_LABELS[task.portfolio]}
                                 </span>
-                                <span className="text-xs text-slate-400">{task.offset_days > 0 ? `+${task.offset_days}` : task.offset_days} days</span>
+                                <span className="text-xs text-muted">{task.offset_days > 0 ? `+${task.offset_days}` : task.offset_days} days</span>
                               </div>
                             </div>
                             <button
                               onClick={() => deleteTemplateTask(task.id)}
-                              className="text-slate-300 hover:text-red-500 transition-colors p-1 flex-shrink-0"
+                              className="text-muted hover:text-bad transition-colors p-1 flex-shrink-0"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

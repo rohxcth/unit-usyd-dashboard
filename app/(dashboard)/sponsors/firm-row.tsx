@@ -12,7 +12,7 @@ export function FirmLogo({ firm, size = 'h-9 w-9' }: { firm: Pick<Sponsor, 'name
   const [broken, setBroken] = useState(false)
   if (firm.logo_url && !broken) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={firm.logo_url} alt="" onError={() => setBroken(true)} className={cn(size, 'flex-shrink-0 rounded-lg border border-[#E2EBF4] bg-white object-contain p-0.5')} />
+    return <img src={firm.logo_url} alt="" onError={() => setBroken(true)} className={cn(size, 'flex-shrink-0 rounded-lg border border-line bg-white object-contain p-0.5')} />
   }
   return <span aria-hidden className={cn(size, 'flex flex-shrink-0 items-center justify-center rounded-lg text-xs font-bold', getFirmColor(firm.name))}>{getFirmInitials(firm.name)}</span>
 }
@@ -24,7 +24,7 @@ export function FollowChip({ firm: f }: { firm: Sponsor }) {
     : f.follow_up_date ? [f.follow_up_date === today() ? 'due today' : `follow up ${fmtDay(f.follow_up_date)}`, followUpSoon(f) ? 'soon' : 'plain']
     : [FLAGS.find(([k]) => k === f.flag)?.[1].toLowerCase() ?? '', 'soon']
   if (!text) return null
-  return <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', tone === 'late' ? 'bg-[#FFE0EB] text-[#C42B2A]' : tone === 'soon' ? 'bg-[#FFF5D9] text-[#9A6700]' : 'bg-[#F5F7FA] text-[#5B76A6]')}>{text}</span>
+  return <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', tone === 'late' ? 'bg-bad-soft text-bad' : tone === 'soon' ? 'bg-warn-soft text-warn' : 'bg-page text-muted')}>{text}</span>
 }
 
 export function FirmRow({ firm: f }: { firm: Sponsor }) {
@@ -40,15 +40,15 @@ export function FirmRow({ firm: f }: { firm: Sponsor }) {
       {hasAction(f)
         ? <CheckButton on={false} disabled={busy} label={`Mark done: ${f.next_action || 'follow-up'} (${f.name})`} onClick={done} />
         : <span className="w-5 flex-shrink-0" />}
-      <Link href={`/sponsors/${f.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg hover:text-[#0070A2]">
+      <Link href={`/sponsors/${f.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg hover:text-link">
         <span className="flex min-w-[180px] flex-1 items-center gap-3">
           <FirmLogo firm={f} />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-[#343C6A]">{f.name}</span>
-            <span className="block text-xs text-[#5B76A6]">
+            <span className="block truncate text-sm font-semibold text-ink">{f.name}</span>
+            <span className="block text-xs text-muted">
               {[STAGE_CONFIG[f.status].label, f.next_action && `Next: ${f.next_action}`].filter(Boolean).join(' · ')}
             </span>
-            {error && <span role="alert" className="block text-xs text-[#C42B2A]">{error}</span>}
+            {error && <span role="alert" className="block text-xs text-bad">{error}</span>}
           </span>
         </span>
         <span className="text-right sm:min-w-[120px]"><FollowChip firm={f} /></span>

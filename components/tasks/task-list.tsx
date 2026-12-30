@@ -18,7 +18,7 @@ import type { Task, TaskComment } from '@/types'
 export function DueChip({ date }: { date: string }) {
   const d = daysBetween(date, today())
   return (
-    <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', d < 0 ? 'bg-[#FFE0EB] text-[#C42B2A]' : d <= 3 ? 'bg-[#FFF5D9] text-[#9A6700]' : 'bg-[#F5F7FA] text-[#5B76A6]')}>
+    <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', d < 0 ? 'bg-bad-soft text-bad' : d <= 3 ? 'bg-warn-soft text-warn' : 'bg-page text-muted')}>
       {d < 0 ? `${-d}d overdue` : d === 0 ? 'due today' : d === 1 ? 'due tomorrow' : `due ${fmtDay(date)}`}
     </span>
   )
@@ -28,7 +28,7 @@ export function CheckButton({ on, disabled, label, onClick }: { on: boolean; dis
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
       className={cn('mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2 transition-colors disabled:opacity-40',
-        on ? 'border-[#0B8468] bg-[#0B8468] text-white' : 'border-[#B8C9DA] bg-white text-transparent hover:border-[#0070A2] hover:text-[#0070A2]')}>
+        on ? 'border-good-fill bg-good-fill text-white' : 'border-line-strong bg-white text-transparent hover:border-brand hover:text-link')}>
       <Check className="h-3.5 w-3.5" strokeWidth={3} />
     </button>
   )
@@ -39,7 +39,7 @@ export function TaskList({ tasks, me, people, empty, by = 'due', hideSponsor, hi
   tasks: Task[]; me: Person; people: Person[]; empty: string; by?: 'due' | 'none'; hideSponsor?: boolean; hideMeeting?: boolean
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
-  if (!tasks.length) return <p className="py-6 text-center text-sm text-[#5B76A6]">{empty}</p>
+  if (!tasks.length) return <p className="py-6 text-center text-sm text-muted">{empty}</p>
   const row = (t: Task) => (
     <TaskRow key={t.id} task={t} me={me} people={people} open={openId === t.id} hideSponsor={hideSponsor} hideMeeting={hideMeeting}
       onToggle={() => setOpenId(openId === t.id ? null : t.id)} />
@@ -50,14 +50,14 @@ export function TaskList({ tasks, me, people, empty, by = 'due', hideSponsor, hi
     <div className="space-y-4">
       {by === 'due' ? groupByDue(open).map((g) => (
         <section key={g.label}>
-          <h4 className={cn('mb-1 text-xs font-semibold', g.late ? 'text-[#C42B2A]' : 'text-[#5B76A6]')}>{g.label} <span className="font-normal">{g.tasks.length}</span></h4>
-          <ul className="divide-y divide-[#EEF3F8]">{g.tasks.map(row)}</ul>
+          <h4 className={cn('mb-1 text-xs font-semibold', g.late ? 'text-bad' : 'text-muted')}>{g.label} <span className="font-normal">{g.tasks.length}</span></h4>
+          <ul className="divide-y divide-rule">{g.tasks.map(row)}</ul>
         </section>
-      )) : open.length > 0 && <ul className="divide-y divide-[#EEF3F8]">{sortTasks(open).map(row)}</ul>}
+      )) : open.length > 0 && <ul className="divide-y divide-rule">{sortTasks(open).map(row)}</ul>}
       {done.length > 0 && (
         <section>
-          {open.length > 0 && <h4 className="mb-1 text-xs font-semibold text-[#5B76A6]">Done <span className="font-normal">{done.length}</span></h4>}
-          <ul className="divide-y divide-[#EEF3F8]">{done.map(row)}</ul>
+          {open.length > 0 && <h4 className="mb-1 text-xs font-semibold text-muted">Done <span className="font-normal">{done.length}</span></h4>}
+          <ul className="divide-y divide-rule">{done.map(row)}</ul>
         </section>
       )}
     </div>
@@ -87,25 +87,25 @@ function TaskRow({ task: t, me, people, open, onToggle, hideSponsor, hideMeeting
           <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 text-left">
             <span className="min-w-0 flex-1">
               {t.assigned_by && t.assigned_by !== me.id && taskPeople(t, people).includes(me.id) && !done && (
-                <span className="block text-xs text-[#5B76A6]">{personName(t.assigned_by, people)} assigned you</span>
+                <span className="block text-xs text-muted">{personName(t.assigned_by, people)} assigned you</span>
               )}
-              <span className={cn('text-sm font-medium text-[#343C6A]', done && 'text-[#718EBF] line-through')}>{t.title}</span>
-              {t.is_private && <Lock className="ml-1.5 inline h-3 w-3 text-[#718EBF]" aria-label="Private" />}
+              <span className={cn('text-sm font-medium text-ink', done && 'text-muted line-through')}>{t.title}</span>
+              {t.is_private && <Lock className="ml-1.5 inline h-3 w-3 text-muted" aria-label="Private" />}
             </span>
-            <ChevronDown className={cn('mt-0.5 h-4 w-4 flex-shrink-0 text-[#718EBF] transition-transform', open && 'rotate-180')} />
+            <ChevronDown className={cn('mt-0.5 h-4 w-4 flex-shrink-0 text-muted transition-transform', open && 'rotate-180')} />
           </button>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#5B76A6]">
-            {t.priority !== 'med' && <span className={cn('rounded-full px-2 py-0.5 font-semibold', t.priority === 'high' ? 'bg-[#FFE0EB] text-[#C42B2A]' : 'bg-[#F5F7FA]')}>{t.priority === 'high' ? 'High' : 'Low'}</span>}
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+            {t.priority !== 'med' && <span className={cn('rounded-full px-2 py-0.5 font-semibold', t.priority === 'high' ? 'bg-bad-soft text-bad' : 'bg-page')}>{t.priority === 'high' ? 'High' : 'Low'}</span>}
             {!done && <span className={cn('rounded-full px-2 py-0.5 font-medium', cfg.bg, cfg.text)}>{cfg.label}</span>}
             {done ? t.done_on && <span>done {fmtDay(t.done_on)}</span> : t.due_date && <DueChip date={t.due_date} />}
             <span>{assigneeSummary(t, people)}</span>
-            {t.event && <Link href={`/events/${t.event.id}`} className="rounded-full bg-[#E8F4FB] px-2 py-0.5 font-medium text-[#0070A2] hover:underline">Event: {t.event.name}</Link>}
-            {!hideMeeting && t.meeting && <Link href={`/meetings/${t.meeting.id}`} className="rounded-full bg-[#E8F4FB] px-2 py-0.5 font-medium text-[#0070A2] hover:underline">{t.meeting.title}, {fmtDay(t.meeting.meeting_date)}</Link>}
-            {!hideSponsor && t.sponsor && <Link href={`/sponsors/${t.sponsor.id}`} className="rounded-full bg-[#FFF5D9] px-2 py-0.5 font-medium text-[#9A6700] hover:underline">{t.sponsor.name}</Link>}
+            {t.event && <Link href={`/events/${t.event.id}`} className="rounded-full bg-tint px-2 py-0.5 font-medium text-link hover:underline">Event: {t.event.name}</Link>}
+            {!hideMeeting && t.meeting && <Link href={`/meetings/${t.meeting.id}`} className="rounded-full bg-tint px-2 py-0.5 font-medium text-link hover:underline">{t.meeting.title}, {fmtDay(t.meeting.meeting_date)}</Link>}
+            {!hideSponsor && t.sponsor && <Link href={`/sponsors/${t.sponsor.id}`} className="rounded-full bg-warn-soft px-2 py-0.5 font-medium text-warn hover:underline">{t.sponsor.name}</Link>}
             {!open && t.last_update && <span className="w-full truncate italic">{personName(t.last_update_by, people)}: {t.last_update}</span>}
           </div>
           {open && (t.is_event_task
-            ? <p className="mt-2 rounded-xl bg-[#F5F7FA] p-3 text-sm text-[#5B76A6]">{t.notes || 'No details.'} Edit this one from its event page.</p>
+            ? <p className="mt-2 rounded-xl bg-page p-3 text-sm text-muted">{t.notes || 'No details.'} Edit this one from its event page.</p>
             : <TaskDetail task={t} me={me} people={people} editable={editable} patch={patch} />)}
           {error && <div className="mt-2"><ErrorNote>{error}</ErrorNote></div>}
         </div>
@@ -142,8 +142,8 @@ function TaskDetail({ task: t, me, people, editable, patch }: {
   }
 
   return (
-    <div className="mt-3 space-y-3 rounded-xl bg-[#F5F7FA] p-3">
-      {!editable && <p className="text-xs text-[#5B76A6]">You can view this task. Only the people on it, their VP and the President can change it.</p>}
+    <div className="mt-3 space-y-3 rounded-xl bg-page p-3">
+      {!editable && <p className="text-xs text-muted">You can view this task. Only the people on it, their VP and the President can change it.</p>}
       {editable && (
         <label className="block"><span className={fieldLabel}>Title</span>
           <Input defaultValue={t.title} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.title) patch({ title: v }) }} />
@@ -161,10 +161,10 @@ function TaskDetail({ task: t, me, people, editable, patch }: {
         <label><span className={fieldLabel}>Due</span>
           <Input type="date" className="w-40" disabled={!editable} defaultValue={t.due_date ?? ''} onBlur={(e) => { if (e.target.value !== (t.due_date ?? '')) patch({ due_date: e.target.value }) }} /></label>
       </div>
-      <p className="text-xs text-[#5B76A6]">
-        On this task: <b className="text-[#343C6A]">{taskPeople(t, people).map((id) => personName(id, people)).join(', ') || 'nobody yet'}</b>
+      <p className="text-xs text-muted">
+        On this task: <b className="text-ink">{taskPeople(t, people).map((id) => personName(id, people)).join(', ') || 'nobody yet'}</b>
         {t.assigned_by && <> · Assigned by {personName(t.assigned_by, people)} on {fmtDay(t.created_at)}</>}
-        {canReassign && !reassign && <button type="button" className="ml-2 font-semibold text-[#0070A2] hover:underline" onClick={() => setReassign({ ids: t.assignee_ids, groups: t.assignee_groups })}>Change people</button>}
+        {canReassign && !reassign && <button type="button" className="ml-2 font-semibold text-link hover:underline" onClick={() => setReassign({ ids: t.assignee_ids, groups: t.assignee_groups })}>Change people</button>}
       </p>
       {reassign && (
         <div className="space-y-2">
@@ -177,10 +177,10 @@ function TaskDetail({ task: t, me, people, editable, patch }: {
       )}
       <div>
         <span className={fieldLabel}>Updates</span>
-        {comments === null ? <p className="text-xs text-[#5B76A6]">Loading…</p> : !comments.length ? <p className="text-xs text-[#5B76A6]">No updates yet.</p> : (
+        {comments === null ? <p className="text-xs text-muted">Loading…</p> : !comments.length ? <p className="text-xs text-muted">No updates yet.</p> : (
           <ul className="space-y-2">{comments.map((c) => (
-            <li key={c.id} className="rounded-lg bg-white p-2.5 text-sm text-[#343C6A]">
-              <span className="block text-xs text-[#5B76A6]"><b>{personName(c.author_id, people)}</b> · {fmtStamp(c.created_at)}</span>
+            <li key={c.id} className="rounded-lg bg-white p-2.5 text-sm text-ink">
+              <span className="block text-xs text-muted"><b>{personName(c.author_id, people)}</b> · {fmtStamp(c.created_at)}</span>
               <span className="whitespace-pre-wrap break-words">{c.body}</span>
             </li>))}
           </ul>

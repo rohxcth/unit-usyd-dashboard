@@ -3,28 +3,28 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveCo
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const STATUS_COLORS = {
-  'Open': '#B8C9DA',
-  'Done': '#0B8468',
+  'Open': '#49BDE2',
+  'Done': '#004D6F',
 }
 
 const PORTFOLIO_COLORS: Record<string, string> = {
-  Marketing: '#FF4B4A',
-  Sponsorship: '#FFBB38',
-  Events: '#0070A2',
-  Publications: '#16DBAA',
-  Core: '#718EBF',
+  Marketing: '#D1373A',
+  Sponsorship: '#F0A000',
+  Events: '#0073A6',
+  Publications: '#0A7D50',
+  Core: '#004D6F',
 }
 
 export function StatusChartCard({ statusData }: { statusData: { name: string; value: number }[] }) {
   const hasData = statusData.some((d) => d.value > 0)
   return (
-    <Card className="border-t-[3px] border-t-[#FFBB38]">
+    <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-base">Task status</CardTitle>
       </CardHeader>
       <CardContent>
         {!hasData ? (
-          <div className="flex items-center justify-center h-40 text-sm text-[#718EBF]">No tasks yet</div>
+          <div className="flex items-center justify-center h-40 text-sm text-muted">No tasks yet</div>
         ) : (
           <div className="flex items-center gap-4">
             <ResponsiveContainer width={130} height={130}>
@@ -40,8 +40,8 @@ export function StatusChartCard({ statusData }: { statusData: { name: string; va
               {statusData.map((d) => (
                 <div key={d.name} className="flex items-center gap-2">
                   <div className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[d.name as keyof typeof STATUS_COLORS] }} />
-                  <span className="text-xs text-[#718EBF] flex-1">{d.name}</span>
-                  <span className="text-xs font-semibold text-[#343C6A]">{d.value}</span>
+                  <span className="text-xs text-muted flex-1">{d.name}</span>
+                  <span className="text-xs font-semibold text-ink">{d.value}</span>
                 </div>
               ))}
             </div>
@@ -61,16 +61,16 @@ export function PortfolioChartCard({ portfolioData }: { portfolioData: { name: s
       </CardHeader>
       <CardContent>
         {!hasData ? (
-          <div className="flex items-center justify-center h-40 text-sm text-[#718EBF]">All tasks complete!</div>
+          <div className="flex items-center justify-center h-40 text-sm text-muted">All tasks complete!</div>
         ) : (
           <ResponsiveContainer width="100%" height={140}>
             <BarChart data={portfolioData.filter((d) => d.remaining > 0)} barSize={20}>
-              <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#718EBF' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: '#718EBF' }} axisLine={false} tickLine={false} allowDecimals={false} width={24} />
-              <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #E6EFF5', color: '#343C6A' }} cursor={{ fill: '#F5F7FA' }} />
+              <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#405A68' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 10, fill: '#405A68' }} axisLine={false} tickLine={false} allowDecimals={false} width={24} />
+              <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #C3D2DB', color: '#0F2A38' }} cursor={{ fill: '#E9F0F4' }} />
               <Bar dataKey="remaining" name="Outstanding" radius={[4, 4, 0, 0]}>
                 {portfolioData.filter((d) => d.remaining > 0).map((entry) => (
-                  <Cell key={entry.name} fill={PORTFOLIO_COLORS[entry.name] ?? '#93c5fd'} />
+                  <Cell key={entry.name} fill={PORTFOLIO_COLORS[entry.name] ?? '#49BDE2'} />
                 ))}
               </Bar>
             </BarChart>

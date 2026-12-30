@@ -34,11 +34,12 @@ export function TopBanner() {
 
   return (
     <div
-      className="w-full px-6 sm:px-8 flex items-center bg-white border-b border-[#E2EBF4]"
-      style={{ minHeight: 90 }}
+      className="w-full px-6 sm:px-8 flex items-center bg-white border-b-2 border-navy"
+      style={{ minHeight: 68 }}
     >
+      <span aria-hidden className="mr-3 h-6 w-1.5 bg-aqua" />
       <h1
-        className="text-xl sm:text-2xl font-bold text-[#1A2B3C] tracking-tight"
+        className="text-xl sm:text-2xl font-bold text-navy tracking-tight"
         style={{ fontFamily: 'var(--font-heading)' }}
       >
         {section}

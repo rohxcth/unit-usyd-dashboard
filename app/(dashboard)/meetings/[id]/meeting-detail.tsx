@@ -59,11 +59,11 @@ export function MeetingDetail({ meeting: m, me, people, canEdit, tasks, carried 
   return (
     <div className="space-y-5" onBlur={() => flush()}>
       <div className="flex items-center justify-between">
-        <Link href="/meetings" className="inline-flex items-center gap-2 text-sm text-[#5B76A6] hover:text-[#343C6A]"><ArrowLeft className="h-4 w-4" />My meetings</Link>
-        <span role="status" className="text-xs text-[#5B76A6]">{state}</span>
+        <Link href="/meetings" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />My meetings</Link>
+        <span role="status" className="text-xs text-muted">{state}</span>
       </div>
       <Card className="space-y-4 p-5">
-        <p className="flex items-center gap-2 text-xs font-semibold text-[#5B76A6]"><span className="h-2 w-2 rounded-full" style={{ background: MEETING_GROUPS[m.group_key].color }} />{MEETING_GROUPS[m.group_key].name} meeting</p>
+        <p className="flex items-center gap-2 text-xs font-semibold text-muted"><span className="h-2 w-2 rounded-full" style={{ background: MEETING_GROUPS[m.group_key].color }} />{MEETING_GROUPS[m.group_key].name} meeting</p>
         <div className="flex flex-wrap items-end gap-3">
           <Input aria-label="Meeting title" className="h-11 min-w-[220px] flex-1 text-lg font-semibold" disabled={!canEdit} value={form.title} onChange={(e) => change({ title: e.target.value })} />
           <Input aria-label="Date" type="date" className="h-11 w-40" disabled={!canEdit} value={form.meeting_date} onChange={(e) => change({ meeting_date: e.target.value })} />
@@ -77,7 +77,7 @@ export function MeetingDetail({ meeting: m, me, people, canEdit, tasks, carried 
               const on = form.attendee_ids.includes(p.id)
               return <button key={p.id} type="button" aria-pressed={on} disabled={!canEdit}
                 onClick={() => change({ attendee_ids: on ? form.attendee_ids.filter((x) => x !== p.id) : [...form.attendee_ids, p.id] })}
-                className={cn('rounded-full border px-2.5 py-1 text-xs font-medium', on ? 'border-[#0070A2] bg-[#E8F4FB] text-[#0070A2]' : 'border-[#D0DDE8] text-[#718EBF]')}>{p.full_name}</button>
+                className={cn('rounded-full border px-2.5 py-1 text-xs font-medium', on ? 'border-brand bg-tint text-link' : 'border-line-strong text-muted')}>{p.full_name}</button>
             })}
           </div>
         </div>
@@ -89,13 +89,13 @@ export function MeetingDetail({ meeting: m, me, people, canEdit, tasks, carried 
       </Card>
 
       <Card className="space-y-4 p-5">
-        <h2 className="text-base font-semibold text-[#343C6A]">Actionables from this meeting</h2>
+        <h2 className="text-base font-semibold text-ink">Actionables from this meeting</h2>
         <TaskList tasks={tasks} me={me} people={people} by="none" hideMeeting empty="None yet. Anything you assign here goes onto that person's task list." />
         <TaskForm me={me} people={people} meetingId={m.id} label="Assign actionable" defaultNotes={`From ${form.title} (${fmtDay(form.meeting_date)}).`} />
       </Card>
       {carried.length > 0 && (
         <Card className="space-y-3 p-5">
-          <h2 className="text-base font-semibold text-[#343C6A]">Still open from earlier meetings ({carried.length})</h2>
+          <h2 className="text-base font-semibold text-ink">Still open from earlier meetings ({carried.length})</h2>
           <TaskList tasks={carried} me={me} people={people} by="none" empty="" />
         </Card>
       )}

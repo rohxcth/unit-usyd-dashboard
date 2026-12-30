@@ -241,16 +241,16 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
   return (
     <div className="space-y-6">
       {/* Back */}
-      <Link href="/events" className="inline-flex items-center gap-2 text-sm text-[#718EBF] hover:text-[#343C6A] transition-colors">
+      <Link href="/events" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink transition-colors">
         <ArrowLeft className="h-4 w-4" /> All events
       </Link>
 
       {/* Event header */}
-      <div className="bg-gradient-to-br from-[#4D7EF7] to-[#93B5FC] rounded-2xl p-6 text-white">
+      <div className="bg-navy rounded-2xl p-6 text-white">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold mb-2">{eventData.name}</h1>
-            <div className="flex flex-wrap items-center gap-4 text-blue-100 text-sm">
+            <div className="flex flex-wrap items-center gap-4 text-white/90 text-sm">
               <span className="flex items-center gap-1.5">
                 <Calendar className="h-4 w-4" />
                 {formatDate(eventData.event_date)}
@@ -272,7 +272,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
               <Button onClick={() => setShowEditEvent(true)} variant="secondary" className="bg-white/20 border-white/30 text-white hover:bg-white/30">
                 <Pencil className="h-4 w-4" />
               </Button>
-              <Button onClick={() => setShowDeleteConfirm(true)} variant="secondary" className="bg-white/10 border-white/20 text-white/80 hover:bg-red-500/80 hover:border-red-400">
+              <Button onClick={() => setShowDeleteConfirm(true)} variant="secondary" className="bg-white/10 border-white/20 text-white/80 hover:bg-bad/80 hover:border-bad">
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
@@ -282,7 +282,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
         {/* Progress bar */}
         <div className="mt-5">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-blue-100">Overall progress</span>
+            <span className="text-sm text-white/90">Overall progress</span>
             <span className="text-sm font-semibold">{completedTasks}/{totalTasks} tasks · {progress}%</span>
           </div>
           <div className="h-2 bg-white/20 rounded-full overflow-hidden">
@@ -306,13 +306,13 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                 onClick={() => toggleBucket(bucket)}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold text-[#343C6A]">{bucketLabel}</span>
-                  <span className="text-xs text-slate-400">{bucketDone}/{bucketTasks.length}</span>
+                  <span className="text-sm font-semibold text-ink">{bucketLabel}</span>
+                  <span className="text-xs text-muted">{bucketDone}/{bucketTasks.length}</span>
                   {bucketDone === bucketTasks.length && bucketTasks.length > 0 && (
-                    <span className="text-xs bg-[#DCF5F1] text-[#16DBAA] px-2 py-0.5 rounded-full font-medium">Complete</span>
+                    <span className="text-xs bg-good-soft text-good px-2 py-0.5 rounded-full font-medium">Complete</span>
                   )}
                 </div>
-                {isCollapsed ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronUp className="h-4 w-4 text-slate-400" />}
+                {isCollapsed ? <ChevronDown className="h-4 w-4 text-muted" /> : <ChevronUp className="h-4 w-4 text-muted" />}
               </button>
 
               {!isCollapsed && (
@@ -320,17 +320,17 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-t border-slate-50">
-                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2 w-8"></th>
-                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2">Task</th>
-                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2 hidden md:table-cell">Portfolio</th>
-                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2 hidden lg:table-cell">Deadline</th>
-                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2">Assigned to</th>
-                          <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 py-2">Status</th>
+                        <tr className="border-t border-rule">
+                          <th className="text-left text-xs font-semibold text-muted uppercase tracking-wider px-4 py-2 w-8"></th>
+                          <th className="text-left text-xs font-semibold text-muted uppercase tracking-wider px-4 py-2">Task</th>
+                          <th className="text-left text-xs font-semibold text-muted uppercase tracking-wider px-4 py-2 hidden md:table-cell">Portfolio</th>
+                          <th className="text-left text-xs font-semibold text-muted uppercase tracking-wider px-4 py-2 hidden lg:table-cell">Deadline</th>
+                          <th className="text-left text-xs font-semibold text-muted uppercase tracking-wider px-4 py-2">Assigned to</th>
+                          <th className="text-left text-xs font-semibold text-muted uppercase tracking-wider px-4 py-2">Status</th>
                           {canManage && <th className="px-4 py-2 w-16"></th>}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-50">
+                      <tbody className="divide-y divide-rule">
                         {bucketTasks.map((task) => {
                           const portColors = PORTFOLIO_COLORS[task.portfolio as Portfolio]
                           const statusCfg = STATUS_CONFIG[task.status]
@@ -338,29 +338,29 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                           const canEdit = canManage || task.assigned_to === currentProfile.id
 
                           return (
-                            <tr key={task.id} className={cn('hover:bg-[#F5F7FA]/50 transition-colors', done && 'opacity-60')}>
+                            <tr key={task.id} className="hover:bg-wash transition-colors">
                               <td className="px-4 py-3">
                                 {canEdit ? (
                                   <button
                                     onClick={() => updateTaskStatus(task.id, done ? 'not_started' : 'completed')}
-                                    className="text-slate-300 hover:text-[#0070A2] transition-colors"
+                                    className="text-muted hover:text-link transition-colors"
                                   >
-                                    {done ? <CheckCircle2 className="h-4 w-4 text-[#16DBAA]" /> : <Circle className="h-4 w-4" />}
+                                    {done ? <CheckCircle2 className="h-4 w-4 text-good" /> : <Circle className="h-4 w-4" />}
                                   </button>
                                 ) : (
-                                  done ? <CheckCircle2 className="h-4 w-4 text-[#16DBAA]" /> : <Circle className="h-4 w-4 text-slate-200" />
+                                  done ? <CheckCircle2 className="h-4 w-4 text-good" /> : <Circle className="h-4 w-4 text-line-strong" />
                                 )}
                               </td>
                               <td className="px-4 py-3">
-                                <div className={cn('font-medium text-[#343C6A]', done && 'line-through text-slate-400')}>{task.action_item}</div>
-                                {task.action_details && <div className="text-xs text-[#718EBF] mt-0.5 line-clamp-2">{task.action_details}</div>}
+                                <div className={cn('font-medium text-ink', done && 'line-through text-muted')}>{task.action_item}</div>
+                                {task.action_details && <div className="text-xs text-muted mt-0.5 line-clamp-2">{task.action_details}</div>}
                               </td>
                               <td className="px-4 py-3 hidden md:table-cell">
                                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${portColors.bg} ${portColors.text}`}>
                                   {PORTFOLIO_LABELS[task.portfolio]}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 hidden lg:table-cell text-xs text-[#718EBF]">
+                              <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted">
                                 {task.deadline ? formatDate(task.deadline) : 'None'}
                               </td>
                               <td className="px-4 py-3">
@@ -369,7 +369,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                     value={task.assigned_to ?? ''}
                                     onValueChange={(v) => updateTaskAssignee(task.id, v)}
                                   >
-                                    <SelectTrigger className="h-7 text-xs w-36 border-0 bg-[#F5F7FA] hover:bg-[#E8F4FB]">
+                                    <SelectTrigger className="h-7 text-xs w-36 border-0 bg-page hover:bg-tint">
                                       <SelectValue placeholder="Assign..." />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -388,9 +388,9 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                                       <AvatarImage src={task.assignee.avatar_url ?? undefined} />
                                       <AvatarFallback className="text-xs">{getInitials(task.assignee.full_name)}</AvatarFallback>
                                     </Avatar>
-                                    <span className="text-xs text-[#343C6A]">{task.assignee.full_name}</span>
+                                    <span className="text-xs text-ink">{task.assignee.full_name}</span>
                                   </div>
-                                ) : <span className="text-xs text-slate-300">Unassigned</span>}
+                                ) : <span className="text-xs text-muted">Unassigned</span>}
                               </td>
                               <td className="px-4 py-3">
                                 {canEdit ? (
@@ -414,10 +414,10 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                               {canManage && (
                                 <td className="px-4 py-3">
                                   <div className="flex items-center gap-1">
-                                    <button onClick={() => openEditTask(task)} className="p-1 text-slate-300 hover:text-[#0070A2] transition-colors rounded">
+                                    <button onClick={() => openEditTask(task)} className="p-1 text-muted hover:text-link transition-colors rounded">
                                       <Pencil className="h-3.5 w-3.5" />
                                     </button>
-                                    <button onClick={() => deleteTask(task.id)} className="p-1 text-slate-300 hover:text-red-500 transition-colors rounded">
+                                    <button onClick={() => deleteTask(task.id)} className="p-1 text-muted hover:text-bad transition-colors rounded">
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
                                   </div>
@@ -444,16 +444,16 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
           </DialogHeader>
           <form onSubmit={saveTaskEdit} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Task *</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Task *</label>
               <Input value={editTaskForm.action_item} onChange={(e) => setEditTaskForm((p) => ({ ...p, action_item: e.target.value }))} required />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Details</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Details</label>
               <Textarea value={editTaskForm.action_details} onChange={(e) => setEditTaskForm((p) => ({ ...p, action_details: e.target.value }))} rows={2} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Portfolio *</label>
+                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Portfolio *</label>
                 <Select value={editTaskForm.portfolio} onValueChange={(v) => setEditTaskForm((p) => ({ ...p, portfolio: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -462,7 +462,7 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                 </Select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Deadline</label>
+                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Deadline</label>
                 <Input type="date" value={editTaskForm.deadline} onChange={(e) => setEditTaskForm((p) => ({ ...p, deadline: e.target.value }))} />
               </div>
             </div>
@@ -482,16 +482,16 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
           </DialogHeader>
           <form onSubmit={addTask} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Task *</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Task *</label>
               <Input placeholder="e.g. Book venue AV equipment" value={form.action_item} onChange={(e) => setForm((p) => ({ ...p, action_item: e.target.value }))} required />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Details</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Details</label>
               <Textarea placeholder="Additional context..." value={form.action_details} onChange={(e) => setForm((p) => ({ ...p, action_details: e.target.value }))} rows={2} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Portfolio *</label>
+                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Portfolio *</label>
                 <Select value={form.portfolio} onValueChange={(v) => setForm((p) => ({ ...p, portfolio: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                   <SelectContent>
@@ -500,12 +500,12 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
                 </Select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Deadline</label>
+                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Deadline</label>
                 <Input type="date" value={form.deadline} onChange={(e) => setForm((p) => ({ ...p, deadline: e.target.value }))} />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Assign to</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Assign to</label>
               <Select value={form.assigned_to} onValueChange={(v) => setForm((p) => ({ ...p, assigned_to: v }))}>
                 <SelectTrigger><SelectValue placeholder="Select member..." /></SelectTrigger>
                 <SelectContent>
@@ -529,25 +529,25 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
           <DialogHeader><DialogTitle>Edit event</DialogTitle></DialogHeader>
           <form onSubmit={saveEventEdit} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Event name *</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Event name *</label>
               <Input value={editEventForm.name} onChange={(e) => setEditEventForm((p) => ({ ...p, name: e.target.value }))} required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Date *</label>
+                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Date *</label>
                 <Input type="date" value={editEventForm.event_date} onChange={(e) => setEditEventForm((p) => ({ ...p, event_date: e.target.value }))} required />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Time</label>
+                <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Time</label>
                 <Input type="time" value={editEventForm.event_time} onChange={(e) => setEditEventForm((p) => ({ ...p, event_time: e.target.value }))} />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Location</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Location</label>
               <Input value={editEventForm.location} onChange={(e) => setEditEventForm((p) => ({ ...p, location: e.target.value }))} />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 block">Description</label>
+              <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-1.5 block">Description</label>
               <Input value={editEventForm.description} onChange={(e) => setEditEventForm((p) => ({ ...p, description: e.target.value }))} />
             </div>
             <DialogFooter>
@@ -565,21 +565,21 @@ export function EventDetailClient({ event, initialTasks, members, currentProfile
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <div className="flex items-center gap-3 mb-1">
-              <div className="h-10 w-10 rounded-full bg-[#FFE0EB] flex items-center justify-center flex-shrink-0">
-                <AlertTriangle className="h-5 w-5 text-[#FF4B4A]" />
+              <div className="h-10 w-10 rounded-full bg-bad-soft flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="h-5 w-5 text-bad" />
               </div>
               <DialogTitle>Delete event?</DialogTitle>
             </div>
           </DialogHeader>
-          <p className="text-sm text-[#718EBF]">
-            This will permanently delete <strong className="text-[#343C6A]">{event.name}</strong> and all its tasks. This cannot be undone.
+          <p className="text-sm text-muted">
+            This will permanently delete <strong className="text-ink">{event.name}</strong> and all its tasks. This cannot be undone.
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
             <Button
               disabled={deleting}
               onClick={deleteEvent}
-              className="bg-[#FF4B4A] hover:bg-red-600 text-white"
+              className="bg-bad hover:bg-bad-dark text-white"
             >
               {deleting ? 'Deleting...' : 'Delete event'}
             </Button>

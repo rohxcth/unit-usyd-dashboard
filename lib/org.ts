@@ -7,20 +7,20 @@ export type UnitId = 'sponsorship' | 'events' | 'operations' | 'treasurer' | 'se
 export interface Unit { id: UnitId; name: string; color: string; officer?: boolean; teams: Portfolio[] }
 
 export const UNITS: Unit[] = [
-  { id: 'sponsorship', name: 'Sponsorship', color: '#FFBB38', teams: ['sponsorship'] },
-  { id: 'events', name: 'Events', color: '#0070A2', teams: ['events'] },
-  { id: 'operations', name: 'Operations', color: '#FF4B4A', teams: ['marketing', 'publications'] },
-  { id: 'treasurer', name: 'Treasurer', color: '#718EBF', officer: true, teams: [] },
-  { id: 'secretary', name: 'Secretary', color: '#9B8FD4', officer: true, teams: [] },
+  { id: 'sponsorship', name: 'Sponsorship', color: '#F0A000', teams: ['sponsorship'] },
+  { id: 'events', name: 'Events', color: '#0073A6', teams: ['events'] },
+  { id: 'operations', name: 'Operations', color: '#D1373A', teams: ['marketing', 'publications'] },
+  { id: 'treasurer', name: 'Treasurer', color: '#5B7A8C', officer: true, teams: [] },
+  { id: 'secretary', name: 'Secretary', color: '#7A6BC0', officer: true, teams: [] },
 ]
 export const UNIT = Object.fromEntries(UNITS.map((u) => [u.id, u])) as Record<UnitId, Unit>
 export const TEAM_NAME: Partial<Record<Portfolio, string>> = { marketing: 'Marketing', publications: 'Publications', sponsorship: 'Sponsorship', events: 'Events' }
 
 export const MEETING_GROUPS: Record<MeetingGroup, { name: string; color: string }> = {
-  core: { name: 'Core exec', color: '#718EBF' },
-  sponsorship: { name: 'Sponsorship', color: '#FFBB38' },
-  events: { name: 'Events', color: '#0070A2' },
-  operations: { name: 'Operations', color: '#FF4B4A' },
+  core: { name: 'Core exec', color: '#004D6F' },
+  sponsorship: { name: 'Sponsorship', color: '#F0A000' },
+  events: { name: 'Events', color: '#0073A6' },
+  operations: { name: 'Operations', color: '#D1373A' },
 }
 
 export const STATUSES: [TaskStatus, string][] = [

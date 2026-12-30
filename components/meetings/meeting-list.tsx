@@ -33,7 +33,7 @@ export function NewMeeting({ groups, people, meetings }: { groups: MeetingGroup[
     if (data) router.push(`/meetings/${data.id}`)
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-[#D0DDE8] bg-[#F9FBFD] p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line-strong bg-wash p-4">
       <div className="flex flex-wrap items-end gap-3">
         <label><span className={fieldLabel}>Group</span>
           <NativeSelect value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value as MeetingGroup })}>
@@ -46,7 +46,7 @@ export function NewMeeting({ groups, people, meetings }: { groups: MeetingGroup[
         <label><span className={fieldLabel}>Location</span><Input placeholder="Zoom, Fisher Library" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></label>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-auto text-xs text-[#5B76A6]">Everyone in the group is added and emailed. You can change attendees and the agenda next.</p>
+        <p className="mr-auto text-xs text-muted">Everyone in the group is added and emailed. You can change attendees and the agenda next.</p>
         <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
         <Button type="submit" disabled={saving}>{saving ? 'Creating…' : 'Create meeting'}</Button>
       </div>
@@ -56,7 +56,7 @@ export function NewMeeting({ groups, people, meetings }: { groups: MeetingGroup[
 }
 
 export function MeetingList({ meetings, tasks, empty }: { meetings: Meeting[]; tasks: Task[]; empty: string }) {
-  if (!meetings.length) return <Card className="p-8 text-center text-sm text-[#5B76A6]">{empty}</Card>
+  if (!meetings.length) return <Card className="p-8 text-center text-sm text-muted">{empty}</Card>
   const t = today()
   const upcoming = meetings.filter((m) => m.meeting_date >= t).sort((a, b) => (a.meeting_date + (a.meeting_time ?? '')).localeCompare(b.meeting_date + (b.meeting_time ?? '')))
   const past = meetings.filter((m) => m.meeting_date < t).sort((a, b) => b.meeting_date.localeCompare(a.meeting_date))
@@ -64,21 +64,21 @@ export function MeetingList({ meetings, tasks, empty }: { meetings: Meeting[]; t
     <div className="space-y-5">
       {([['Upcoming', upcoming], ['Past', past]] as const).map(([label, list]) => list.length > 0 && (
         <section key={label}>
-          <h2 className="mb-2 text-sm font-semibold text-[#343C6A]">{label}</h2>
-          <Card className="divide-y divide-[#EEF3F8] overflow-hidden">
+          <h2 className="mb-2 text-sm font-semibold text-ink">{label}</h2>
+          <Card className="divide-y divide-rule overflow-hidden">
             {list.map((m) => {
               const actions = tasks.filter((x) => x.meeting_id === m.id), open = actions.filter((x) => x.status !== 'completed')
               const group = MEETING_GROUPS[m.group_key]
               return (
-                <Link key={m.id} href={`/meetings/${m.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 hover:bg-[#F5F7FA]">
-                  <span className="w-28 text-sm font-semibold text-[#0070A2]">{fmtDay(m.meeting_date, { weekday: 'short', day: 'numeric', month: 'short' })}
-                    {m.meeting_time && <span className="block text-xs font-normal text-[#5B76A6]">{fmtTime(m.meeting_time)}</span>}</span>
+                <Link key={m.id} href={`/meetings/${m.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 hover:bg-page">
+                  <span className="w-28 text-sm font-semibold text-link">{fmtDay(m.meeting_date, { weekday: 'short', day: 'numeric', month: 'short' })}
+                    {m.meeting_time && <span className="block text-xs font-normal text-muted">{fmtTime(m.meeting_time)}</span>}</span>
                   <span className="min-w-[160px] flex-1">
-                    <span className="block text-sm font-semibold text-[#343C6A]">{m.title}</span>
-                    <span className="flex items-center gap-1.5 text-xs text-[#5B76A6]"><span className="h-2 w-2 rounded-full" style={{ background: group.color }} />{group.name}{m.location && ` · ${m.location}`}</span>
+                    <span className="block text-sm font-semibold text-ink">{m.title}</span>
+                    <span className="flex items-center gap-1.5 text-xs text-muted"><span className="h-2 w-2 rounded-full" style={{ background: group.color }} />{group.name}{m.location && ` · ${m.location}`}</span>
                   </span>
-                  <span className="text-xs text-[#5B76A6]">{actions.length
-                    ? <><b className={open.some(isOverdue) ? 'text-[#C42B2A]' : 'text-[#343C6A]'}>{open.length}</b> of {actions.length} actionables open</>
+                  <span className="text-xs text-muted">{actions.length
+                    ? <><b className={open.some(isOverdue) ? 'text-bad' : 'text-ink'}>{open.length}</b> of {actions.length} actionables open</>
                     : `${m.attendee_ids.length} attending`}</span>
                 </Link>
               )

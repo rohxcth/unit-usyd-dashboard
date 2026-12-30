@@ -63,17 +63,17 @@ export function SponsorTable({ firms, tasks, tab, otherChapter }: { firms: Spons
   const rows = [...firms].sort((a, b) => compare(value(a), value(b), sort.dir) || a.name.localeCompare(b.name))
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[#E2EBF4] bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
       <table className="w-full min-w-[620px] border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-[#E2EBF4] bg-[#F5F7FA]">
+          <tr className="bg-navy">
             <th className="w-10 py-2.5 pl-4"><span className="sr-only">Mark next step done</span></th>
             {columns.map(([key, label, hide]) => {
               const on = sort.key === key, Arrow = sort.dir === 1 ? ArrowUp : ArrowDown
               return (
                 <th key={key} scope="col" aria-sort={on ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'} className={cn('px-3 py-2.5', hide)}>
                   <button type="button" onClick={() => setSort({ key, dir: on && sort.dir === 1 ? -1 : 1 })}
-                    className={cn('inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold', on ? 'text-[#0070A2]' : 'text-[#5B76A6] hover:text-[#343C6A]')}>
+                    className={cn('inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold', 'focus-visible:outline-white', on ? 'text-white underline underline-offset-4' : 'text-white/90 hover:text-white')}>
                     {label}{on && <Arrow className="h-3 w-3" />}
                   </button>
                 </th>
@@ -81,7 +81,7 @@ export function SponsorTable({ firms, tasks, tab, otherChapter }: { firms: Spons
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#EEF3F8]">{rows.map((f) => <Row key={f.id} firm={f} tasks={tasks.get(f.id)} columns={columns} />)}</tbody>
+        <tbody className="divide-y divide-rule">{rows.map((f) => <Row key={f.id} firm={f} tasks={tasks.get(f.id)} columns={columns} />)}</tbody>
       </table>
     </div>
   )
@@ -100,33 +100,33 @@ function Row({ firm: f, tasks, columns }: { firm: Sponsor; tasks?: TaskInfo; col
     switch (key) {
       case 'name': return (
         <>
-          <Link href={`/sponsors/${f.id}`} className="flex min-w-[150px] items-center gap-2.5 font-semibold hover:text-[#0070A2] lg:min-w-[190px]">
+          <Link href={`/sponsors/${f.id}`} className="flex min-w-[150px] items-center gap-2.5 font-semibold hover:text-link lg:min-w-[190px]">
             <FirmLogo firm={f} size="h-8 w-8" />{f.name}
           </Link>
-          {error && <span role="alert" className="block text-xs text-[#C42B2A]">{error}</span>}
+          {error && <span role="alert" className="block text-xs text-bad">{error}</span>}
         </>
       )
       case 'stage': return <span className={cn('whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', stage.badge, stage.text)}>{stage.label}</span>
-      case 'owner': return f.owner?.full_name ?? <span className="text-[#718EBF]">Unassigned</span>
+      case 'owner': return f.owner?.full_name ?? <span className="text-muted">Unassigned</span>
       case 'contact': return <span title={f.contact_name ?? undefined}>{f.contact_name}</span>
       case 'next': return <span title={f.next_action ?? undefined}>{f.next_action}</span>
       case 'package': return f.package
       case 'director': return f.chapter_director
       case 'contract_status': case 'invoice_status': case 'payment_status': {
         const option = SIGNED_FIELDS.find((x) => x.key === key)!.options[optionOf(f, key)]
-        return option ? <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', TONES[option[2]])}>{option[1]}</span> : <span className="text-xs text-[#718EBF]">Not set</span>
+        return option ? <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', TONES[option[2]])}>{option[1]}</span> : <span className="text-xs text-muted">Not set</span>
       }
       case 'notes': return <span className="line-clamp-2" title={noteOf(f) ?? undefined}>{noteOf(f)}</span>
       case 'follow': return <FollowChip firm={f} />
-      case 'tasks': return tasks && <span title={tasks.who} className={cn('block truncate', tasks.late ? 'font-semibold text-[#C42B2A]' : 'text-[#5B76A6]')}>{tasks.count} · {tasks.who}</span>
+      case 'tasks': return tasks && <span title={tasks.who} className={cn('block truncate', tasks.late ? 'font-semibold text-bad' : 'text-muted')}>{tasks.count} · {tasks.who}</span>
     }
   }
   return (
-    <tr className={cn('hover:bg-[#F9FBFD]', busy && 'opacity-60')}>
+    <tr className={cn('hover:bg-wash', busy && 'opacity-60')}>
       <td className="py-2.5 pl-4 align-middle">
         {hasAction(f) && <CheckButton on={false} disabled={busy} label={`Mark done: ${f.next_action || 'follow-up'} (${f.name})`} onClick={done} />}
       </td>
-      {columns.map(([key, , hide]) => <td key={key} className={cn('px-3 py-2.5 text-[#343C6A]', hide, CELL[key])}>{cell(key)}</td>)}
+      {columns.map(([key, , hide]) => <td key={key} className={cn('px-3 py-2.5 text-ink', hide, CELL[key])}>{cell(key)}</td>)}
     </tr>
   )
 }
