@@ -13,7 +13,7 @@ import { TaskList } from '@/components/tasks/task-list'
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
 import { assignable, canSeeSponsors, fmtStamp, personName, type Person } from '@/lib/org'
-import { CATEGORIES, FLAGS, LISTS, NEXT_STAGE, PIPELINE_STAGES, STAGE_CONFIG, hasAction, isClosed, type Sponsor, type SponsorLog, type SponsorStatus } from '@/lib/sponsors'
+import { CATEGORIES, FLAGS, LISTS, NEXT_STAGE, PIPELINE_STAGES, STAGE_CONFIG, hasAction, isClosed, tabOf, type Sponsor, type SponsorLog, type SponsorStatus } from '@/lib/sponsors'
 import { FirmLogo } from '../firm-row'
 import type { Task } from '@/types'
 
@@ -57,7 +57,7 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
 
   return (
     <div className="space-y-5">
-      <Link href="/sponsors" className="inline-flex items-center gap-2 text-sm text-[#5B76A6] hover:text-[#343C6A]"><ArrowLeft className="h-4 w-4" />All sponsors</Link>
+      <Link href={`/sponsors?tab=${tabOf(f)}`} className="inline-flex items-center gap-2 text-sm text-[#5B76A6] hover:text-[#343C6A]"><ArrowLeft className="h-4 w-4" />All sponsors</Link>
       <ErrorNote>{error}</ErrorNote>
 
       <Card className="space-y-5 p-5">

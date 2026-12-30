@@ -5,14 +5,14 @@ export function NativeSelect({ className, ...props }: React.SelectHTMLAttributes
   return <select className={cn('h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-[#343C6A] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0070A2] disabled:opacity-60', className)} {...props} />
 }
 
-export function Segmented<T extends string>({ options, value, onChange, label }: {
-  options: [T, string][]; value: T; onChange: (v: T) => void; label: string
+export function Segmented<T extends string>({ options, value, onChange, label, size = 'sm' }: {
+  options: [T, string][]; value: T; onChange: (v: T) => void; label: string; size?: 'sm' | 'lg'
 }) {
   return (
     <div role="group" aria-label={label} className="inline-flex flex-wrap rounded-lg bg-[#EEF3F8] p-0.5">
       {options.map(([v, l]) => (
         <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
-          className={cn('rounded-md px-3 py-1 text-xs font-semibold transition-colors', value === v ? 'bg-white text-[#0070A2] shadow-sm' : 'text-[#5B76A6] hover:text-[#343C6A]')}>
+          className={cn('rounded-md font-semibold transition-colors', size === 'lg' ? 'px-2 py-1.5 text-[13px] sm:px-4 sm:text-sm' : 'px-3 py-1 text-xs', value === v ? 'bg-white text-[#0070A2] shadow-sm' : 'text-[#5B76A6] hover:text-[#343C6A]')}>
           {l}
         </button>
       ))}

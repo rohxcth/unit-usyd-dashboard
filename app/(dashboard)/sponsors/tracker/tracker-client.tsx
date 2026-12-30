@@ -24,7 +24,7 @@ const STAGE_LABELS: Record<SponsorStatus, string> = {
   reviewing:     'Reviewing',
   in_discussion: 'In Discussion',
   signed:        'Signed',
-  declined:      'Declined',
+  declined:      'Rejected',
 }
 
 export type TrackerSponsor = Pick<Sponsor, 'id' | 'name' | 'status' | 'category' | 'owner'>

@@ -26,10 +26,19 @@ export const STAGE_CONFIG: Record<SponsorStatus, { label: string; badge: string;
   reviewing: { label: 'Reviewing', badge: 'bg-[#FFF5D9]', text: 'text-[#9A6700]' },
   in_discussion: { label: 'In discussion', badge: 'bg-[#DCF5F1]', text: 'text-[#0B8468]' },
   signed: { label: 'Signed', badge: 'bg-[#DCF5F1]', text: 'text-[#0B8468]' },
-  declined: { label: 'Declined', badge: 'bg-[#FFE0EB]', text: 'text-[#C42B2A]' },
+  declined: { label: 'Rejected', badge: 'bg-[#FFE0EB]', text: 'text-[#C42B2A]' },
 }
 export const PIPELINE_STAGES: SponsorStatus[] = ['first_draft', 'review_draft', 'find_contact', 'send_out', 'sent_awaiting', 'reviewing', 'in_discussion']
 export const STAGE_ORDER: SponsorStatus[] = [...PIPELINE_STAGES, 'signed', 'declined']
+export type SponsorTab = 'signed' | 'pipeline' | 'outreach' | 'rejected'
+/** Every stage belongs to exactly one tab on the sponsors page. */
+export const SPONSOR_TABS: { key: SponsorTab; label: string; hint: string; stages: SponsorStatus[] }[] = [
+  { key: 'signed', label: 'Signed', hint: 'Sponsors who have signed.', stages: ['signed'] },
+  { key: 'pipeline', label: 'Pipeline', hint: 'Firms reviewing our offer or in discussion with us.', stages: ['reviewing', 'in_discussion'] },
+  { key: 'outreach', label: 'Outreach', hint: 'Firms we have contacted without a reply yet, or are preparing to contact.', stages: ['first_draft', 'review_draft', 'find_contact', 'send_out', 'sent_awaiting'] },
+  { key: 'rejected', label: 'Rejected', hint: 'Firms that said no.', stages: ['declined'] },
+]
+export const tabOf = (s: Pick<Sponsor, 'status'>): SponsorTab => SPONSOR_TABS.find((t) => t.stages.includes(s.status))?.key ?? 'outreach'
 /** The first four steps create a task automatically for new and national firms. */
 export const NEXT_STAGE: Partial<Record<SponsorStatus, SponsorStatus>> = {
   first_draft: 'review_draft', review_draft: 'find_contact', find_contact: 'send_out', send_out: 'sent_awaiting',
