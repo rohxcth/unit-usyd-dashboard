@@ -2,7 +2,7 @@ import { isCorePerson, type Person } from './org'
 
 export const CATEGORIES = {
   uncategorised: 'Not sorted yet', sponsorship: 'Sponsorship', membership: 'Memberships and tickets', grants: 'Grants and funding',
-  food: 'Food and catering', venue: 'Venue', prizes: 'Prizes and gifts', marketing: 'Marketing and merch', socials: 'Socials and trips',
+  food: 'Food and catering', venue: 'Venue', prizes: 'Prizes', gifts: 'Gifts', marketing: 'Marketing and merch', socials: 'Socials and trips',
   software: 'Software and subscriptions', fees: 'Bank and admin fees', other: 'Other',
 } as const
 export type Category = keyof typeof CATEGORIES
@@ -77,7 +77,8 @@ export const serviceOf = (description: string) => SERVICES.filter(([, r]) => r.t
 const HINTS: [Category, RegExp][] = [
   ['fees', /\b(account fee|bank fee|transaction fee|monthly fee|stripe fee|asic)\b/i],
   ['software', /\bsubscri|\bsbscr/i],
-  ['prizes', /\b(prizes?|gifts?|gift ?cards?|trophy|winner|choc|chocolates?|wine)\b/i],
+  ['prizes', /\b(prizes?|gift ?cards?|trophy|winner)\b/i],
+  ['gifts', /\b(gifts?|choc|chocolates?|wine)\b/i],
   ['socials', /\b(bar tab|drinks|alumni)\b/i],
   ['food', /\b(uber ?eats|doordash|menulog|domino|pizza|cater|bbq|cupcake|cafe|coffee|woolworths|coles|aldi|bakery|sushi|subway|liquor|bws|dan murphy)/i],
   ['venue', /\b(venue|room hire|hire|function)\b/i],
