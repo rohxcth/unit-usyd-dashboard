@@ -2,8 +2,11 @@ import { addDays, today } from './org'
 
 export type SponsorStatus =
   | 'first_draft' | 'review_draft' | 'find_contact' | 'send_out'
-  | 'sent_awaiting' | 'reviewing' | 'in_discussion' | 'signed' | 'declined'
+  | 'sent_awaiting' | 'reviewing' | 'in_discussion' | 'signed' | 'invite' | 'declined'
 export type SponsorList = 'new' | 'national' | 'existing'
+export const CHAPTERS = ['USYD', 'UNSW', 'UQ', 'Unimelb', 'Monash'] as const
+export type Chapter = (typeof CHAPTERS)[number]
+export const HOME_CHAPTER: Chapter = 'USYD'
 
 export interface Sponsor {
   id: string; name: string; status: SponsorStatus; category: string; list: SponsorList
@@ -13,6 +16,8 @@ export interface Sponsor {
   prospectus_file: string | null; date_sent: string | null; sent_by: string | null
   package: string | null; prev_director: string | null; chapters: string | null; industry: string | null
   sponsors_fmaa: boolean | null; other_societies: string | null; logo_url: string | null
+  /** The chapter that holds the partnership. The director is a name, as other chapters have no profiles here. */
+  chapter: Chapter; chapter_director: string | null
   contract_status: string | null; invoice_status: string | null; payment_status: string | null
   last_activity: string | null; notes: string | null; created_at: string; updated_at: string
 }
@@ -26,17 +31,19 @@ export const STAGE_CONFIG: Record<SponsorStatus, { label: string; badge: string;
   sent_awaiting: { label: 'Sent, awaiting reply', badge: 'bg-purple-50', text: 'text-purple-700' },
   reviewing: { label: 'Reviewing', badge: 'bg-[#FFF5D9]', text: 'text-[#9A6700]' },
   in_discussion: { label: 'In discussion', badge: 'bg-[#DCF5F1]', text: 'text-[#0B8468]' },
-  signed: { label: 'Signed', badge: 'bg-[#DCF5F1]', text: 'text-[#0B8468]' },
+  signed: { label: 'Confirmed', badge: 'bg-[#DCF5F1]', text: 'text-[#0B8468]' },
+  invite: { label: 'Invite to events', badge: 'bg-orange-50', text: 'text-orange-700' },
   declined: { label: 'Rejected', badge: 'bg-[#FFE0EB]', text: 'text-[#C42B2A]' },
 }
 export const PIPELINE_STAGES: SponsorStatus[] = ['first_draft', 'review_draft', 'find_contact', 'send_out', 'sent_awaiting', 'reviewing', 'in_discussion']
-export const STAGE_ORDER: SponsorStatus[] = [...PIPELINE_STAGES, 'signed', 'declined']
-export type SponsorTab = 'signed' | 'pipeline' | 'outreach' | 'rejected'
+export const STAGE_ORDER: SponsorStatus[] = [...PIPELINE_STAGES, 'signed', 'invite', 'declined']
+export type SponsorTab = 'signed' | 'pipeline' | 'outreach' | 'invites' | 'rejected'
 /** Every stage belongs to exactly one tab on the sponsors page. */
 export const SPONSOR_TABS: { key: SponsorTab; label: string; hint: string; stages: SponsorStatus[] }[] = [
-  { key: 'signed', label: 'Signed', hint: 'Sponsors who have signed.', stages: ['signed'] },
+  { key: 'signed', label: 'Confirmed', hint: 'Sponsors who have agreed to partner. Check the Contract column for signatures.', stages: ['signed'] },
   { key: 'pipeline', label: 'Pipeline', hint: 'Firms reviewing our offer or in discussion with us.', stages: ['reviewing', 'in_discussion'] },
   { key: 'outreach', label: 'Outreach', hint: 'Firms we have contacted without a reply yet, or are preparing to contact.', stages: ['first_draft', 'review_draft', 'find_contact', 'send_out', 'sent_awaiting'] },
+  { key: 'invites', label: 'Invites', hint: 'Firms that are not sponsoring but may come to our events.', stages: ['invite'] },
   { key: 'rejected', label: 'Rejected', hint: 'Firms that said no.', stages: ['declined'] },
 ]
 export const tabOf = (s: Pick<Sponsor, 'status'>): SponsorTab => SPONSOR_TABS.find((t) => t.stages.includes(s.status))?.key ?? 'outreach'

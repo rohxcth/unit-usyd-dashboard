@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight, ChevronLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   type Sponsor, type SponsorStatus,
-  STAGE_CONFIG, CATEGORIES,
+  STAGE_CONFIG, CATEGORIES, HOME_CHAPTER,
   getFirmColor, getFirmInitials,
 } from '@/lib/sponsors'
 
@@ -23,17 +23,18 @@ const STAGE_LABELS: Record<SponsorStatus, string> = {
   sent_awaiting: 'Sent / Awaiting',
   reviewing:     'Reviewing',
   in_discussion: 'In Discussion',
-  signed:        'Signed',
+  signed:        'Confirmed',
+  invite:        'Invite',
   declined:      'Rejected',
 }
 
-export type TrackerSponsor = Pick<Sponsor, 'id' | 'name' | 'status' | 'category' | 'owner'>
+export type TrackerSponsor = Pick<Sponsor, 'id' | 'name' | 'status' | 'category' | 'chapter' | 'owner'>
 
 export function TrackerClient({ initialSponsors }: { initialSponsors: TrackerSponsor[] }) {
   const router = useRouter()
-  // Only show firms that are in the pipeline (not declined)
+  // Only show firms that are in the pipeline (not declined or invite-only, and not another chapter's sponsor)
   const [sponsors, setSponsors] = useState<TrackerSponsor[]>(
-    initialSponsors.filter((s) => s.status !== 'declined')
+    initialSponsors.filter((s) => ALL_STAGES.includes(s.status) && s.chapter === HOME_CHAPTER)
   )
   const [saving, setSaving] = useState<string | null>(null)
   const [categoryFilter, setCategoryFilter] = useState('all')

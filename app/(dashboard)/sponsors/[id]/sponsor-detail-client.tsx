@@ -13,7 +13,7 @@ import { TaskList } from '@/components/tasks/task-list'
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
 import { assignable, canSeeSponsors, fmtStamp, personName, type Person } from '@/lib/org'
-import { CATEGORIES, FLAGS, LISTS, NEXT_STAGE, PIPELINE_STAGES, SIGNED_FIELDS, STAGE_CONFIG, hasAction, isClosed, tabOf, type Sponsor, type SponsorLog, type SponsorStatus } from '@/lib/sponsors'
+import { CATEGORIES, CHAPTERS, FLAGS, HOME_CHAPTER, LISTS, NEXT_STAGE, PIPELINE_STAGES, SIGNED_FIELDS, STAGE_CONFIG, STAGE_ORDER, hasAction, isClosed, tabOf, type Sponsor, type SponsorLog } from '@/lib/sponsors'
 import { FirmLogo } from '../firm-row'
 import type { Task } from '@/types'
 
@@ -70,6 +70,8 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
               <option value="">Unassigned</option>
               {people.filter((p) => p.id === f.owner_id || (p.status === 'active' && canSeeSponsors(p))).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
             </NativeSelect></label>
+          <label><span className={fieldLabel}>Chapter</span>
+            <NativeSelect value={f.chapter} onChange={(e) => save({ chapter: e.target.value as Sponsor['chapter'] })}>{CHAPTERS.map((c) => <option key={c}>{c}</option>)}</NativeSelect></label>
           <label><span className={fieldLabel}>List</span>
             <NativeSelect value={f.list} onChange={(e) => save({ list: e.target.value as Sponsor['list'] })}>{LISTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect></label>
         </div>
@@ -77,8 +79,8 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
         <div>
           <span className={fieldLabel}>Stage</span>
           <div className={cn('flex flex-wrap gap-1.5', busy && 'pointer-events-none opacity-60')}>
-            {[...PIPELINE_STAGES, 'signed', 'declined'].map((s, i) => {
-              const key = s as SponsorStatus, on = f.status === key, passed = !isClosed(f) && i < stage
+            {STAGE_ORDER.map((key, i) => {
+              const on = f.status === key, passed = !isClosed(f) && i < stage
               return (
                 <button key={key} type="button" aria-pressed={on} onClick={() => { if (!on) save({ status: key }) }}
                   className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
@@ -139,7 +141,8 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
             <Field firm={f} name="date_sent" label="Date sent" type="date" save={save} />
             <Field firm={f} name="sent_by" label="Sent by" save={save} />
             <Field firm={f} name="prev_director" label="Previous director" save={save} />
-            <Field firm={f} name="chapters" label="Chapters" save={save} />
+            {f.chapter !== HOME_CHAPTER && <Field firm={f} name="chapter_director" label={`${f.chapter} sponsorship director`} save={save} />}
+            <Field firm={f} name="chapters" label="Chapters covered" save={save} />
             <label><span className={fieldLabel}>Sponsors FMAA</span><NativeSelect className="w-full" value={f.sponsors_fmaa === null ? '' : String(f.sponsors_fmaa)}
               onChange={(e) => save({ sponsors_fmaa: e.target.value === '' ? null : e.target.value === 'true' })}><option value="">Unknown</option><option value="true">Yes</option><option value="false">No</option></NativeSelect></label>
             <Field firm={f} name="other_societies" label="Other societies they sponsor" save={save} />

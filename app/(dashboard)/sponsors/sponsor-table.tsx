@@ -10,7 +10,7 @@ import { SIGNED_FIELDS, STAGE_CONFIG, STAGE_ORDER, TONES, hasAction, type Signed
 import { FirmLogo, FollowChip } from './firm-row'
 
 export interface TaskInfo { count: number; who: string; late: boolean }
-type Key = 'name' | 'stage' | 'owner' | 'contact' | 'next' | 'follow' | 'tasks' | 'package' | 'notes' | SignedKey
+type Key = 'name' | 'stage' | 'owner' | 'contact' | 'next' | 'follow' | 'tasks' | 'package' | 'notes' | 'director' | SignedKey
 
 type Column = [Key, string, string]
 const OPEN: Column[] = [
@@ -21,17 +21,26 @@ const SIGNED: Column[] = [
   ['name', 'Firm', ''], ['package', 'Package', 'hidden md:table-cell'], ...SIGNED_FIELDS.map(({ key, label }): Column => [key, label, '']),
   ['owner', 'Owner', 'hidden xl:table-cell'], ['next', 'Next step', 'hidden lg:table-cell'], ['follow', 'Follow up', ''],
 ]
+// Other chapters run their own follow-ups, so show who to ask instead of our owner and next step.
+const OTHER_CHAPTER: Column[] = [
+  ['name', 'Firm', ''], ['package', 'Package', ''], ['contact', 'Contact', 'hidden md:table-cell'], ['director', 'Their director', 'hidden lg:table-cell'],
+  ...SIGNED_FIELDS.map(({ key, label }): Column => [key, label, '']),
+]
+const INVITES: Column[] = [
+  ['name', 'Firm', ''], ['contact', 'Contact', 'hidden md:table-cell'], ['notes', 'Notes', ''], ['owner', 'Owner', 'hidden lg:table-cell'],
+  ['next', 'Next step', 'hidden xl:table-cell'], ['follow', 'Follow up', ''],
+]
 // Rejected firms have no next step, so that tab shows why not instead.
 const REJECTED: Column[] = [
   ['name', 'Firm', ''], ['notes', 'Notes', ''], ['owner', 'Owner', ''], ['contact', 'Contact', 'hidden md:table-cell'], ['tasks', 'Open tasks', 'hidden md:table-cell'],
 ]
-const COLUMNS: Record<SponsorTab, Column[]> = { pipeline: OPEN, outreach: OPEN, signed: SIGNED, rejected: REJECTED }
+const COLUMNS: Record<SponsorTab, Column[]> = { pipeline: OPEN, outreach: OPEN, signed: SIGNED, invites: INVITES, rejected: REJECTED }
 const optionOf = (f: Sponsor, key: SignedKey) => SIGNED_FIELDS.find((x) => x.key === key)!.options.findIndex(([k]) => k === f[key])
 const progress = (f: Sponsor, key: SignedKey) => f[key] ? optionOf(f, key) : null
 const noteOf = (f: Sponsor) => f.notes || f.last_activity
 
 const CELL: Partial<Record<Key, string>> = {
-  owner: 'whitespace-nowrap', follow: 'whitespace-nowrap', contact: 'max-w-[130px] truncate', next: 'max-w-[150px] truncate', tasks: 'max-w-[130px] text-xs', package: 'min-w-[140px]', notes: 'min-w-[180px] max-w-[320px]',
+  owner: 'whitespace-nowrap', director: 'whitespace-nowrap', follow: 'whitespace-nowrap', contact: 'max-w-[130px] truncate', next: 'max-w-[150px] truncate', tasks: 'max-w-[130px] text-xs', package: 'min-w-[140px]', notes: 'min-w-[180px] max-w-[320px]',
 }
 
 /** Blank values always sort to the bottom, whichever way the column is sorted. */
@@ -42,12 +51,12 @@ function compare(a: string | number | null | undefined, b: string | number | nul
 }
 
 /** Give this a `key` of the tab, so each tab starts with its own sorting. */
-export function SponsorTable({ firms, tasks, tab }: { firms: Sponsor[]; tasks: Map<string, TaskInfo>; tab: SponsorTab }) {
-  const columns = COLUMNS[tab]
-  const [sort, setSort] = useState<{ key: Key; dir: 1 | -1 }>({ key: tab === 'rejected' ? 'name' : 'follow', dir: 1 })
+export function SponsorTable({ firms, tasks, tab, otherChapter }: { firms: Sponsor[]; tasks: Map<string, TaskInfo>; tab: SponsorTab; otherChapter?: boolean }) {
+  const columns = otherChapter && tab === 'signed' ? OTHER_CHAPTER : COLUMNS[tab]
+  const [sort, setSort] = useState<{ key: Key; dir: 1 | -1 }>({ key: otherChapter || tab === 'rejected' || tab === 'invites' ? 'name' : 'follow', dir: 1 })
   const value = (f: Sponsor) => ({
     name: f.name, stage: STAGE_ORDER.indexOf(f.status), owner: f.owner?.full_name, contact: f.contact_name, next: f.next_action,
-    package: f.package, notes: noteOf(f),
+    package: f.package, notes: noteOf(f), director: f.chapter_director,
     contract_status: progress(f, 'contract_status'), invoice_status: progress(f, 'invoice_status'), payment_status: progress(f, 'payment_status'),
     follow: f.flag === 'replyneeded' ? '0' : f.follow_up_date, tasks: tasks.get(f.id)?.count,
   })[sort.key]
@@ -102,6 +111,7 @@ function Row({ firm: f, tasks, columns }: { firm: Sponsor; tasks?: TaskInfo; col
       case 'contact': return <span title={f.contact_name ?? undefined}>{f.contact_name}</span>
       case 'next': return <span title={f.next_action ?? undefined}>{f.next_action}</span>
       case 'package': return f.package
+      case 'director': return f.chapter_director
       case 'contract_status': case 'invoice_status': case 'payment_status': {
         const option = SIGNED_FIELDS.find((x) => x.key === key)!.options[optionOf(f, key)]
         return option ? <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', TONES[option[2]])}>{option[1]}</span> : <span className="text-xs text-[#718EBF]">Not set</span>
