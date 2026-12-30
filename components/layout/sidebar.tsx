@@ -29,7 +29,7 @@ const BOTTOM_NAV = [
 const PORTFOLIO_NAV = [
   { href: '/portfolios/marketing', label: 'Marketing', dot: 'bg-[#FF4B4A]' },
   { href: '/portfolios/sponsorship', label: 'Sponsorship', dot: 'bg-[#FFBB38]' },
-  { href: '/portfolios/events', label: 'Events Team', dot: 'bg-[#0070A2]' },
+  { href: '/portfolios/events', label: 'Events', dot: 'bg-[#0070A2]' },
   { href: '/portfolios/publications', label: 'Publications', dot: 'bg-[#16DBAA]' },
 ]
 

@@ -12,7 +12,7 @@ const SECTION_LABELS: Record<string, string> = {
   '/sponsors': 'Sponsors',
   '/portfolios/marketing': 'Marketing',
   '/portfolios/sponsorship': 'Sponsorship',
-  '/portfolios/events': 'Events Team',
+  '/portfolios/events': 'Events',
   '/portfolios/publications': 'Publications',
   '/settings': 'Settings',
 }
