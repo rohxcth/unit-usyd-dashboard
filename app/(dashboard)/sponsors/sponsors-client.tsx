@@ -18,7 +18,7 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
   // The tab lives in the address, so going back from a firm returns to the same tab.
   const param = useSearchParams().get('tab')
   const tab = SPONSOR_TABS.find((t) => t.key === param) ?? SPONSOR_TABS[1]
-  const open = tab.key === 'pipeline' || tab.key === 'outreach'
+  const open = tab.key !== 'rejected'
   const [list, setList] = useState('')
   const [search, setSearch] = useState(''), [owner, setOwner] = useState(''), [attention, setAttention] = useState(false)
   const [stage, setStage] = useState(''), [todayOnly, setTodayOnly] = useState(false)
@@ -69,11 +69,13 @@ export function SponsorsClient({ firms, tasks, people }: { firms: Sponsor[]; tas
           <option value="">All lists</option>
           {LISTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </NativeSelect>
-        {open && <>
+        {tab.stages.length > 1 && (
           <NativeSelect aria-label="Stage" value={stage} onChange={(e) => setStage(e.target.value)}>
             <option value="">All stages</option>
             {tab.stages.map((s) => <option key={s} value={s}>{STAGE_CONFIG[s].label}</option>)}
           </NativeSelect>
+        )}
+        {open && <>
           <button type="button" aria-pressed={todayOnly} onClick={() => setTodayOnly(!todayOnly)}
             className={cn('h-9 rounded-lg border px-3 text-sm font-medium', todayOnly ? 'border-[#0070A2] bg-[#E8F4FB] text-[#0070A2]' : 'border-slate-200 bg-white text-[#5B76A6]')}>Needs action today {urgent}</button>
           <button type="button" aria-pressed={attention} onClick={() => setAttention(!attention)}

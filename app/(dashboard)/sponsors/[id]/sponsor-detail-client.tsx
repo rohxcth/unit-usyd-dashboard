@@ -13,7 +13,7 @@ import { TaskList } from '@/components/tasks/task-list'
 import { cn } from '@/lib/utils'
 import { send } from '@/lib/api'
 import { assignable, canSeeSponsors, fmtStamp, personName, type Person } from '@/lib/org'
-import { CATEGORIES, FLAGS, LISTS, NEXT_STAGE, PIPELINE_STAGES, STAGE_CONFIG, hasAction, isClosed, tabOf, type Sponsor, type SponsorLog, type SponsorStatus } from '@/lib/sponsors'
+import { CATEGORIES, FLAGS, LISTS, NEXT_STAGE, PIPELINE_STAGES, SIGNED_FIELDS, STAGE_CONFIG, hasAction, isClosed, tabOf, type Sponsor, type SponsorLog, type SponsorStatus } from '@/lib/sponsors'
 import { FirmLogo } from '../firm-row'
 import type { Task } from '@/types'
 
@@ -110,6 +110,17 @@ export function SponsorDetail({ firm: f, logs, tasks, me, people }: { firm: Spon
               )}
             </div>
           </Card>
+          {f.status === 'signed' && (
+            <Card className="grid gap-4 p-5 sm:grid-cols-3">
+              <h2 className="text-base font-semibold text-[#343C6A] sm:col-span-3">Contract and payment</h2>
+              {SIGNED_FIELDS.map(({ key, label, options }) => (
+                <label key={key}><span className={fieldLabel}>{label}</span>
+                  <NativeSelect aria-label={label} className="w-full" disabled={busy} value={f[key] ?? ''} onChange={(e) => save({ [key]: e.target.value })}>
+                    <option value="">Not set</option>{options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </NativeSelect></label>
+              ))}
+            </Card>
+          )}
           <Card className="space-y-4 p-5">
             <h2 className="text-base font-semibold text-[#343C6A]">Tasks</h2>
             <TaskList tasks={tasks} me={me} people={people} by="none" hideSponsor empty="No tasks for this firm." />

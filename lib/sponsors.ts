@@ -13,6 +13,7 @@ export interface Sponsor {
   prospectus_file: string | null; date_sent: string | null; sent_by: string | null
   package: string | null; prev_director: string | null; chapters: string | null; industry: string | null
   sponsors_fmaa: boolean | null; other_societies: string | null; logo_url: string | null
+  contract_status: string | null; invoice_status: string | null; payment_status: string | null
   last_activity: string | null; notes: string | null; created_at: string; updated_at: string
 }
 export interface SponsorLog { id: string; sponsor_id: string; author_id: string | null; author_label: string | null; body: string; created_at: string }
@@ -47,6 +48,16 @@ export const CATEGORIES = ['USYD', 'National', 'Not-Signed']
 export const LISTS: [SponsorList, string][] = [['new', 'New (USYD)'], ['national', 'National'], ['existing', 'Existing sponsors']]
 export const FLAGS: [string, string][] = [['newcontact', 'Need new contact'], ['replyneeded', 'Reply needed from us'], ['waiting', 'Waiting on them']]
 
+export type SignedKey = 'contract_status' | 'invoice_status' | 'payment_status'
+type Tone = 'good' | 'wait' | 'bad'
+/** Progress after a firm says yes. Options run from least to most finished. */
+export const SIGNED_FIELDS: { key: SignedKey; label: string; options: [string, string, Tone][] }[] = [
+  { key: 'contract_status', label: 'Contract', options: [['to_confirm', 'To confirm', 'wait'], ['waiting', 'Awaiting signature', 'wait'], ['amending', 'Signed, amending', 'wait'], ['signed', 'Signed', 'good']] },
+  { key: 'invoice_status', label: 'Invoice', options: [['to_confirm', 'To confirm', 'wait'], ['not_sent', 'Not sent', 'bad'], ['sent', 'Sent', 'good']] },
+  { key: 'payment_status', label: 'Paid', options: [['to_confirm', 'To confirm', 'wait'], ['unpaid', 'Not yet', 'bad'], ['paid', 'Paid', 'good']] },
+]
+export const TONES: Record<Tone, string> = { good: 'bg-[#DCF5F1] text-[#0B8468]', wait: 'bg-[#FFF5D9] text-[#9A6700]', bad: 'bg-[#FFE0EB] text-[#C42B2A]' }
+
 const FIRM_COLORS = [
   'bg-[#E8F4FB] text-[#0070A2]', 'bg-[#FFF5D9] text-[#9A6700]', 'bg-[#DCF5F1] text-[#0B8468]',
   'bg-[#FFE0EB] text-[#C42B2A]', 'bg-orange-50 text-orange-700', 'bg-purple-50 text-purple-700',
@@ -58,7 +69,8 @@ export function getFirmInitials(name: string) {
 }
 
 type Follow = Pick<Sponsor, 'status' | 'follow_up_date' | 'flag' | 'next_action'>
-export const isClosed = (s: Pick<Sponsor, 'status'>) => s.status === 'signed' || s.status === 'declined'
+/** Signed firms still need contracts, invoices and payments chased, so only rejected firms are closed. */
+export const isClosed = (s: Pick<Sponsor, 'status'>) => s.status === 'declined'
 export const followUpOverdue = (s: Follow) => !isClosed(s) && !!s.follow_up_date && s.follow_up_date < today()
 export const followUpSoon = (s: Follow) => !isClosed(s) && !!s.follow_up_date && !followUpOverdue(s) && s.follow_up_date <= addDays(today(), 3)
 export const needsActionToday = (s: Follow) => !isClosed(s) && ((!!s.follow_up_date && s.follow_up_date <= today()) || s.flag === 'replyneeded')
