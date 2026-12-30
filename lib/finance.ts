@@ -3,7 +3,7 @@ import { isCorePerson, type Person } from './org'
 export const CATEGORIES = {
   uncategorised: 'Not sorted yet', sponsorship: 'Sponsorship', membership: 'Memberships and tickets', grants: 'Grants and funding',
   food: 'Food and catering', venue: 'Venue', prizes: 'Prizes and gifts', marketing: 'Marketing and merch', socials: 'Socials and trips',
-  software: 'Software', fees: 'Bank and admin fees', other: 'Other',
+  software: 'Software and subscriptions', fees: 'Bank and admin fees', other: 'Other',
 } as const
 export type Category = keyof typeof CATEGORIES
 export const isCategory = (v: unknown): v is Category => typeof v === 'string' && Object.hasOwn(CATEGORIES, v)
@@ -66,20 +66,30 @@ export function readAmount(v: string | undefined): number | null {
   return m[1] || m[2] === '-' || m[4]?.toUpperCase() === 'DR' ? -n : n
 }
 
+/** Services paid for again and again, with the shortened names that turn up in bank descriptions. */
+const SERVICES: [string, RegExp][] = [
+  ['Mailchimp', /mail ?ch?i?mp/i], ['Calendly', /calendly/i], ['Canva', /canva/i], ['Issuu', /issuu/i], ['Doodle', /doodle/i], ['Google', /\bgoogle\b/i], ['Zoom', /\bzoom\b/i], ['Notion', /\bnotion\b/i],
+  ['Microsoft', /\bmicrosoft\b/i], ['Adobe', /\badobe\b/i], ['Jotform', /jotform/i], ['Squarespace', /squarespace/i], ['Vercel', /\bvercel\b/i], ['Anthropic', /\banthropic\b/i], ['OpenAI', /\bopenai\b/i], ['GoDaddy', /godaddy/i], ['Slack', /\bslack\b/i],
+]
+/** The service an entry paid for. One payment can cover two, such as "Doodle Calendly". */
+export const serviceOf = (description: string) => SERVICES.filter(([, r]) => r.test(description)).map(([n]) => n).join(' + ') || null
+
 const HINTS: [Category, RegExp][] = [
   ['fees', /\b(account fee|bank fee|transaction fee|monthly fee|stripe fee|asic)\b/i],
-  ['grants', /\b(usu|supra|grant|funding|business school)\b/i],
-  ['software', /\b(canva|google|zoom|notion|microsoft|adobe|jotform|squarespace|vercel|anthropic|openai|godaddy|slack)\b/i],
-  ['food', /\b(uber ?eats|doordash|menulog|domino|pizza|catering|cafe|coffee|woolworths|coles|aldi|bakery|sushi|subway|liquor|bws|dan murphy)/i],
+  ['software', /\bsubscri|\bsbscr/i],
+  ['prizes', /\b(prizes?|gifts?|gift ?cards?|trophy|winner|choc|chocolates?|wine)\b/i],
+  ['socials', /\b(bar tab|drinks|alumni)\b/i],
+  ['food', /\b(uber ?eats|doordash|menulog|domino|pizza|cater|bbq|cupcake|cafe|coffee|woolworths|coles|aldi|bakery|sushi|subway|liquor|bws|dan murphy)/i],
   ['venue', /\b(venue|room hire|hire|function)\b/i],
-  ['prizes', /\b(prize|gift ?card|giftcard|trophy|winner)/i],
-  ['marketing', /\b(print|printing|officeworks|banner|merch|facebook|instagram|meta ads|vistaprint)/i],
+  ['marketing', /\b(print|printing|officeworks|banner|merch|polos?\b|promo|facebook|instagram|meta ads|vistaprint)/i],
   ['socials', /\b(airbnb|roadtrip|road trip|social|stayz|booking\.com)\b/i],
   ['membership', /\b(ticket|membership|humanitix|eventbrite|rubric|square)\b/i],
 ]
 export function guess(description: string, amount: number, sponsors: string[]): Category {
   const plain = ` ${description.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `
   if (amount > 0 && (/\bsponsor/i.test(description) || sponsors.some((n) => n.split(/\s*\+\s*|[()]/).some((p) => { const k = p.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); return k.length > 2 && plain.includes(` ${k} `) })))) return 'sponsorship'
+  if (amount > 0 && /\b(usu|supra|grant|funding|business school)\b/i.test(description)) return 'grants'
+  if (serviceOf(description)) return 'software'
   return HINTS.find(([, r]) => r.test(description))?.[0] ?? 'uncategorised'
 }
 
@@ -140,6 +150,8 @@ export function summarise(entries: Entry[], year: number) {
   const into = list.filter((e) => e.amount > 0), out = list.filter((e) => e.amount < 0)
   const months = MONTHS.map((m, i) => { const l = (x: Entry[]) => total(x.filter((e) => +e.happened_on.slice(5, 7) === i + 1)); return { month: m[0].toUpperCase() + m.slice(1), in: l(into), out: l(out) } })
   const by = (l: Entry[]) => (Object.keys(CATEGORIES) as Category[]).map((c) => ({ category: c, amount: total(l.filter((e) => e.category === c)) })).filter((x) => x.amount).sort((a, b) => b.amount - a.amount)
+  const subs = out.filter((e) => e.category === 'software').map((e) => ({ name: serviceOf(e.description) ?? 'Other software', e }))
+  const subscriptions = [...new Set(subs.map((x) => x.name))].map((name) => { const l = subs.filter((x) => x.name === name).map((x) => x.e); return { name, count: l.length, amount: total(l) } }).sort((a, b) => b.amount - a.amount)
   const events = [...new Set(list.map((e) => e.event_id).filter((x): x is string => !!x))].map((id) => ({ id, in: total(into.filter((e) => e.event_id === id)), out: total(out.filter((e) => e.event_id === id)) })).sort((a, b) => b.out - a.out)
-  return { list, in: total(into), out: total(out), months, spending: by(out), income: by(into), events, unsorted: list.filter((e) => e.category === 'uncategorised').length }
+  return { list, in: total(into), out: total(out), months, spending: by(out), income: by(into), events, subscriptions, unsorted: list.filter((e) => e.category === 'uncategorised').length }
 }

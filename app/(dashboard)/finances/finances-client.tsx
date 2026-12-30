@@ -110,6 +110,15 @@ export function FinancesClient({ entries, budgets, start, sponsors, events, canE
         </Card>
 
         <Card className="p-5">
+          <h2 className="text-base font-bold text-ink">Subscriptions</h2>
+          <p className="mb-3 text-xs text-muted">Counted in the year they were paid back, which can be months after the charge.</p>
+          {s.subscriptions.length ? <table className="w-full text-sm"><thead><tr className="border-b border-line text-left text-xs text-muted"><th className="py-2 font-semibold">Service</th><th className="py-2 text-right font-semibold">Payments</th><th className="py-2 text-right font-semibold">Total, {year}</th></tr></thead>
+            <tbody>{s.subscriptions.map((x) => <tr key={x.name} className="border-b border-rule"><td className="py-2 text-ink">{x.name}</td><td className="py-2 text-right tabular-nums text-muted">{x.count}</td><td className="py-2 text-right tabular-nums text-ink">{money(x.amount, true)}</td></tr>)}
+              <tr className="font-bold text-ink"><td className="py-2">All subscriptions</td><td className="py-2 text-right tabular-nums">{s.subscriptions.reduce((t, x) => t + x.count, 0)}</td><td className="py-2 text-right tabular-nums">{money(sum(s.subscriptions.map((x) => x.amount)), true)}</td></tr></tbody></table>
+            : <p className="py-10 text-center text-sm text-muted">No subscriptions recorded for {year}.</p>}
+        </Card>
+
+        <Card className="p-5">
           <h2 className="text-base font-bold text-ink">Sponsor payments</h2>
           <p className="mb-3 text-xs text-muted">Confirmed USYD sponsors. Payment status comes from the Sponsors page.</p>
           <table className="w-full text-sm"><thead><tr className="border-b border-line text-left text-xs text-muted"><th className="py-2 font-semibold">Sponsor</th><th className="py-2 text-right font-semibold">Fee</th><th className="py-2 pl-4 font-semibold">Paid</th></tr></thead>
